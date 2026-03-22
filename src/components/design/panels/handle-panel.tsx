@@ -27,9 +27,9 @@ const DEFAULT_HANDLE: HandleComponent = {
   attachTop: 0.85,
   attachBottom: 0.3,
   loopParams: {
-    projectionMm: 25,
+    projectionMm: 30,
     widthMm: 15,
-    thicknessMm: 8,
+    thicknessMm: 10,
   },
 };
 
@@ -80,18 +80,28 @@ export function HandlePanel({ design, dispatch }: PanelProps) {
     };
     if (style === 'lug') {
       base.loopParams = undefined;
-      base.lugParams = base.lugParams ?? {
+      base.lugParams = {
         projectionMm: 15,
         widthMm: 25,
         thicknessMm: 6,
       };
+      base.attachTop = 0.55;
+      base.attachBottom = 0.45;
     } else {
       base.lugParams = undefined;
-      base.loopParams = base.loopParams ?? {
-        projectionMm: 25,
-        widthMm: 15,
-        thicknessMm: 8,
+      const styleDefaults: Record<string, { projectionMm: number; thicknessMm: number; attachTop: number; attachBottom: number }> = {
+        pulled: { projectionMm: 30, thicknessMm: 10, attachTop: 0.85, attachBottom: 0.30 },
+        slab: { projectionMm: 25, thicknessMm: 5, attachTop: 0.80, attachBottom: 0.30 },
+        extruded: { projectionMm: 25, thicknessMm: 8, attachTop: 0.85, attachBottom: 0.30 },
       };
+      const defaults = styleDefaults[style] ?? styleDefaults.pulled;
+      base.loopParams = {
+        projectionMm: defaults.projectionMm,
+        widthMm: handle.loopParams?.widthMm ?? 15,
+        thicknessMm: defaults.thicknessMm,
+      };
+      base.attachTop = defaults.attachTop;
+      base.attachBottom = defaults.attachBottom;
     }
     setHandle(base);
   }

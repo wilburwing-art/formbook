@@ -174,6 +174,120 @@ describe('composeAssembly', () => {
   });
 });
 
+describe('handle style geometry', () => {
+  const baseHandle = {
+    attachTop: 0.85,
+    attachBottom: 0.3,
+    loopParams: {
+      projectionMm: 30,
+      widthMm: 15,
+      thicknessMm: 10,
+    },
+  };
+
+  it('pulled handle has >= 8 outer points and tapers (thicker at mid, thinner at ends)', () => {
+    const design = makeDesign({
+      handle: { ...baseHandle, style: 'pulled' },
+    });
+    const result = composeAssembly(design);
+    const h = result.handleGeometry!;
+    expect(h.outerPath.length).toBeGreaterThanOrEqual(8);
+
+    // Check tapering: thickness at midpoint > thickness at endpoints
+    const midIdx = Math.floor(h.outerPath.length / 2);
+    const midThickness = h.outerPath[midIdx].x - h.innerPath[midIdx].x;
+    const startThickness = h.outerPath[0].x - h.innerPath[0].x;
+    const endThickness = h.outerPath[h.outerPath.length - 1].x - h.innerPath[h.outerPath.length - 1].x;
+    expect(midThickness).toBeGreaterThan(startThickness);
+    expect(midThickness).toBeGreaterThan(endThickness);
+  });
+
+  it('slab handle has near-perpendicular corners at top/bottom bends', () => {
+    const design = makeDesign({
+      handle: { ...baseHandle, style: 'slab' },
+    });
+    const result = composeAssembly(design);
+    const h = result.handleGeometry!;
+
+    // Points 1-2 form a corner at top, points 3-4 form a corner at bottom
+    // At the top corner: point goes horizontal then vertical
+    const p1 = h.outerPath[1];
+    const p2 = h.outerPath[2];
+    // p1 is at the horizontal extent, p2 transitions to vertical
+    // The x values should be close (corner radius = 2mm)
+    expect(Math.abs(p1.x - p2.x)).toBeLessThanOrEqual(3);
+    // The y change should be small (corner radius)
+    expect(Math.abs(p1.y - p2.y)).toBeLessThanOrEqual(3);
+  });
+
+  it('extruded handle has constant thickness across all points (within 0.5mm)', () => {
+    const design = makeDesign({
+      handle: { ...baseHandle, style: 'extruded' },
+    });
+    const result = composeAssembly(design);
+    const h = result.handleGeometry!;
+
+    // Skip first and last points (at wall, clamped)
+    const thicknesses: number[] = [];
+    for (let i = 1; i < h.outerPath.length - 1; i++) {
+      const outerX = h.outerPath[i].x;
+      const innerX = h.innerPath[i].x;
+      thicknesses.push(outerX - innerX);
+    }
+
+    const avgThickness = thicknesses.reduce((a, b) => a + b, 0) / thicknesses.length;
+    for (const t of thicknesses) {
+      expect(Math.abs(t - avgThickness)).toBeLessThan(0.5);
+    }
+  });
+
+  it('lug handle has bilateral flag and shorter projection', () => {
+    const design = makeDesign({
+      handle: {
+        style: 'lug',
+        attachTop: 0.55,
+        attachBottom: 0.45,
+        lugParams: {
+          projectionMm: 15,
+          widthMm: 25,
+          thicknessMm: 6,
+        },
+      },
+    });
+    const result = composeAssembly(design);
+    const h = result.handleGeometry!;
+    expect(h.bilateral).toBe(true);
+    expect(h.projectionMm).toBe(15);
+  });
+
+  it('all styles produce non-empty paths that project beyond wall radius', () => {
+    const styles = [
+      { style: 'pulled' as const, ...baseHandle },
+      { style: 'slab' as const, ...baseHandle },
+      { style: 'extruded' as const, ...baseHandle },
+      {
+        style: 'lug' as const,
+        attachTop: 0.55,
+        attachBottom: 0.45,
+        lugParams: { projectionMm: 15, widthMm: 25, thicknessMm: 6 },
+      },
+    ];
+
+    for (const handleDef of styles) {
+      const design = makeDesign({ handle: handleDef });
+      const result = composeAssembly(design);
+      const h = result.handleGeometry!;
+      expect(h.outerPath.length).toBeGreaterThan(0);
+      expect(h.innerPath.length).toBeGreaterThan(0);
+
+      // At least one outer point should project beyond the wall attachment points
+      const wallX = Math.max(h.outerPath[0].x, h.outerPath[h.outerPath.length - 1].x);
+      const maxOuterX = Math.max(...h.outerPath.map((p) => p.x));
+      expect(maxOuterX).toBeGreaterThan(wallX);
+    }
+  });
+});
+
 describe('createDefaultDesign', () => {
   it('returns a valid PotteryDesign with current schemaVersion', () => {
     const design = createDefaultDesign();

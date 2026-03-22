@@ -250,6 +250,150 @@ function buildLidGeometry(design: PotteryDesign): LidGeometry | undefined {
   return result;
 }
 
+interface HandlePathResult {
+  outerPath: Point[];
+  innerPath: Point[];
+}
+
+function buildPulledHandlePaths(
+  wallRAtTop: number,
+  wallRAtBottom: number,
+  attachTopMm: number,
+  attachBottomMm: number,
+  projection: number,
+  thickness: number,
+): HandlePathResult {
+  const span = attachTopMm - attachBottomMm;
+  const peakX = wallRAtTop + projection;
+  const midY = (attachTopMm + attachBottomMm) / 2;
+
+  // 9-point smooth organic curve with gradual departure from wall
+  const outerPath: Point[] = [
+    { x: wallRAtTop, y: attachTopMm },
+    { x: wallRAtTop + projection * 0.3, y: attachTopMm - span * 0.05 },
+    { x: wallRAtTop + projection * 0.7, y: attachTopMm - span * 0.08 },
+    { x: peakX, y: attachTopMm - span * 0.15 },
+    { x: peakX + projection * 0.05, y: midY },
+    { x: peakX, y: attachBottomMm + span * 0.15 },
+    { x: wallRAtBottom + projection * 0.7, y: attachBottomMm + span * 0.08 },
+    { x: wallRAtBottom + projection * 0.3, y: attachBottomMm + span * 0.05 },
+    { x: wallRAtBottom, y: attachBottomMm },
+  ];
+
+  // Tapered inner path: thinner at attachment points (~60%), full thickness at mid-loop
+  const minWall = Math.min(wallRAtTop, wallRAtBottom);
+  const innerPath: Point[] = outerPath.map((p, i) => {
+    const t = i / (outerPath.length - 1); // 0 at top, 1 at bottom
+    const taper = 0.6 + 0.4 * Math.sin(t * Math.PI); // peaks at 1.0 at midpoint
+    const localThickness = thickness * taper;
+    return {
+      x: Math.max(p.x - localThickness, minWall),
+      y: p.y,
+    };
+  });
+
+  return { outerPath, innerPath };
+}
+
+function buildSlabHandlePaths(
+  wallRAtTop: number,
+  wallRAtBottom: number,
+  attachTopMm: number,
+  attachBottomMm: number,
+  projection: number,
+  thickness: number,
+): HandlePathResult {
+  const cornerR = 2; // small corner radius at bends
+  const peakX = wallRAtTop + projection;
+
+  // 90-degree rectangular strap with small corner radii
+  const outerPath: Point[] = [
+    { x: wallRAtTop, y: attachTopMm },
+    { x: peakX - cornerR, y: attachTopMm },
+    { x: peakX, y: attachTopMm - cornerR },
+    { x: peakX, y: attachBottomMm + cornerR },
+    { x: peakX - cornerR, y: attachBottomMm },
+    { x: wallRAtBottom, y: attachBottomMm },
+  ];
+
+  // Uniform rectangular cross-section: parallel inner path
+  const minWall = Math.min(wallRAtTop, wallRAtBottom);
+  const innerX = Math.max(peakX - thickness, minWall);
+  const innerPath: Point[] = [
+    { x: wallRAtTop, y: attachTopMm },
+    { x: innerX - cornerR, y: attachTopMm },
+    { x: innerX, y: attachTopMm - cornerR },
+    { x: innerX, y: attachBottomMm + cornerR },
+    { x: innerX - cornerR, y: attachBottomMm },
+    { x: wallRAtBottom, y: attachBottomMm },
+  ];
+
+  return { outerPath, innerPath };
+}
+
+function buildExtrudedHandlePaths(
+  wallRAtTop: number,
+  wallRAtBottom: number,
+  attachTopMm: number,
+  attachBottomMm: number,
+  projection: number,
+  thickness: number,
+): HandlePathResult {
+  const span = attachTopMm - attachBottomMm;
+  const peakX = wallRAtTop + projection;
+  const midY = (attachTopMm + attachBottomMm) / 2;
+
+  // 7-point smooth arc, slightly more angular than pulled
+  const outerPath: Point[] = [
+    { x: wallRAtTop, y: attachTopMm },
+    { x: wallRAtTop + projection * 0.5, y: attachTopMm },
+    { x: peakX, y: attachTopMm - span * 0.1 },
+    { x: peakX, y: midY },
+    { x: peakX, y: attachBottomMm + span * 0.1 },
+    { x: wallRAtBottom + projection * 0.5, y: attachBottomMm },
+    { x: wallRAtBottom, y: attachBottomMm },
+  ];
+
+  // Constant-thickness inner path: uniform x-offset for consistent cross-section
+  const minWall = Math.min(wallRAtTop, wallRAtBottom);
+  const innerPath: Point[] = outerPath.map((p) => ({
+    x: Math.max(p.x - thickness, minWall),
+    y: p.y,
+  }));
+
+  return { outerPath, innerPath };
+}
+
+function buildLugHandlePaths(
+  wallRAtTop: number,
+  wallRAtBottom: number,
+  attachTopMm: number,
+  attachBottomMm: number,
+  projection: number,
+  thickness: number,
+): HandlePathResult {
+  const midY = (attachTopMm + attachBottomMm) / 2;
+  const halfSpan = (attachTopMm - attachBottomMm) / 2;
+  const peakX = wallRAtTop + projection;
+
+  // 5-point compact tab with slight droop
+  const outerPath: Point[] = [
+    { x: wallRAtTop, y: attachTopMm },
+    { x: peakX * 0.95, y: attachTopMm - halfSpan * 0.1 },
+    { x: peakX, y: midY - halfSpan * 0.15 },
+    { x: peakX * 0.95, y: attachBottomMm + halfSpan * 0.1 },
+    { x: wallRAtBottom, y: attachBottomMm },
+  ];
+
+  const minWall = Math.min(wallRAtTop, wallRAtBottom);
+  const innerPath: Point[] = outerPath.map((p) => ({
+    x: Math.max(p.x - thickness, minWall),
+    y: p.y,
+  }));
+
+  return { outerPath, innerPath };
+}
+
 function buildHandleGeometry(design: PotteryDesign): HandleGeometry | undefined {
   if (!design.handle) return undefined;
 
@@ -267,27 +411,27 @@ function buildHandleGeometry(design: PotteryDesign): HandleGeometry | undefined 
   const projection = params?.projectionMm ?? 20;
   const thickness = params?.thicknessMm ?? 4;
 
-  const midY = (attachTopMm + attachBottomMm) / 2;
-  const peakX = wallRAtTop + projection;
-
-  const outerPath: Point[] = [
-    { x: wallRAtTop, y: attachTopMm },
-    { x: peakX, y: attachTopMm + (midY - attachTopMm) * 0.3 },
-    { x: peakX, y: midY },
-    { x: peakX, y: attachBottomMm - (attachBottomMm - midY) * 0.3 },
-    { x: wallRAtBottom, y: attachBottomMm },
-  ];
-
-  const innerPath: Point[] = outerPath.map((p) => ({
-    x: Math.max(p.x - thickness, Math.min(wallRAtTop, wallRAtBottom)),
-    y: p.y,
-  }));
+  let paths: HandlePathResult;
+  switch (handle.style) {
+    case 'pulled':
+      paths = buildPulledHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
+      break;
+    case 'slab':
+      paths = buildSlabHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
+      break;
+    case 'extruded':
+      paths = buildExtrudedHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
+      break;
+    case 'lug':
+      paths = buildLugHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
+      break;
+  }
 
   return {
     style: handle.style,
     bilateral,
-    outerPath,
-    innerPath,
+    outerPath: paths.outerPath,
+    innerPath: paths.innerPath,
     attachTopMm,
     attachBottomMm,
     projectionMm: projection,
