@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="400" height="500">
+  <!-- Reference Frame: Visual contract for stroke hierarchy -->
+  <!-- All four stroke levels demonstrated on a cross-section plate -->
+
+  <style>
+    text { font-family: 'IBM Plex Mono', 'Menlo', monospace; }
+  </style>
+
+  <!-- Background -->
+  <rect width="400" height="500" fill="#fafaf9"/>
+
+  <!-- Title -->
+  <text x="200" y="24" text-anchor="middle" font-family="'Fraunces', 'Georgia', serif" font-size="13" fill="#1c1917">Reference Frame — Stroke Hierarchy</text>
+
+  <!-- Legend -->
+  <g transform="translate(20, 460)">
+    <line x1="0" y1="0" x2="30" y2="0" stroke="#1c1917" stroke-width="2.0"/>
+    <text x="36" y="4" font-size="8" fill="#1c1917">Outline (2.0px solid)</text>
+
+    <line x1="130" y1="0" x2="160" y2="0" stroke="#1c1917" stroke-width="1.0"/>
+    <text x="166" y="4" font-size="8" fill="#1c1917">Structural (1.0px solid)</text>
+
+    <line x1="0" y1="16" x2="30" y2="16" stroke="#1c1917" stroke-width="0.4" stroke-dasharray="4 4"/>
+    <text x="36" y="20" font-size="8" fill="#1c1917">Construction (0.4px dashed)</text>
+
+    <line x1="170" y1="16" x2="200" y2="16" stroke="#1c1917" stroke-width="0.3"/>
+    <text x="206" y="20" font-size="8" fill="#1c1917">Annotation (0.3px solid)</text>
+  </g>
+
+  <!-- Cross-section plate area -->
+  <rect x="30" y="40" width="340" height="400" fill="#ffffff" stroke="#e7e5e4" stroke-width="0.5"/>
+
+  <!-- Grid (ink-faint) -->
+  <defs>
+    <pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse">
+      <path d="M 15 0 L 0 0 0 15" fill="none" stroke="#a8a29e" stroke-width="0.2"/>
+    </pattern>
+  </defs>
+  <rect x="30" y="40" width="340" height="400" fill="url(#grid)"/>
+
+  <!-- Centerline — CONSTRUCTION (0.4px dashed) -->
+  <line x1="200" y1="55" x2="200" y2="420" stroke="#1c1917" stroke-width="0.4" stroke-dasharray="4 4"/>
+  <text x="200" y="430" text-anchor="middle" font-size="7" fill="#57534e">CL</text>
+
+  <!-- Table line -->
+  <line x1="60" y1="400" x2="340" y2="400" stroke="#57534e" stroke-width="0.4"/>
+  <text x="55" y="410" font-size="7" fill="#a8a29e">TABLE</text>
+
+  <!-- Foot ring — STRUCTURAL (1.0px solid) -->
+  <!-- Right foot -->
+  <path d="M 230 400 L 230 388 L 218 388 L 218 400" fill="none" stroke="#1c1917" stroke-width="1.0"/>
+  <!-- Left foot -->
+  <path d="M 170 400 L 170 388 L 182 388 L 182 400" fill="none" stroke="#1c1917" stroke-width="1.0"/>
+
+  <!-- Floor — STRUCTURAL (1.0px solid) -->
+  <line x1="218" y1="388" x2="182" y2="388" stroke="#1c1917" stroke-width="1.0"/>
+  <line x1="230" y1="375" x2="170" y2="375" stroke="#1c1917" stroke-width="1.0"/>
+
+  <!-- Inner wall — STRUCTURAL (1.0px solid) -->
+  <path d="M 170 375 C 160 350, 148 300, 145 260 C 142 220, 140 180, 139 150" fill="none" stroke="#1c1917" stroke-width="1.0"/>
+  <path d="M 230 375 C 240 350, 252 300, 255 260 C 258 220, 260 180, 261 150" fill="none" stroke="#1c1917" stroke-width="1.0"/>
+
+  <!-- Outer wall — OUTLINE (2.0px solid) -->
+  <path d="M 163 388 C 150 360, 133 300, 128 250 C 123 200, 120 160, 118 130" fill="none" stroke="#1c1917" stroke-width="2.0"/>
+  <path d="M 237 388 C 250 360, 267 300, 272 250 C 277 200, 280 160, 282 130" fill="none" stroke="#1c1917" stroke-width="2.0"/>
+
+  <!-- Rim — OUTLINE (2.0px solid) -->
+  <path d="M 118 130 C 118 118, 139 118, 139 130" fill="none" stroke="#1c1917" stroke-width="2.0"/>
+  <path d="M 282 130 C 282 118, 261 118, 261 130" fill="none" stroke="#1c1917" stroke-width="2.0"/>
+
+  <!-- Hidden geometry behind foot — CONSTRUCTION (0.4px dashed) -->
+  <path d="M 182 388 L 182 400" stroke="#1c1917" stroke-width="0.4" stroke-dasharray="4 4"/>
+  <path d="M 218 388 L 218 400" stroke="#1c1917" stroke-width="0.4" stroke-dasharray="4 4"/>
+
+  <!-- Dimension annotations — ANNOTATION (0.3px solid) -->
+  <!-- Rim diameter -->
+  <line x1="115" y1="110" x2="285" y2="110" stroke="#1c1917" stroke-width="0.3"/>
+  <line x1="115" y1="107" x2="115" y2="113" stroke="#1c1917" stroke-width="0.3"/>
+  <line x1="285" y1="107" x2="285" y2="113" stroke="#1c1917" stroke-width="0.3"/>
+  <text x="200" y="107" text-anchor="middle" font-size="9" fill="#1c1917">165mm rim</text>
+
+  <!-- Wall thickness -->
+  <line x1="255" y1="260" x2="272" y2="260" stroke="#1c1917" stroke-width="0.3"/>
+  <text x="290" y="263" font-size="9" fill="#1c1917">5.5mm wall</text>
+
+  <!-- Height annotation -->
+  <line x1="310" y1="130" x2="310" y2="375" stroke="#1c1917" stroke-width="0.3"/>
+  <line x1="307" y1="130" x2="313" y2="130" stroke="#1c1917" stroke-width="0.3"/>
+  <line x1="307" y1="375" x2="313" y2="375" stroke="#1c1917" stroke-width="0.3"/>
+  <text x="318" y="255" font-size="9" fill="#1c1917">47mm depth</text>
+
+  <!-- Floor thickness -->
+  <line x1="310" y1="375" x2="310" y2="388" stroke="#1c1917" stroke-width="0.3"/>
+  <line x1="307" y1="388" x2="313" y2="388" stroke="#1c1917" stroke-width="0.3"/>
+  <text x="318" y="383" font-size="9" fill="#1c1917">8mm floor</text>
+
+  <!-- Foot height -->
+  <line x1="310" y1="388" x2="310" y2="400" stroke="#1c1917" stroke-width="0.3"/>
+  <line x1="307" y1="400" x2="313" y2="400" stroke="#1c1917" stroke-width="0.3"/>
+  <text x="318" y="396" font-size="9" fill="#1c1917">3.3mm foot</text>
+
+  <!-- Foot diameter -->
+  <line x1="170" y1="415" x2="230" y2="415" stroke="#1c1917" stroke-width="0.3"/>
+  <line x1="170" y1="412" x2="170" y2="418" stroke="#1c1917" stroke-width="0.3"/>
+  <line x1="230" y1="412" x2="230" y2="418" stroke="#1c1917" stroke-width="0.3"/>
+  <text x="200" y="425" text-anchor="middle" font-size="9" fill="#1c1917">100mm foot</text>
+</svg>

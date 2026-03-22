@@ -1,0 +1,1020 @@
+'use client';
+
+import { useMemo } from 'react';
+import type {
+  AssemblyResult,
+  FootGeometry,
+  LidGeometry,
+  HandleGeometry,
+  SpoutGeometry,
+  ProfilePoint,
+  Point,
+} from '@/lib/geometry/types';
+import { catmullRomPath } from '@/lib/geometry/curves';
+import { rimGeometry, type RimTypeKey } from '@/lib/geometry/rim-types';
+
+// ---------------------------------------------------------------------------
+// Props
+// ---------------------------------------------------------------------------
+
+interface CrossSectionProps {
+  assembly: AssemblyResult;
+  rimTypeKey: string;
+  wallThickness: number;
+  rimLipHeight: number;
+  rimOverhang: number;
+  showDims?: boolean;
+  showRib?: boolean;
+  inlineStyles?: boolean;
+  width?: number;
+  height?: number;
+  x?: number;
+  y?: number;
+  className?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Stroke hierarchy constants
+// ---------------------------------------------------------------------------
+
+const STROKE = {
+  outline: { width: 2.0, dash: undefined },
+  structural: { width: 1.0, dash: undefined },
+  construction: { width: 0.4, dash: '4 4' },
+  annotation: { width: 0.3, dash: undefined },
+} as const;
+
+const INK = 'var(--ink)';
+const FONT_FAMILY = "'IBM Plex Mono', monospace";
+const FONT_SIZE = 9;
+
+// ---------------------------------------------------------------------------
+// Bounding box computation
+// ---------------------------------------------------------------------------
+
+interface BBox {
+  minR: number;
+  maxR: number;
+  minH: number;
+  maxH: number;
+}
+
+function profilePointsBBox(points: ProfilePoint[], box: BBox): void {
+  for (const [r, h] of points) {
+    if (r < box.minR) box.minR = r;
+    if (r > box.maxR) box.maxR = r;
+    if (h < box.minH) box.minH = h;
+    if (h > box.maxH) box.maxH = h;
+  }
+}
+
+function pointsBBox(points: Point[], box: BBox): void {
+  for (const { x, y } of points) {
+    if (x < box.minR) box.minR = x;
+    if (x > box.maxR) box.maxR = x;
+    if (y < box.minH) box.minH = y;
+    if (y > box.maxH) box.maxH = y;
+  }
+}
+
+function computeBounds(assembly: AssemblyResult): BBox {
+  const box: BBox = {
+    minR: 0,
+    maxR: 0,
+    minH: 0,
+    maxH: 0,
+  };
+
+  for (const profile of assembly.profiles) {
+    profilePointsBBox(profile.outerWall, box);
+    profilePointsBBox(profile.innerWall, box);
+    profilePointsBBox(profile.floorLine, box);
+  }
+
+  profilePointsBBox(assembly.footGeometry.outerPath, box);
+  profilePointsBBox(assembly.footGeometry.innerPath, box);
+  if (assembly.footGeometry.pedestalPath) {
+    profilePointsBBox(assembly.footGeometry.pedestalPath, box);
+  }
+  if (assembly.footGeometry.basePath) {
+    profilePointsBBox(assembly.footGeometry.basePath, box);
+  }
+
+  if (assembly.lidGeometry) {
+    profilePointsBBox(assembly.lidGeometry.outerPath, box);
+    profilePointsBBox(assembly.lidGeometry.innerPath, box);
+    profilePointsBBox(assembly.lidGeometry.knobPath, box);
+    profilePointsBBox(assembly.lidGeometry.seatPath, box);
+    if (assembly.lidGeometry.ventHolePath) {
+      profilePointsBBox(assembly.lidGeometry.ventHolePath, box);
+    }
+  }
+
+  if (assembly.handleGeometry) {
+    pointsBBox(assembly.handleGeometry.outerPath, box);
+    pointsBBox(assembly.handleGeometry.innerPath, box);
+  }
+
+  if (assembly.spoutGeometry) {
+    pointsBBox(assembly.spoutGeometry.outerPath, box);
+    pointsBBox(assembly.spoutGeometry.innerPath, box);
+  }
+
+  return box;
+}
+
+// ---------------------------------------------------------------------------
+// Polyline SVG path from ProfilePoint[]
+// ---------------------------------------------------------------------------
+
+function polylinePath(
+  points: ProfilePoint[],
+  tx: (r: number) => number,
+  ty: (h: number) => number,
+): string {
+  if (points.length === 0) return '';
+  let d = `M${tx(points[0][0]).toFixed(1)} ${ty(points[0][1]).toFixed(1)}`;
+  for (let i = 1; i < points.length; i++) {
+    d += ` L${tx(points[i][0]).toFixed(1)} ${ty(points[i][1]).toFixed(1)}`;
+  }
+  return d;
+}
+
+function pointPolylinePath(
+  points: Point[],
+  tx: (r: number) => number,
+  ty: (h: number) => number,
+): string {
+  if (points.length === 0) return '';
+  let d = `M${tx(points[0].x).toFixed(1)} ${ty(points[0].y).toFixed(1)}`;
+  for (let i = 1; i < points.length; i++) {
+    d += ` L${tx(points[i].x).toFixed(1)} ${ty(points[i].y).toFixed(1)}`;
+  }
+  return d;
+}
+
+// ---------------------------------------------------------------------------
+// Component
+// ---------------------------------------------------------------------------
+
+export function CrossSection({
+  assembly,
+  rimTypeKey,
+  wallThickness,
+  rimLipHeight,
+  rimOverhang,
+  showDims = true,
+  showRib: _showRib = false,
+  inlineStyles: _inlineStyles = false,
+  width = 400,
+  height = 500,
+  x,
+  y,
+  className,
+}: CrossSectionProps) {
+  const drawing = useMemo(() => {
+    const bounds = computeBounds(assembly);
+    const padding = 40;
+    const dimMargin = showDims ? 30 : 0;
+
+    // The cross-section shows the right half (positive radius) from centerline out.
+    // We need horizontal space for [0, maxR] plus padding on each side.
+    // If flat form (Gap 6), use horizontal emphasis layout.
+    const isFlat = assembly.isFlat;
+
+    // Drawing region within SVG
+    const drawW = width - padding * 2 - dimMargin;
+    const drawH = height - padding * 2 - dimMargin;
+
+    // Profile coordinate ranges
+    const profileW = bounds.maxR; // 0 to maxR
+    const profileH = bounds.maxH - bounds.minH;
+
+    // Scale to fit
+    let scale: number;
+    if (isFlat) {
+      // Horizontal emphasis: use more horizontal space
+      scale = Math.min(drawW / (profileW * 1.1), drawH / (profileH * 1.5));
+    } else {
+      scale = Math.min(drawW / (profileW * 1.1), drawH / (profileH * 1.1));
+    }
+
+    // Transform functions: profile coords -> SVG coords
+    // Center horizontally with centerline on the left portion
+    const centerlineX = padding + (drawW - profileW * scale) / 2;
+    const bottomY = height - padding - dimMargin;
+
+    const tx = (r: number): number => centerlineX + r * scale;
+    const ty = (h: number): number => bottomY - (h - bounds.minH) * scale;
+
+    return { bounds, tx, ty, centerlineX };
+  }, [assembly, width, height, showDims]);
+
+  const { bounds, tx, ty, centerlineX } = drawing;
+
+  // ---- Build all SVG elements grouped by stroke level ----
+
+  const outlineElements: React.ReactElement[] = [];
+  const structuralElements: React.ReactElement[] = [];
+  const constructionElements: React.ReactElement[] = [];
+  const annotationElements: React.ReactElement[] = [];
+
+  // 1. Centerline — construction weight, always visible
+  constructionElements.push(
+    <line
+      key="centerline"
+      x1={centerlineX}
+      y1={ty(bounds.maxH) - 15}
+      x2={centerlineX}
+      y2={ty(bounds.minH) + 15}
+      stroke={INK}
+      strokeWidth={STROKE.construction.width}
+      strokeDasharray={STROKE.construction.dash}
+      fill="none"
+    />,
+  );
+
+  // Centerline label
+  constructionElements.push(
+    <text
+      key="cl-label"
+      x={centerlineX}
+      y={ty(bounds.minH) + 25}
+      textAnchor="middle"
+      fontFamily={FONT_FAMILY}
+      fontSize={7}
+      fill={INK}
+      opacity={0.5}
+    >
+      CL
+    </text>,
+  );
+
+  // 2–5. Render each profile
+  assembly.profiles.forEach((profile, pi) => {
+    const key = `p${pi}`;
+
+    // Outer wall — outline weight
+    if (profile.outerWall.length >= 2) {
+      const d = catmullRomPath(profile.outerWall, tx, ty);
+      outlineElements.push(
+        <path
+          key={`${key}-outer`}
+          d={d}
+          fill="none"
+          stroke={INK}
+          strokeWidth={STROKE.outline.width}
+        />,
+      );
+    }
+
+    // Inner wall — structural weight
+    if (profile.innerWall.length >= 2) {
+      const d = catmullRomPath(profile.innerWall, tx, ty);
+      structuralElements.push(
+        <path
+          key={`${key}-inner`}
+          d={d}
+          fill="none"
+          stroke={INK}
+          strokeWidth={STROKE.structural.width}
+        />,
+      );
+    }
+
+    // Floor line — structural weight
+    if (profile.floorLine.length >= 2) {
+      const d = polylinePath(profile.floorLine, tx, ty);
+      structuralElements.push(
+        <path
+          key={`${key}-floor`}
+          d={d}
+          fill="none"
+          stroke={INK}
+          strokeWidth={STROKE.structural.width}
+        />,
+      );
+    }
+
+    // Rim — call rimGeometry for side 'R' only, structural weight
+    if (profile.outerWall.length > 0 && profile.innerWall.length > 0) {
+      const outerTop = profile.outerWall[profile.outerWall.length - 1];
+      const innerTop = profile.innerWall[profile.innerWall.length - 1];
+      const iR = innerTop[0];
+      const oR = outerTop[0];
+      const h = Math.max(outerTop[1], innerTop[1]);
+
+      const rimResult = rimGeometry(
+        rimTypeKey as RimTypeKey,
+        iR,
+        oR,
+        h,
+        rimLipHeight,
+        rimOverhang,
+        wallThickness,
+        tx,
+        ty,
+        'R',
+      );
+
+      if (rimResult.path) {
+        structuralElements.push(
+          <path
+            key={`${key}-rim`}
+            d={rimResult.path}
+            fill="none"
+            stroke={INK}
+            strokeWidth={STROKE.structural.width}
+          />,
+        );
+      }
+    }
+  });
+
+  // 6. Foot geometry — structural weight
+  renderFoot(assembly.footGeometry, tx, ty, structuralElements, constructionElements);
+
+  // 8. Lid — structural weight
+  if (assembly.lidGeometry) {
+    renderLid(assembly.lidGeometry, tx, ty, structuralElements);
+  }
+
+  // 9. Handle — structural weight
+  if (assembly.handleGeometry) {
+    renderHandle(assembly.handleGeometry, tx, ty, structuralElements);
+  }
+
+  // Spout — structural weight
+  if (assembly.spoutGeometry) {
+    renderSpout(assembly.spoutGeometry, tx, ty, structuralElements);
+  }
+
+  // Dimensions — annotation weight (when showDims is true)
+  if (showDims) {
+    renderDimensions(
+      assembly,
+      wallThickness,
+      rimLipHeight,
+      tx,
+      ty,
+      annotationElements,
+    );
+  }
+
+  return (
+    <svg
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
+      xmlns="http://www.w3.org/2000/svg"
+      x={x}
+      y={y}
+      className={className}
+      role="img"
+      aria-label="Pottery cross-section"
+    >
+      {/* Construction layer (lowest) */}
+      <g data-layer="construction">{constructionElements}</g>
+
+      {/* Annotation layer */}
+      {showDims && <g data-layer="annotation">{annotationElements}</g>}
+
+      {/* Structural layer */}
+      <g data-layer="structural">{structuralElements}</g>
+
+      {/* Outline layer (highest) */}
+      <g data-layer="outline">{outlineElements}</g>
+    </svg>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Foot rendering
+// ---------------------------------------------------------------------------
+
+function renderFoot(
+  foot: FootGeometry,
+  tx: (r: number) => number,
+  ty: (h: number) => number,
+  structural: React.ReactElement[],
+  construction: React.ReactElement[],
+): void {
+  // Outer foot path — structural weight
+  if (foot.outerPath.length >= 2) {
+    const d = polylinePath(foot.outerPath, tx, ty);
+    structural.push(
+      <path
+        key="foot-outer"
+        d={d}
+        fill="none"
+        stroke={INK}
+        strokeWidth={STROKE.structural.width}
+      />,
+    );
+  }
+
+  // Inner foot path — structural weight
+  if (foot.innerPath.length >= 2) {
+    const d = polylinePath(foot.innerPath, tx, ty);
+    structural.push(
+      <path
+        key="foot-inner"
+        d={d}
+        fill="none"
+        stroke={INK}
+        strokeWidth={STROKE.structural.width}
+      />,
+    );
+  }
+
+  // Foot base line connecting outer to inner at the bottom
+  if (foot.outerPath.length > 0 && foot.innerPath.length > 0) {
+    const outerBottom = foot.outerPath[foot.outerPath.length - 1];
+    const innerBottom = foot.innerPath[foot.innerPath.length - 1];
+    structural.push(
+      <line
+        key="foot-base"
+        x1={tx(outerBottom[0])}
+        y1={ty(outerBottom[1])}
+        x2={tx(innerBottom[0])}
+        y2={ty(innerBottom[1])}
+        stroke={INK}
+        strokeWidth={STROKE.structural.width}
+      />,
+    );
+
+    // Foot top connecting line (between foot ring walls at top)
+    const outerTop = foot.outerPath[0];
+    const innerTop = foot.innerPath[0];
+    structural.push(
+      <line
+        key="foot-top"
+        x1={tx(outerTop[0])}
+        y1={ty(outerTop[1])}
+        x2={tx(innerTop[0])}
+        y2={ty(innerTop[1])}
+        stroke={INK}
+        strokeWidth={STROKE.structural.width}
+      />,
+    );
+  }
+
+  // Hidden geometry — inner foot edges behind the foot ring body.
+  // In the reference SVG, the inner wall of the foot ring (the
+  // wall facing the center recess) continues behind the foot ring
+  // body down to the table surface. Draw these as dashed construction lines.
+  if (foot.innerPath.length >= 2 && foot.outerPath.length >= 2) {
+    const innerTop = foot.innerPath[0];
+    const outerBottom = foot.outerPath[foot.outerPath.length - 1];
+    // Dashed vertical from foot ring floor level to table level
+    construction.push(
+      <line
+        key="foot-hidden-inner"
+        x1={tx(innerTop[0])}
+        y1={ty(innerTop[1])}
+        x2={tx(innerTop[0])}
+        y2={ty(outerBottom[1])}
+        stroke={INK}
+        strokeWidth={STROKE.construction.width}
+        strokeDasharray={STROKE.construction.dash}
+      />,
+    );
+  }
+
+  // Pedestal stem (Gap 1)
+  if (foot.style === 'pedestal' && foot.pedestalPath) {
+    const d = catmullRomPath(foot.pedestalPath, tx, ty);
+    if (d) {
+      structural.push(
+        <path
+          key="foot-pedestal"
+          d={d}
+          fill="none"
+          stroke={INK}
+          strokeWidth={STROKE.structural.width}
+        />,
+      );
+    }
+  }
+
+  // Pedestal base disc (Gap 1)
+  if (foot.style === 'pedestal' && foot.basePath && foot.basePath.length >= 2) {
+    const d = polylinePath(foot.basePath, tx, ty);
+    structural.push(
+      <path
+        key="foot-pedestal-base"
+        d={d}
+        fill="none"
+        stroke={INK}
+        strokeWidth={STROKE.structural.width}
+      />,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Lid rendering
+// ---------------------------------------------------------------------------
+
+function renderLid(
+  lid: LidGeometry,
+  tx: (r: number) => number,
+  ty: (h: number) => number,
+  structural: React.ReactElement[],
+): void {
+  // Outer lid surface — structural weight
+  if (lid.outerPath.length >= 2) {
+    const d = catmullRomPath(lid.outerPath, tx, ty);
+    structural.push(
+      <path
+        key="lid-outer"
+        d={d}
+        fill="none"
+        stroke={INK}
+        strokeWidth={STROKE.structural.width}
+      />,
+    );
+  }
+
+  // Inner lid surface — structural weight
+  if (lid.innerPath.length >= 2) {
+    const d = catmullRomPath(lid.innerPath, tx, ty);
+    structural.push(
+      <path
+        key="lid-inner"
+        d={d}
+        fill="none"
+        stroke={INK}
+        strokeWidth={STROKE.structural.width}
+      />,
+    );
+  }
+
+  // Knob — structural weight
+  if (lid.knobPath.length >= 2) {
+    const d = catmullRomPath(lid.knobPath, tx, ty);
+    structural.push(
+      <path
+        key="lid-knob"
+        d={d}
+        fill="none"
+        stroke={INK}
+        strokeWidth={STROKE.structural.width}
+      />,
+    );
+  }
+
+  // Seat — structural weight
+  if (lid.seatPath.length >= 2) {
+    const d = polylinePath(lid.seatPath, tx, ty);
+    structural.push(
+      <path
+        key="lid-seat"
+        d={d}
+        fill="none"
+        stroke={INK}
+        strokeWidth={STROKE.structural.width}
+      />,
+    );
+  }
+
+  // Vent hole notch (Gap 5)
+  if (lid.ventHolePath && lid.ventHolePath.length >= 2) {
+    const d = polylinePath(lid.ventHolePath, tx, ty);
+    structural.push(
+      <path
+        key="lid-vent"
+        d={d}
+        fill="none"
+        stroke={INK}
+        strokeWidth={STROKE.structural.width}
+      />,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Handle rendering
+// ---------------------------------------------------------------------------
+
+function renderHandle(
+  handle: HandleGeometry,
+  tx: (r: number) => number,
+  ty: (h: number) => number,
+  structural: React.ReactElement[],
+): void {
+  // Outer handle path — structural weight
+  if (handle.outerPath.length >= 2) {
+    const d = pointPolylinePath(handle.outerPath, tx, ty);
+    structural.push(
+      <path
+        key="handle-outer"
+        d={d}
+        fill="none"
+        stroke={INK}
+        strokeWidth={STROKE.structural.width}
+      />,
+    );
+  }
+
+  // Inner handle path — structural weight
+  if (handle.innerPath.length >= 2) {
+    const d = pointPolylinePath(handle.innerPath, tx, ty);
+    structural.push(
+      <path
+        key="handle-inner"
+        d={d}
+        fill="none"
+        stroke={INK}
+        strokeWidth={STROKE.structural.width}
+      />,
+    );
+  }
+
+  // Bilateral lug handles (Gap 3): mirror on left side
+  if (handle.bilateral) {
+    const mirrorTx = (r: number): number => tx(-r);
+
+    if (handle.outerPath.length >= 2) {
+      const d = pointPolylinePath(handle.outerPath, mirrorTx, ty);
+      structural.push(
+        <path
+          key="handle-outer-mirror"
+          d={d}
+          fill="none"
+          stroke={INK}
+          strokeWidth={STROKE.structural.width}
+        />,
+      );
+    }
+
+    if (handle.innerPath.length >= 2) {
+      const d = pointPolylinePath(handle.innerPath, mirrorTx, ty);
+      structural.push(
+        <path
+          key="handle-inner-mirror"
+          d={d}
+          fill="none"
+          stroke={INK}
+          strokeWidth={STROKE.structural.width}
+        />,
+      );
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Spout rendering
+// ---------------------------------------------------------------------------
+
+function renderSpout(
+  spout: SpoutGeometry,
+  tx: (r: number) => number,
+  ty: (h: number) => number,
+  structural: React.ReactElement[],
+): void {
+  if (spout.outerPath.length >= 2) {
+    const d = pointPolylinePath(spout.outerPath, tx, ty);
+    structural.push(
+      <path
+        key="spout-outer"
+        d={d}
+        fill="none"
+        stroke={INK}
+        strokeWidth={STROKE.structural.width}
+      />,
+    );
+  }
+
+  if (spout.innerPath.length >= 2) {
+    const d = pointPolylinePath(spout.innerPath, tx, ty);
+    structural.push(
+      <path
+        key="spout-inner"
+        d={d}
+        fill="none"
+        stroke={INK}
+        strokeWidth={STROKE.structural.width}
+      />,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Dimension annotations
+// ---------------------------------------------------------------------------
+
+function renderDimensions(
+  assembly: AssemblyResult,
+  wallThickness: number,
+  rimLipHeight: number,
+  tx: (r: number) => number,
+  ty: (h: number) => number,
+  annotations: React.ReactElement[],
+): void {
+  const primary = assembly.profiles[0];
+  if (!primary) return;
+
+  const outerTop = primary.outerWall[primary.outerWall.length - 1];
+  const outerBottom = primary.outerWall[0];
+  const foot = assembly.footGeometry;
+
+  const tickLen = 3;
+  const gap = 8;
+
+  // ---- Rim diameter ----
+  {
+    const rimR = outerTop[0];
+    const rimH = outerTop[1] + rimLipHeight + 5;
+    const y = ty(rimH) - gap;
+    const x0 = tx(0);
+    const x1 = tx(rimR);
+
+    // Dimension line
+    annotations.push(
+      <line
+        key="dim-rim-line"
+        x1={x0}
+        y1={y}
+        x2={x1}
+        y2={y}
+        stroke={INK}
+        strokeWidth={STROKE.annotation.width}
+      />,
+    );
+    // Tick marks
+    annotations.push(
+      <line
+        key="dim-rim-tick-l"
+        x1={x0}
+        y1={y - tickLen}
+        x2={x0}
+        y2={y + tickLen}
+        stroke={INK}
+        strokeWidth={STROKE.annotation.width}
+      />,
+    );
+    annotations.push(
+      <line
+        key="dim-rim-tick-r"
+        x1={x1}
+        y1={y - tickLen}
+        x2={x1}
+        y2={y + tickLen}
+        stroke={INK}
+        strokeWidth={STROKE.annotation.width}
+      />,
+    );
+    // Label (show diameter = 2 * radius)
+    annotations.push(
+      <text
+        key="dim-rim-label"
+        x={(x0 + x1) / 2}
+        y={y - 4}
+        textAnchor="middle"
+        fontFamily={FONT_FAMILY}
+        fontSize={FONT_SIZE}
+        fill={INK}
+      >
+        {`${Math.round(rimR * 2)}mm rim`}
+      </text>,
+    );
+  }
+
+  // ---- Wall thickness ----
+  {
+    const midIdx = Math.floor(primary.outerWall.length / 2);
+    const outerMid = primary.outerWall[midIdx];
+    const innerMidR = outerMid[0] - wallThickness;
+    const midH = outerMid[1];
+    const y = ty(midH);
+    const x0 = tx(innerMidR);
+    const x1 = tx(outerMid[0]);
+
+    annotations.push(
+      <line
+        key="dim-wt-line"
+        x1={x0}
+        y1={y}
+        x2={x1}
+        y2={y}
+        stroke={INK}
+        strokeWidth={STROKE.annotation.width}
+      />,
+    );
+    annotations.push(
+      <text
+        key="dim-wt-label"
+        x={x1 + 6}
+        y={y + 3}
+        fontFamily={FONT_FAMILY}
+        fontSize={FONT_SIZE}
+        fill={INK}
+      >
+        {`${wallThickness.toFixed(1)}mm wall`}
+      </text>,
+    );
+  }
+
+  // ---- Height ----
+  {
+    const rightEdge = tx(outerTop[0]) + 20;
+    const topY = ty(outerTop[1]);
+    const bottomY = ty(outerBottom[1]);
+    const wallH = outerTop[1] - outerBottom[1];
+
+    annotations.push(
+      <line
+        key="dim-h-line"
+        x1={rightEdge}
+        y1={topY}
+        x2={rightEdge}
+        y2={bottomY}
+        stroke={INK}
+        strokeWidth={STROKE.annotation.width}
+      />,
+    );
+    annotations.push(
+      <line
+        key="dim-h-tick-t"
+        x1={rightEdge - tickLen}
+        y1={topY}
+        x2={rightEdge + tickLen}
+        y2={topY}
+        stroke={INK}
+        strokeWidth={STROKE.annotation.width}
+      />,
+    );
+    annotations.push(
+      <line
+        key="dim-h-tick-b"
+        x1={rightEdge - tickLen}
+        y1={bottomY}
+        x2={rightEdge + tickLen}
+        y2={bottomY}
+        stroke={INK}
+        strokeWidth={STROKE.annotation.width}
+      />,
+    );
+    annotations.push(
+      <text
+        key="dim-h-label"
+        x={rightEdge + 6}
+        y={(topY + bottomY) / 2 + 3}
+        fontFamily={FONT_FAMILY}
+        fontSize={FONT_SIZE}
+        fill={INK}
+      >
+        {`${Math.round(wallH)}mm depth`}
+      </text>,
+    );
+  }
+
+  // ---- Floor thickness ----
+  if (primary.floorLine.length >= 3) {
+    const floorTop = primary.floorLine[0]; // inner wall bottom
+    const floorBottom = primary.floorLine[2]; // bottom of floor
+    const rightEdge = tx(outerTop[0]) + 20;
+    const topFY = ty(floorTop[1]);
+    const bottomFY = ty(floorBottom[1]);
+    const floorH = floorTop[1] - floorBottom[1];
+
+    annotations.push(
+      <line
+        key="dim-floor-line"
+        x1={rightEdge}
+        y1={topFY}
+        x2={rightEdge}
+        y2={bottomFY}
+        stroke={INK}
+        strokeWidth={STROKE.annotation.width}
+      />,
+    );
+    annotations.push(
+      <line
+        key="dim-floor-tick-b"
+        x1={rightEdge - tickLen}
+        y1={bottomFY}
+        x2={rightEdge + tickLen}
+        y2={bottomFY}
+        stroke={INK}
+        strokeWidth={STROKE.annotation.width}
+      />,
+    );
+    annotations.push(
+      <text
+        key="dim-floor-label"
+        x={rightEdge + 6}
+        y={(topFY + bottomFY) / 2 + 3}
+        fontFamily={FONT_FAMILY}
+        fontSize={FONT_SIZE}
+        fill={INK}
+      >
+        {`${Math.round(floorH)}mm floor`}
+      </text>,
+    );
+  }
+
+  // ---- Foot height ----
+  if (foot.outerPath.length >= 2) {
+    const footTop = foot.outerPath[0];
+    const footBottom = foot.outerPath[foot.outerPath.length - 1];
+    const rightEdge = tx(outerTop[0]) + 20;
+    const topFtY = ty(footTop[1]);
+    const bottomFtY = ty(footBottom[1]);
+    const footH = footTop[1] - footBottom[1];
+
+    annotations.push(
+      <line
+        key="dim-foot-h-line"
+        x1={rightEdge}
+        y1={topFtY}
+        x2={rightEdge}
+        y2={bottomFtY}
+        stroke={INK}
+        strokeWidth={STROKE.annotation.width}
+      />,
+    );
+    annotations.push(
+      <line
+        key="dim-foot-h-tick-b"
+        x1={rightEdge - tickLen}
+        y1={bottomFtY}
+        x2={rightEdge + tickLen}
+        y2={bottomFtY}
+        stroke={INK}
+        strokeWidth={STROKE.annotation.width}
+      />,
+    );
+    annotations.push(
+      <text
+        key="dim-foot-h-label"
+        x={rightEdge + 6}
+        y={(topFtY + bottomFtY) / 2 + 3}
+        fontFamily={FONT_FAMILY}
+        fontSize={FONT_SIZE}
+        fill={INK}
+      >
+        {`${footH.toFixed(1)}mm foot`}
+      </text>,
+    );
+  }
+
+  // ---- Foot diameter ----
+  if (foot.outerPath.length >= 2) {
+    const footBottom = foot.outerPath[foot.outerPath.length - 1];
+    const footR = foot.outerPath[0][0];
+    const y = ty(footBottom[1]) + 18;
+    const x0 = tx(0);
+    const x1 = tx(footR);
+
+    annotations.push(
+      <line
+        key="dim-foot-d-line"
+        x1={x0}
+        y1={y}
+        x2={x1}
+        y2={y}
+        stroke={INK}
+        strokeWidth={STROKE.annotation.width}
+      />,
+    );
+    annotations.push(
+      <line
+        key="dim-foot-d-tick-l"
+        x1={x0}
+        y1={y - tickLen}
+        x2={x0}
+        y2={y + tickLen}
+        stroke={INK}
+        strokeWidth={STROKE.annotation.width}
+      />,
+    );
+    annotations.push(
+      <line
+        key="dim-foot-d-tick-r"
+        x1={x1}
+        y1={y - tickLen}
+        x2={x1}
+        y2={y + tickLen}
+        stroke={INK}
+        strokeWidth={STROKE.annotation.width}
+      />,
+    );
+    annotations.push(
+      <text
+        key="dim-foot-d-label"
+        x={(x0 + x1) / 2}
+        y={y + 12}
+        textAnchor="middle"
+        fontFamily={FONT_FAMILY}
+        fontSize={FONT_SIZE}
+        fill={INK}
+      >
+        {`${Math.round(footR * 2)}mm foot`}
+      </text>,
+    );
+  }
+}
+
+export default CrossSection;

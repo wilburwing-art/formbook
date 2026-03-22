@@ -1,0 +1,371 @@
+// ---------------------------------------------------------------------------
+// Formbook — Full type tree for the pottery design app
+// ---------------------------------------------------------------------------
+
+// ---- Primitives -----------------------------------------------------------
+
+/** A 2D point used in custom profile editing and general geometry. */
+export interface Point {
+  x: number;
+  y: number;
+}
+
+/**
+ * Profile data stored as [radius, height] tuples.
+ * This is the format used by the throwform source and carried over
+ * for outer wall profile data. Converters in profiles.ts bridge
+ * between ProfilePoint and Point when needed.
+ */
+export type ProfilePoint = [radius: number, height: number];
+
+// ---- Design metadata ------------------------------------------------------
+
+export interface DesignMeta {
+  name: string;
+  createdAt: string; // ISO 8601
+  updatedAt: string; // ISO 8601
+}
+
+// ---- Vessel ---------------------------------------------------------------
+
+export interface VesselComponent {
+  profileKey: string;               // key into PROFILES, or 'custom'
+  customPoints?: Point[];
+  heightMm: number;
+  rimDiameterMm: number;
+  baseDiameterMm: number;
+  wallThicknessMm: number;
+  floorThicknessMm: number;
+  interiorDepthMm: number;
+  // v1.1: perforations?: PerforationConfig;
+}
+
+// ---- Foot -----------------------------------------------------------------
+
+export type FootStyle = 'trimmed' | 'flat' | 'recessed' | 'pedestal';
+
+export interface FootComponent {
+  style: FootStyle;
+  heightMm: number;
+  diameterMm: number;
+  innerDiameterMm: number;
+  pedestalParams?: PedestalParams;  // active when style === 'pedestal' (Gap 1)
+}
+
+export interface PedestalParams {
+  stemHeightMm: number;
+  stemDiameterMidMm: number;       // tapers; mid is narrowest point
+  baseDiameterMm: number;
+}
+
+// ---- Rim ------------------------------------------------------------------
+
+export interface RimConfig {
+  typeKey: string;
+  flareMm: number;
+  lipHeightMm: number;
+  overHangMm: number;
+}
+
+// ---- Lid ------------------------------------------------------------------
+
+export type LidStyle = 'flat' | 'domed' | 'inset' | 'flange';
+
+export interface LidComponent {
+  style: LidStyle;
+  params: LidParams;
+}
+
+export interface LidParams {
+  heightMm: number;
+  overlapMm: number;
+  knobHeightMm: number;
+  knobDiameterMm: number;
+  ventHole?: { diameterMm: number }; // Gap 5
+}
+
+// ---- Handle ---------------------------------------------------------------
+
+export type HandleStyle = 'pulled' | 'slab' | 'extruded' | 'lug';
+
+export interface HandleComponent {
+  style: HandleStyle;
+  attachTop: number;                // normalized 0–1 along vessel height
+  attachBottom: number;             // normalized 0–1 along vessel height
+  loopParams?: LoopParams;          // active when style !== 'lug'
+  lugParams?: LugParams;            // active when style === 'lug' (Gap 3)
+}
+
+export interface LoopParams {
+  projectionMm: number;
+  widthMm: number;
+  thicknessMm: number;
+}
+
+export interface LugParams {
+  projectionMm: number;
+  widthMm: number;
+  thicknessMm: number;
+}
+
+// ---- Spout ----------------------------------------------------------------
+
+export type SpoutStyle = 'pulled' | 'pinched' | 'extruded' | 'thrown';
+
+export interface SpoutComponent {
+  style: SpoutStyle;
+  attachHeightNorm: number;         // normalized 0–1 along vessel height
+  lengthMm: number;
+  baseDiameterMm: number;
+  tipDiameterMm: number;
+  angleDeg: number;
+}
+
+// ---- Insert ---------------------------------------------------------------
+
+export type InsertStyle = 'strainer' | 'filter' | 'shelf';
+
+export interface InsertComponent {
+  style: InsertStyle;
+  heightNorm: number;               // normalized 0–1 along interior height
+  diameterMm: number;
+}
+
+// ---- Set configuration ----------------------------------------------------
+
+export type SetMode = 'nesting' | 'stacking';
+
+export interface SetConfig {
+  mode: SetMode;
+  count: number;
+  nestingGapMm: number;
+  stackingLedgeMm: number;
+}
+
+// ---- Clay body ------------------------------------------------------------
+
+export interface ClayBody {
+  key: string;
+  name: string;
+  shrinkage: number;                // decimal, e.g. 0.12 = 12%
+  density: number;                  // g/cm3
+  firingTempC: number;
+  description: string;
+}
+
+// ---- Root design document -------------------------------------------------
+
+export interface PotteryDesign {
+  schemaVersion: number;            // increment when shape changes
+  id?: string;                      // undefined for unsaved; cleared on template hydration
+  userId?: string;
+  meta: DesignMeta;
+  vessel: VesselComponent;
+  foot: FootComponent;
+  rim: RimConfig;
+  lid?: LidComponent;
+  handle?: HandleComponent;
+  spout?: SpoutComponent;
+  insert?: InsertComponent;
+  setConfig?: SetConfig;
+  clayBody: ClayBody;
+  firingNotes: string;
+  _unknown?: Record<string, unknown>;
+  // v1.1: companions?: CompanionComponent[];
+  // v1.1: inspirationUrl?: string;
+  // v1.1: firedPhotoUrl?: string;
+}
+
+// ---- Computed results -----------------------------------------------------
+
+export interface VolumeResult {
+  interiorMl: number;
+  firedInteriorMl: number;          // after shrinkage
+  wallCm3: number;
+  clayWeightG: number;
+  glazeAreaCm2: number;
+}
+
+// ---- Assembly results -----------------------------------------------------
+
+/**
+ * A rendered profile is the fully resolved set of SVG-ready path data
+ * for one vessel instance (original, or one copy in a nesting/stacking set).
+ */
+export interface RenderedProfile {
+  /** Outer wall path as [radius, height] pairs in mm. */
+  outerWall: ProfilePoint[];
+  /** Inner wall path as [radius, height] pairs in mm. */
+  innerWall: ProfilePoint[];
+  /** Floor line connecting inner wall bottom to centerline. */
+  floorLine: ProfilePoint[];
+  /** Rim profile path data. */
+  rimPath: ProfilePoint[];
+  /** Vertical offset from the base (used for stacking). */
+  offsetY: number;
+  /** Scale factor relative to the primary (used for nesting). */
+  scale: number;
+  /** Label for this instance, e.g. "1 of 4". */
+  label: string;
+}
+
+export interface FootGeometry {
+  style: FootStyle;
+  /** Outer boundary of the foot as [radius, height] pairs. */
+  outerPath: ProfilePoint[];
+  /** Inner boundary of the foot (foot ring inner wall). */
+  innerPath: ProfilePoint[];
+  /** Pedestal stem path, present when style === 'pedestal'. */
+  pedestalPath?: ProfilePoint[];
+  /** Base disc path for pedestal foot. */
+  basePath?: ProfilePoint[];
+}
+
+export interface LidGeometry {
+  style: LidStyle;
+  /** Outer lid surface as [radius, height] pairs. */
+  outerPath: ProfilePoint[];
+  /** Inner lid surface (visible in cross-section). */
+  innerPath: ProfilePoint[];
+  /** Knob outline as [radius, height] pairs. */
+  knobPath: ProfilePoint[];
+  /** Flange or inset seat geometry. */
+  seatPath: ProfilePoint[];
+  /** Vent hole notch path, present when ventHole is configured. */
+  ventHolePath?: ProfilePoint[];
+  /** Vertical offset for the lid above the vessel top. */
+  liftOffsetMm: number;
+}
+
+export interface HandleGeometry {
+  style: HandleStyle;
+  /** Whether this handle is rendered on both sides (true for lug). */
+  bilateral: boolean;
+  /**
+   * Outer profile of the handle as [x, y] pairs in mm,
+   * positioned relative to the vessel attachment points.
+   */
+  outerPath: Point[];
+  /**
+   * Inner profile of the handle (the inside of the loop or lug).
+   */
+  innerPath: Point[];
+  /** Attachment zone on the vessel — top point in mm from base. */
+  attachTopMm: number;
+  /** Attachment zone on the vessel — bottom point in mm from base. */
+  attachBottomMm: number;
+  /** Projection distance from the vessel wall. */
+  projectionMm: number;
+}
+
+export interface SpoutGeometry {
+  style: SpoutStyle;
+  /** Outer profile of the spout as [x, y] pairs in mm. */
+  outerPath: Point[];
+  /** Inner profile (bore) of the spout as [x, y] pairs in mm. */
+  innerPath: Point[];
+  /** Attachment point on the vessel wall in mm from base. */
+  attachHeightMm: number;
+  /** Angle of the spout from horizontal in degrees. */
+  angleDeg: number;
+}
+
+export interface AssemblyResult {
+  profiles: RenderedProfile[];
+  footGeometry: FootGeometry;
+  lidGeometry?: LidGeometry;
+  handleGeometry?: HandleGeometry;
+  spoutGeometry?: SpoutGeometry;
+  /** true when height / rimDiameter < 0.15 (Gap 6 — flat forms). */
+  isFlat: boolean;
+}
+
+// ---- Profile validation ---------------------------------------------------
+
+export type ProfileValidationError =
+  | 'too_few_points'
+  | 'self_intersecting'
+  | 'negative_wall_thickness';
+
+export interface ProfileValidation {
+  valid: boolean;
+  error?: ProfileValidationError;
+}
+
+// ---- Isometric projection -------------------------------------------------
+
+export interface IsoParams {
+  /** Isometric tilt angle in degrees (typically 30). */
+  angleDeg: number;
+  /** Center X of the viewport in SVG px. */
+  cx: number;
+  /** Center Y of the viewport in SVG px. */
+  cy: number;
+  /** Scale factor: mm to SVG px. */
+  scale: number;
+  /** Whether to show the lid lifted above the body. */
+  showLid: boolean;
+  /** Lid lift distance in mm (visual separation above the body). */
+  lidLiftMm: number;
+}
+
+/**
+ * The output of the isometric projection. Each field contains
+ * SVG path `d` attribute strings or element descriptors, grouped
+ * by stroke-weight level.
+ */
+export interface IsoGeometry {
+  /** Outline-weight paths (2.0px solid) — outer silhouette. */
+  outline: IsoPath[];
+  /** Structural-weight paths (1.0px solid) — inner walls, foot, lid, handle. */
+  structural: IsoPath[];
+  /** Construction-weight paths (0.4px dashed) — centerline, hidden geometry. */
+  construction: IsoPath[];
+  /** Top rim ellipse. */
+  topEllipse: IsoEllipse;
+  /** Inner rim ellipse (visible from slightly above). */
+  innerEllipse?: IsoEllipse;
+  /** Foot bottom ellipse. */
+  footEllipse?: IsoEllipse;
+  /** Lid ellipse, when lid is present. */
+  lidEllipse?: IsoEllipse;
+}
+
+export interface IsoPath {
+  /** SVG path `d` attribute value. */
+  d: string;
+  /** Human-readable label for debugging. */
+  label: string;
+}
+
+export interface IsoEllipse {
+  /** Center X in SVG px. */
+  cx: number;
+  /** Center Y in SVG px. */
+  cy: number;
+  /** Horizontal radius in SVG px. */
+  rx: number;
+  /** Vertical radius in SVG px (foreshortened). */
+  ry: number;
+  /** Stroke level for this ellipse. */
+  strokeLevel: 'outline' | 'structural' | 'construction';
+}
+
+// ---- Design actions (state reducer) ---------------------------------------
+
+export type DesignAction =
+  | { type: 'SET_PROFILE'; profileKey: string }
+  | { type: 'SET_BODY'; patch: Partial<VesselComponent> }
+  | { type: 'SET_RIM'; patch: Partial<RimConfig> }
+  | { type: 'SET_FOOT'; patch: Partial<FootComponent> }
+  | { type: 'SET_LID'; lid: LidComponent | null }
+  | { type: 'SET_HANDLE'; handle: HandleComponent | null }
+  | { type: 'SET_SPOUT'; spout: SpoutComponent | null }
+  | { type: 'SET_INSERT'; insert: InsertComponent | null }
+  | { type: 'SET_CONFIG'; patch: Partial<SetConfig> }
+  | { type: 'SET_CLAY'; clayKey: string }
+  | { type: 'SET_NOTES'; notes: string }
+  | { type: 'SET_NAME'; name: string }
+  | { type: 'LOAD_ENTRY'; design: PotteryDesign }
+  | { type: 'SET_ENTRY_ID'; id: string }
+  | { type: 'RESET' };

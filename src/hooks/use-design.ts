@@ -1,0 +1,278 @@
+'use client';
+
+import { useReducer, useMemo, useState, useCallback, useRef, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import type {
+  PotteryDesign,
+  DesignAction,
+  AssemblyResult,
+  VolumeResult,
+} from '@/lib/geometry/types';
+import { designReducer } from '@/lib/geometry/reducer';
+import { composeAssembly, createDefaultDesign } from '@/lib/geometry/assembly';
+import { computeVolumes } from '@/lib/geometry/volumes';
+import { exportComposedSvgString } from '@/lib/export/composed-page';
+import { generateRibSVG, type RibBowlGeometry, type RibDesignParams } from '@/lib/export/rib-tool';
+import { createClient } from '@/lib/supabase/client';
+import { serialize } from '@/lib/utils/design-serializer';
+
+type ActiveView = 'composed' | 'isometric' | 'cross-section';
+
+const SESSION_KEY = 'formbook-design-state';
+
+export interface UseDesignReturn {
+  design: PotteryDesign;
+  dispatch: React.Dispatch<DesignAction>;
+  assembly: AssemblyResult;
+  volumes: VolumeResult;
+  units: 'mm' | 'in';
+  setUnits: (u: 'mm' | 'in') => void;
+  fmt: (mm: number) => string;
+  activeView: ActiveView;
+  setActiveView: (v: ActiveView) => void;
+  saveEntry: () => Promise<void>;
+  isSaving: boolean;
+  lastSaved: Date | null;
+  hasUnsavedChanges: boolean;
+  isAuthenticated: boolean;
+  saveError: string | null;
+  exportComposedPng: () => Promise<void>;
+  exportComposedSvg: () => Promise<void>;
+  exportRibTool: () => void;
+  exportPrint: () => void;
+}
+
+export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
+  const router = useRouter();
+  const [design, dispatch] = useReducer(
+    designReducer,
+    initialDesign ?? createDefaultDesign(),
+  );
+
+  const [activeView, setActiveView] = useState<ActiveView>('composed');
+  const [isSaving, setIsSaving] = useState(false);
+  const [lastSaved, setLastSaved] = useState<Date | null>(null);
+  const [units, setUnits] = useState<'mm' | 'in'>('mm');
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  const lastSavedVersion = useRef(design.meta.updatedAt);
+  const hasUnsavedChanges = design.meta.updatedAt !== lastSavedVersion.current;
+
+  useEffect(() => {
+    if (lastSaved) {
+      lastSavedVersion.current = design.meta.updatedAt;
+    }
+  }, [lastSaved, design.meta.updatedAt]);
+
+  // Check auth state on mount and listen for changes
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      setIsAuthenticated(!!user);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsAuthenticated(!!session?.user);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const assembly = useMemo((): AssemblyResult => {
+    try {
+      return composeAssembly(design);
+    } catch {
+      return {
+        profiles: [],
+        footGeometry: { style: 'trimmed', outerPath: [], innerPath: [] },
+        isFlat: false,
+      };
+    }
+  }, [design]);
+
+  const volumes = useMemo((): VolumeResult => {
+    if (assembly.profiles.length === 0) {
+      return {
+        interiorMl: 0,
+        firedInteriorMl: 0,
+        wallCm3: 0,
+        clayWeightG: 0,
+        glazeAreaCm2: 0,
+      };
+    }
+
+    // Use the first profile's outerWall — already scaled by composeAssembly
+    const scaledOuter = assembly.profiles[0].outerWall;
+
+    const result = computeVolumes(
+      {
+        outer: scaledOuter,
+        wallThickness: design.vessel.wallThicknessMm,
+        foot: {
+          outerRadius: design.foot.diameterMm / 2,
+          innerRadius: design.foot.innerDiameterMm / 2,
+          height: design.foot.heightMm,
+        },
+        floor: { thickness: design.vessel.floorThicknessMm },
+      },
+      1,
+      design.clayBody.shrinkage,
+      design.clayBody.density,
+    );
+
+    return {
+      interiorMl: result.interiorMl,
+      firedInteriorMl: result.firedInteriorMl,
+      wallCm3: result.wallCm3,
+      clayWeightG: result.clayWeightG,
+      glazeAreaCm2: result.glazeAreaCm2,
+    };
+  }, [design, assembly]);
+
+  const fmt = useCallback(
+    (mm: number): string => {
+      if (units === 'in') {
+        return `${(mm / 25.4).toFixed(2)}in`;
+      }
+      return `${mm.toFixed(1)}mm`;
+    },
+    [units],
+  );
+
+  const getComposedSvgString = useCallback(async (): Promise<string | null> => {
+    const svgEl = document.querySelector('[data-composed-page]') as SVGSVGElement | null;
+    if (!svgEl) return null;
+    const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    return exportComposedSvgString(svgEl, theme as 'light' | 'dark');
+  }, []);
+
+  const downloadBlob = useCallback((blob: Blob, filename: string) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }, []);
+
+  const saveEntry = useCallback(async () => {
+    setSaveError(null);
+
+    // If not authenticated, persist to sessionStorage and redirect
+    if (!isAuthenticated) {
+      try {
+        sessionStorage.setItem(SESSION_KEY, serialize(design));
+      } catch {
+        // sessionStorage may be full or unavailable
+      }
+      router.push('/auth?returnTo=/design');
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const supabase = createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not authenticated');
+
+      const composedSvg = await getComposedSvgString() || '';
+
+      const entry = {
+        user_id: user.id,
+        name: design.meta.name,
+        design: design,
+        composed_svg: composedSvg || null,
+        updated_at: new Date().toISOString(),
+      };
+
+      if (design.id) {
+        const { error } = await supabase.from('entries').update(entry).eq('id', design.id);
+        if (error) throw error;
+      } else {
+        const { data, error } = await supabase
+          .from('entries')
+          .insert(entry)
+          .select('id')
+          .single();
+        if (error) throw error;
+        if (data) {
+          dispatch({ type: 'SET_ENTRY_ID', id: data.id });
+        }
+      }
+
+      lastSavedVersion.current = design.meta.updatedAt;
+      setLastSaved(new Date());
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Save failed');
+    } finally {
+      setIsSaving(false);
+    }
+  }, [design, isAuthenticated, getComposedSvgString, router]);
+
+  const exportComposedSvg = useCallback(async () => {
+    const svgString = await getComposedSvgString();
+    if (!svgString) return;
+    const blob = new Blob([svgString], { type: 'image/svg+xml' });
+    downloadBlob(blob, `${design.meta.name || 'formbook'}.svg`);
+  }, [design.meta.name, getComposedSvgString, downloadBlob]);
+
+  const exportComposedPng = useCallback(async () => {
+    const svgString = await getComposedSvgString();
+    if (!svgString) return;
+    const { svgToPng } = await import('@/lib/export/screenshot');
+    const pngBlob = await svgToPng(svgString);
+    downloadBlob(pngBlob, `${design.meta.name || 'formbook'}.png`);
+  }, [design.meta.name, getComposedSvgString, downloadBlob]);
+
+  const exportRibTool = useCallback(() => {
+    const primary = assembly.profiles[0];
+    if (!primary) return;
+
+    const bowl: RibBowlGeometry = {
+      footH: design.foot.heightMm,
+      floorT: design.vessel.floorThicknessMm,
+      inner: primary.innerWall,
+      outer: primary.outerWall,
+      footOuter: design.foot.diameterMm / 2,
+      rim: design.vessel.rimDiameterMm,
+    };
+
+    const params: RibDesignParams = {
+      name: design.meta.name,
+      wallThickness: design.vessel.wallThicknessMm,
+    };
+
+    const svgString = generateRibSVG([bowl], params, 5);
+    const blob = new Blob([svgString], { type: 'image/svg+xml' });
+    downloadBlob(blob, `${design.meta.name || 'rib'}-rib.svg`);
+  }, [assembly, design, downloadBlob]);
+
+  const exportPrint = useCallback(() => {
+    window.print();
+  }, []);
+
+  return {
+    design,
+    dispatch,
+    assembly,
+    volumes,
+    units,
+    setUnits,
+    fmt,
+    activeView,
+    setActiveView,
+    saveEntry,
+    isSaving,
+    lastSaved,
+    hasUnsavedChanges,
+    isAuthenticated,
+    saveError,
+    exportComposedPng,
+    exportComposedSvg,
+    exportRibTool,
+    exportPrint,
+  };
+}
