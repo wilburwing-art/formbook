@@ -118,12 +118,66 @@ describe('composeAssembly', () => {
     });
     expect(() => composeAssembly(design)).toThrow();
   });
+
+  it('companion produces companionGeometry with combined profile', () => {
+    const design = makeDesign({
+      companions: [{
+        profileKey: 'cereal',
+        heightMm: 60,
+        rimDiameterMm: 40,
+        baseDiameterMm: 30,
+        joinHeightNorm: 0.7,
+        joinStyle: 'neck',
+      }],
+    });
+    const result = composeAssembly(design);
+    expect(result.companionGeometry).toBeDefined();
+    expect(result.companionGeometry).toHaveLength(1);
+    const cg = result.companionGeometry![0];
+    expect(cg.outerPath.length).toBeGreaterThan(0);
+    expect(cg.innerPath.length).toBeGreaterThan(0);
+    expect(cg.joinHeightMm).toBeGreaterThan(0);
+  });
+
+  it('companion join height changes with joinHeightNorm', () => {
+    const design1 = makeDesign({
+      companions: [{
+        profileKey: 'cereal',
+        heightMm: 60,
+        rimDiameterMm: 40,
+        baseDiameterMm: 30,
+        joinHeightNorm: 0.5,
+        joinStyle: 'neck',
+      }],
+    });
+    const design2 = makeDesign({
+      companions: [{
+        profileKey: 'cereal',
+        heightMm: 60,
+        rimDiameterMm: 40,
+        baseDiameterMm: 30,
+        joinHeightNorm: 0.8,
+        joinStyle: 'neck',
+      }],
+    });
+    const r1 = composeAssembly(design1);
+    const r2 = composeAssembly(design2);
+    expect(r2.companionGeometry![0].joinHeightMm).toBeGreaterThan(
+      r1.companionGeometry![0].joinHeightMm,
+    );
+  });
+
+  it('no companions returns undefined companionGeometry', () => {
+    const design = makeDesign();
+    const result = composeAssembly(design);
+    expect(result.companionGeometry).toBeUndefined();
+  });
 });
 
 describe('createDefaultDesign', () => {
-  it('returns a valid PotteryDesign with schemaVersion 1', () => {
+  it('returns a valid PotteryDesign with current schemaVersion', () => {
     const design = createDefaultDesign();
-    expect(design.schemaVersion).toBe(1);
+    expect(design.schemaVersion).toBe(2);
     expect(design.meta.name).toBe('Untitled');
     expect(design.vessel.profileKey).toBe('fargklar-real');
     expect(design.foot).toBeDefined();

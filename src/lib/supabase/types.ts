@@ -1,0 +1,21 @@
+export interface ProfileRow {
+  id: string;
+  username: string;
+  display_name: string;
+  bio: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface EntryRow {
+  id: string;
+  user_id: string;
+  name: string;
+  design: Record<string, unknown>;
+  composed_svg: string | null;
+  is_public: boolean;
+  inspiration_url: string | null;
+  fired_photo_path: string | null;
+  created_at: string;
+  updated_at: string;
+}

@@ -7,6 +7,7 @@ import type {
   LidGeometry,
   HandleGeometry,
   SpoutGeometry,
+  CompanionGeometry,
   ProfilePoint,
   Point,
 } from './types';
@@ -359,6 +360,90 @@ function buildSingleProfile(
   };
 }
 
+function buildCompanionGeometry(
+  design: PotteryDesign,
+  primaryOuter: ProfilePoint[],
+): CompanionGeometry[] | undefined {
+  if (!design.companions || design.companions.length === 0) return undefined;
+
+  const results: CompanionGeometry[] = [];
+  const primaryTopY = primaryOuter.length > 0 ? primaryOuter[primaryOuter.length - 1][1] : 0;
+
+  for (const companion of design.companions) {
+    const joinHeightMm = companion.joinHeightNorm * primaryTopY;
+
+    // Get companion profile points
+    let companionProfile: ProfilePoint[];
+    if (companion.profileKey === 'custom' && companion.customPoints) {
+      companionProfile = companion.customPoints.map((p): ProfilePoint => [p.x, p.y]);
+    } else {
+      const profileData = PROFILES[companion.profileKey];
+      if (!profileData) continue;
+      companionProfile = profileData.outer.map((p): ProfilePoint => [p[0], p[1]]);
+    }
+
+    if (companionProfile.length === 0) continue;
+
+    // Scale companion to its own dimensions
+    const compTopY = companionProfile[companionProfile.length - 1][1];
+    const compMaxR = Math.max(...companionProfile.map((p) => p[0]));
+    const scaleY = compTopY > 0 ? companion.heightMm / compTopY : 1;
+    const scaleR = compMaxR > 0 ? (companion.rimDiameterMm / 2) / compMaxR : 1;
+    const scaledCompanion: ProfilePoint[] = companionProfile.map(
+      ([r, h]): ProfilePoint => [r * scaleR, h * scaleY + joinHeightMm],
+    );
+
+    // Build combined outer profile: primary up to join, then companion
+    const combinedOuter: ProfilePoint[] = [];
+    for (const pt of primaryOuter) {
+      if (pt[1] <= joinHeightMm) {
+        combinedOuter.push(pt);
+      }
+    }
+
+    // Get primary radius at join height for the transition
+    const primaryRAtJoin = interpolateRadius(primaryOuter, joinHeightMm);
+    const companionBaseR = scaledCompanion.length > 0 ? scaledCompanion[0][0] : primaryRAtJoin;
+
+    // Apply join style transition
+    if (companion.joinStyle === 'neck') {
+      // Vertical step inward from primary radius to companion base radius
+      combinedOuter.push([primaryRAtJoin, joinHeightMm]);
+      if (Math.abs(companionBaseR - primaryRAtJoin) > 0.5) {
+        combinedOuter.push([companionBaseR, joinHeightMm]);
+      }
+    } else if (companion.joinStyle === 'shoulder') {
+      // Gradual curve — add an intermediate point
+      combinedOuter.push([primaryRAtJoin, joinHeightMm]);
+      const midR = (primaryRAtJoin + companionBaseR) / 2;
+      const transH = companion.heightMm * 0.15;
+      combinedOuter.push([midR, joinHeightMm + transH]);
+    } else {
+      // step: sharp horizontal ledge
+      combinedOuter.push([primaryRAtJoin, joinHeightMm]);
+      combinedOuter.push([companionBaseR, joinHeightMm]);
+    }
+
+    // Add companion profile points (skip the first if it's at join height)
+    for (const pt of scaledCompanion) {
+      if (pt[1] > joinHeightMm + 0.1) {
+        combinedOuter.push(pt);
+      }
+    }
+
+    // Generate inner wall for the combined profile
+    const innerWall = genInner(combinedOuter, design.vessel.wallThicknessMm);
+
+    results.push({
+      outerPath: combinedOuter,
+      innerPath: innerWall,
+      joinHeightMm,
+    });
+  }
+
+  return results.length > 0 ? results : undefined;
+}
+
 export function composeAssembly(
   design: PotteryDesign,
   setConfig?: SetConfig,
@@ -418,6 +503,7 @@ export function composeAssembly(
   const lidGeometry = buildLidGeometry(design);
   const handleGeometry = buildHandleGeometry(design);
   const spoutGeometry = buildSpoutGeometry(design);
+  const companionGeometry = buildCompanionGeometry(design, outerWall);
   const isFlat = vessel.heightMm / vessel.rimDiameterMm < 0.15;
 
   return {
@@ -426,6 +512,7 @@ export function composeAssembly(
     lidGeometry,
     handleGeometry,
     spoutGeometry,
+    companionGeometry,
     isFlat,
   };
 }
@@ -437,7 +524,7 @@ export function createDefaultDesign(): PotteryDesign {
   const clay = CLAY_BODIES[clayKey];
 
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     meta: {
       name: 'Untitled',
       createdAt: now,

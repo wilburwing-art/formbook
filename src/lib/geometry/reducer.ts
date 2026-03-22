@@ -2,7 +2,7 @@
 // Formbook — Design state reducer
 // ---------------------------------------------------------------------------
 
-import type { PotteryDesign, DesignAction, SetConfig } from './types';
+import type { PotteryDesign, DesignAction, SetConfig, CompanionComponent } from './types';
 import { PROFILES } from './profiles';
 import { CLAY_BODIES } from './clay-bodies';
 import { createDefaultDesign } from './assembly';
@@ -143,6 +143,60 @@ export function designReducer(
       return {
         ...state,
         meta: { ...state.meta, name: action.name, updatedAt: now() },
+      };
+
+    case 'SET_INSPIRATION_URL':
+      return {
+        ...state,
+        inspirationUrl: action.url || undefined,
+        meta: { ...state.meta, updatedAt: now() },
+      };
+
+    case 'SET_FIRED_PHOTO_URL':
+      return {
+        ...state,
+        firedPhotoUrl: action.url || undefined,
+        meta: { ...state.meta, updatedAt: now() },
+      };
+
+    case 'ADD_COMPANION': {
+      const companions = [...(state.companions ?? []), action.companion];
+      return {
+        ...state,
+        companions,
+        meta: { ...state.meta, updatedAt: now() },
+      };
+    }
+
+    case 'REMOVE_COMPANION': {
+      const companions = (state.companions ?? []).filter((_, i) => i !== action.index);
+      return {
+        ...state,
+        companions: companions.length > 0 ? companions : undefined,
+        meta: { ...state.meta, updatedAt: now() },
+      };
+    }
+
+    case 'SET_COMPANION': {
+      const companions = [...(state.companions ?? [])];
+      if (action.index >= 0 && action.index < companions.length) {
+        companions[action.index] = { ...companions[action.index], ...action.patch } as CompanionComponent;
+      }
+      return {
+        ...state,
+        companions,
+        meta: { ...state.meta, updatedAt: now() },
+      };
+    }
+
+    case 'SET_PERFORATIONS':
+      return {
+        ...state,
+        vessel: {
+          ...state.vessel,
+          perforations: action.perforations ?? undefined,
+        },
+        meta: { ...state.meta, updatedAt: now() },
       };
 
     case 'LOAD_ENTRY': {

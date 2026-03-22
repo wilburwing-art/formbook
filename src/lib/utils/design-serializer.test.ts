@@ -65,4 +65,42 @@ describe('design-serializer', () => {
     expect(parsed['anotherFutureField']).toEqual({ nested: true });
     expect(parsed['_unknown']).toBeUndefined();
   });
+
+  it('migrates v1 data to v2 (adds v1.1 fields)', () => {
+    const design = createDefaultDesign();
+    const v1Data = { ...design, schemaVersion: 1 };
+    // Remove v2 fields to simulate v1 data
+    delete (v1Data as Record<string, unknown>)['companions'];
+    delete (v1Data as Record<string, unknown>)['inspirationUrl'];
+    delete (v1Data as Record<string, unknown>)['firedPhotoUrl'];
+    const raw = JSON.stringify(v1Data);
+
+    const restored = deserialize(raw);
+    expect(restored.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    // v2 fields should exist (as undefined) after migration
+    expect(restored.meta.name).toBe(design.meta.name);
+  });
+
+  it('round-trips v2 fields (companions, inspirationUrl, firedPhotoUrl)', () => {
+    const design = createDefaultDesign();
+    design.inspirationUrl = 'https://example.com/reference';
+    design.firedPhotoUrl = 'attachments/photo.jpg';
+    design.companions = [{
+      profileKey: 'cereal',
+      heightMm: 60,
+      rimDiameterMm: 40,
+      baseDiameterMm: 30,
+      joinHeightNorm: 0.7,
+      joinStyle: 'neck',
+    }];
+
+    const json = serialize(design);
+    const restored = deserialize(json);
+
+    expect(restored.inspirationUrl).toBe('https://example.com/reference');
+    expect(restored.firedPhotoUrl).toBe('attachments/photo.jpg');
+    expect(restored.companions).toHaveLength(1);
+    expect(restored.companions![0].profileKey).toBe('cereal');
+    expect(restored.companions![0].joinStyle).toBe('neck');
+  });
 });

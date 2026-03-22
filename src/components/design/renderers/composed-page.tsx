@@ -287,6 +287,7 @@ export function ComposedPage({
         profile={profile}
         wallThickness={design.vessel.wallThicknessMm}
         showLid={!!design.lid}
+        perforations={design.vessel.perforations}
         width={ISO_W}
         height={PLATE_H}
         x={isoX}
@@ -310,6 +311,7 @@ export function ComposedPage({
         wallThickness={design.vessel.wallThicknessMm}
         rimLipHeight={design.rim.lipHeightMm}
         rimOverhang={design.rim.overHangMm}
+        perforations={design.vessel.perforations}
         showDims={false}
         width={XSEC_W}
         height={PLATE_H}
@@ -408,6 +410,22 @@ export function ComposedPage({
           {design.firingNotes.length > 90
             ? design.firingNotes.slice(0, 87) + '...'
             : design.firingNotes}
+        </text>
+      )}
+
+      {/* Inspiration URL */}
+      {design.inspirationUrl && (
+        <text
+          x={MARGIN_X}
+          y={FOOTER_Y + (design.firingNotes ? 12 : 0)}
+          fontFamily="'IBM Plex Mono', monospace"
+          fontSize={7}
+          fontWeight={400}
+          fill="var(--ink-light)"
+        >
+          ref: {design.inspirationUrl.length > 70
+            ? design.inspirationUrl.slice(0, 67) + '...'
+            : design.inspirationUrl}
         </text>
       )}
 

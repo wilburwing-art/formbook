@@ -31,6 +31,7 @@ function AuthForm() {
           password,
         });
         if (signUpError) throw signUpError;
+        // Profile row is created automatically via database trigger
       } else {
         const { error: signInError } = await supabase.auth.signInWithPassword({
           email,

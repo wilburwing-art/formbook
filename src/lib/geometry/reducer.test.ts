@@ -99,6 +99,79 @@ describe('designReducer', () => {
     const next = designReducer(state, { type: 'RESET' });
     expect(next.meta.name).toBe('Untitled');
     expect(next.vessel.profileKey).toBe('fargklar-real');
-    expect(next.schemaVersion).toBe(1);
+    expect(next.schemaVersion).toBe(2);
+  });
+
+  it('SET_INSPIRATION_URL sets and clears inspiration URL', () => {
+    const state = freshState();
+    const next = designReducer(state, { type: 'SET_INSPIRATION_URL', url: 'https://example.com/bowl' });
+    expect(next.inspirationUrl).toBe('https://example.com/bowl');
+    const cleared = designReducer(next, { type: 'SET_INSPIRATION_URL', url: '' });
+    expect(cleared.inspirationUrl).toBeUndefined();
+  });
+
+  it('SET_FIRED_PHOTO_URL sets fired photo URL', () => {
+    const state = freshState();
+    const next = designReducer(state, { type: 'SET_FIRED_PHOTO_URL', url: 'path/to/photo.jpg' });
+    expect(next.firedPhotoUrl).toBe('path/to/photo.jpg');
+  });
+
+  it('ADD_COMPANION adds a companion to the list', () => {
+    const state = freshState();
+    const companion = {
+      profileKey: 'cereal',
+      heightMm: 60,
+      rimDiameterMm: 40,
+      baseDiameterMm: 30,
+      joinHeightNorm: 0.7,
+      joinStyle: 'neck' as const,
+    };
+    const next = designReducer(state, { type: 'ADD_COMPANION', companion });
+    expect(next.companions).toHaveLength(1);
+    expect(next.companions![0].profileKey).toBe('cereal');
+  });
+
+  it('REMOVE_COMPANION removes a companion by index', () => {
+    const companion = {
+      profileKey: 'cereal',
+      heightMm: 60,
+      rimDiameterMm: 40,
+      baseDiameterMm: 30,
+      joinHeightNorm: 0.7,
+      joinStyle: 'neck' as const,
+    };
+    const state: PotteryDesign = { ...freshState(), companions: [companion] };
+    const next = designReducer(state, { type: 'REMOVE_COMPANION', index: 0 });
+    expect(next.companions).toBeUndefined();
+  });
+
+  it('SET_COMPANION patches a companion at index', () => {
+    const companion = {
+      profileKey: 'cereal',
+      heightMm: 60,
+      rimDiameterMm: 40,
+      baseDiameterMm: 30,
+      joinHeightNorm: 0.7,
+      joinStyle: 'neck' as const,
+    };
+    const state: PotteryDesign = { ...freshState(), companions: [companion] };
+    const next = designReducer(state, { type: 'SET_COMPANION', index: 0, patch: { heightMm: 80 } });
+    expect(next.companions![0].heightMm).toBe(80);
+    expect(next.companions![0].profileKey).toBe('cereal');
+  });
+
+  it('SET_PERFORATIONS sets and clears perforation config', () => {
+    const state = freshState();
+    const config = {
+      pattern: 'grid' as const,
+      holeDiameterMm: 5,
+      spacingMm: 10,
+      startHeightNorm: 0.2,
+      endHeightNorm: 0.8,
+    };
+    const next = designReducer(state, { type: 'SET_PERFORATIONS', perforations: config });
+    expect(next.vessel.perforations).toEqual(config);
+    const cleared = designReducer(next, { type: 'SET_PERFORATIONS', perforations: null });
+    expect(cleared.vessel.perforations).toBeUndefined();
   });
 });

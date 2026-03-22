@@ -21,6 +21,7 @@ interface IsometricViewProps {
   wallThickness: number;
   showLid?: boolean;
   inlineStyles?: boolean;
+  perforations?: import('@/lib/geometry/types').PerforationConfig;
   width?: number;
   height?: number;
   x?: number;
@@ -116,6 +117,7 @@ export function IsometricView({
   wallThickness,
   showLid,
   inlineStyles = false,
+  perforations,
   width = 400,
   height = 400,
   x,
@@ -145,6 +147,8 @@ export function IsometricView({
       lidGeometry: assembly.lidGeometry,
       handleGeometry: assembly.handleGeometry,
       spoutGeometry: assembly.spoutGeometry,
+      companionGeometry: assembly.companionGeometry,
+      perforations,
     };
 
     return projectIsometric(profile, isoParams, vesselData);

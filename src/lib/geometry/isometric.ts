@@ -22,6 +22,8 @@ import type {
   LidGeometry,
   FootGeometry,
   SpoutGeometry,
+  CompanionGeometry,
+  PerforationConfig,
 } from './types';
 
 // ---------------------------------------------------------------------------
@@ -246,6 +248,8 @@ export interface IsoVesselData {
   lidGeometry?: LidGeometry;
   handleGeometry?: HandleGeometry;
   spoutGeometry?: SpoutGeometry;
+  companionGeometry?: CompanionGeometry[];
+  perforations?: PerforationConfig;
 }
 
 /**
@@ -492,6 +496,82 @@ export function projectIsometric(
     const spoutPaths = projectSpout(vessel.spoutGeometry, cx, cy, scale, trig, bounds);
     structural.push(...spoutPaths.structural);
     construction.push(...spoutPaths.construction);
+  }
+
+  // -----------------------------------------------------------------------
+  // 6c. Companion geometry (combined profile + join ellipse)
+  // -----------------------------------------------------------------------
+
+  if (vessel.companionGeometry) {
+    for (const cg of vessel.companionGeometry) {
+      const compPts = scaleProfile(cg.outerPath, scale);
+      if (compPts.length > 0) {
+        const compRight = compPts.map((p) => projectRight(p.r, p.y, cx, cy, trig));
+        const compLeft = compPts.map((p) => projectLeft(p.r, p.y, cx, cy, trig));
+
+        outline.push({ d: smoothPath(compRight), label: 'companion-right' });
+        outline.push({ d: smoothPath(compLeft), label: 'companion-left' });
+
+        for (const p of compRight) expandBounds(bounds, p.x, p.y);
+        for (const p of compLeft) expandBounds(bounds, p.x, p.y);
+      }
+
+      // Join height ellipse at structural weight
+      const joinYPx = cg.joinHeightMm * scale;
+      // Interpolate the companion outer radius at the join height
+      const joinR = compPts.length > 0
+        ? interpolateRadius(compPts, joinYPx)
+        : 0;
+
+      if (joinR > 0) {
+        const joinRx = joinR * trig.cosA;
+        const joinRy = joinR * trig.sinA;
+        const joinCy = cy - joinYPx + joinR * trig.sinA;
+        structural.push({
+          d: ellipseToPath(cx, joinCy, joinRx, joinRy),
+          label: 'companion-join-ellipse',
+        });
+        expandBoundsEllipse(bounds, cx, joinCy, joinRx, joinRy);
+      }
+    }
+  }
+
+  // -----------------------------------------------------------------------
+  // 6d. Perforations — small ellipses on the front surface
+  // -----------------------------------------------------------------------
+
+  if (vessel.perforations) {
+    const config = vessel.perforations;
+    const totalH = rimY - botPt.y;
+    if (totalH > 0 && config.holeDiameterMm > 0 && config.spacingMm > 0) {
+      const startY = botPt.y + config.startHeightNorm * totalH;
+      const endY = botPt.y + config.endHeightNorm * totalH;
+      const holeR = (config.holeDiameterMm / 2) * scale;
+      const spacing = (config.spacingMm + config.holeDiameterMm) * scale;
+
+      let py = startY * scale + spacing / 2;
+      const endYPx = endY * scale;
+
+      while (py + holeR <= endYPx) {
+        // Get radius at this height
+        const wallR = interpolateRadius(pts, py);
+        if (wallR > 0) {
+          // Draw holes as small ellipses on the front face
+          // Front face is at angle 0 (projects to x = cx + r * cos, y = cy - h + r * sin)
+          const projPt = projectRight(wallR * 0.98, py, cx, cy, trig);
+          const holeRx = holeR * trig.cosA;
+          const holeRy = holeR * trig.sinA;
+
+          if (holeRx > 0.3 && holeRy > 0.3) {
+            construction.push({
+              d: ellipseToPath(projPt.x, projPt.y, Math.max(holeRx, 0.5), Math.max(holeRy, 0.5)),
+              label: `perf-${Math.round(py)}`,
+            });
+          }
+        }
+        py += spacing;
+      }
+    }
   }
 
   // -----------------------------------------------------------------------

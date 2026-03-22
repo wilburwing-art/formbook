@@ -13,6 +13,9 @@ interface ExportBarProps {
   hasUnsavedChanges: boolean;
   isAuthenticated: boolean;
   saveError: string | null;
+  isPublic?: boolean;
+  onTogglePublic?: () => Promise<void>;
+  hasSavedEntry?: boolean;
   className?: string;
 }
 
@@ -26,6 +29,9 @@ export function ExportBar({
   hasUnsavedChanges,
   isAuthenticated,
   saveError,
+  isPublic = false,
+  onTogglePublic,
+  hasSavedEntry = false,
   className = '',
 }: ExportBarProps) {
   const [exportError, setExportError] = useState<string | null>(null);
@@ -60,7 +66,7 @@ export function ExportBar({
 
   return (
     <div className={`px-3 py-2 border-t border-[var(--border)] ${className}`} data-print-hide>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 items-center">
         <Button
           variant="primary"
           size="sm"
@@ -84,6 +90,18 @@ export function ExportBar({
         <Button size="sm" variant="ghost" onClick={onPrint}>
           Print
         </Button>
+        {isAuthenticated && hasSavedEntry && onTogglePublic && (
+          <button
+            onClick={onTogglePublic}
+            className={`text-[9px] px-2 py-1 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] cursor-pointer border transition-colors ${
+              isPublic
+                ? 'bg-[var(--ink)] text-[var(--paper)] border-[var(--ink)]'
+                : 'text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--ink)]'
+            }`}
+          >
+            {isPublic ? 'Public' : 'Make public'}
+          </button>
+        )}
       </div>
       {displayError && (
         <p className="mt-1 text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-red-600 dark:text-red-400">

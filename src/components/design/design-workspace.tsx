@@ -34,6 +34,8 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
     exportPrint,
     isAuthenticated,
     saveError,
+    isPublic,
+    togglePublic,
   } = useDesign(initialDesign);
 
   const profile = useMemo((): ProfilePoint[] => {
@@ -94,6 +96,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                 wallThickness={design.vessel.wallThicknessMm}
                 rimLipHeight={design.rim.lipHeightMm}
                 rimOverhang={design.rim.overHangMm}
+                perforations={design.vessel.perforations}
                 showDims
                 width={500}
                 height={600}
@@ -105,6 +108,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                 profile={profile}
                 wallThickness={design.vessel.wallThicknessMm}
                 showLid={!!design.lid}
+                perforations={design.vessel.perforations}
                 width={500}
                 height={500}
               />
@@ -124,6 +128,9 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
         hasUnsavedChanges={hasUnsavedChanges}
         isAuthenticated={isAuthenticated}
         saveError={saveError}
+        isPublic={isPublic}
+        onTogglePublic={togglePublic}
+        hasSavedEntry={!!design.id}
       />
 
       {/* Mobile bottom sheet via Vaul */}

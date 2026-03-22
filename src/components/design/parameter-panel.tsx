@@ -12,8 +12,9 @@ import { SpoutPanel } from './panels/spout-panel';
 import { SetPanel } from './panels/set-panel';
 import { ClayPanel } from './panels/clay-panel';
 import { NotesPanel } from './panels/notes-panel';
+import { CompanionPanel } from './panels/companion-panel';
 
-type PanelTab = 'form' | 'body' | 'rim' | 'foot' | 'lid' | 'handle' | 'spout' | 'set' | 'clay' | 'notes';
+type PanelTab = 'form' | 'body' | 'rim' | 'foot' | 'lid' | 'handle' | 'spout' | 'set' | 'clay' | 'companion' | 'notes';
 
 const TABS: { value: PanelTab; label: string }[] = [
   { value: 'form', label: 'Form' },
@@ -23,6 +24,7 @@ const TABS: { value: PanelTab; label: string }[] = [
   { value: 'lid', label: 'Lid' },
   { value: 'handle', label: 'Handle' },
   { value: 'spout', label: 'Spout' },
+  { value: 'companion', label: 'Comp' },
   { value: 'set', label: 'Set' },
   { value: 'clay', label: 'Clay' },
   { value: 'notes', label: 'Notes' },
@@ -92,6 +94,8 @@ function PanelContent({
       return <SpoutPanel design={design} dispatch={dispatch} />;
     case 'set':
       return <SetPanel design={design} dispatch={dispatch} />;
+    case 'companion':
+      return <CompanionPanel design={design} dispatch={dispatch} />;
     case 'clay':
       return <ClayPanel design={design} dispatch={dispatch} />;
     case 'notes':

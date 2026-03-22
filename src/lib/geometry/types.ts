@@ -37,7 +37,19 @@ export interface VesselComponent {
   wallThicknessMm: number;
   floorThicknessMm: number;
   interiorDepthMm: number;
-  // v1.1: perforations?: PerforationConfig;
+  perforations?: PerforationConfig;
+}
+
+// ---- Perforations (v1.1) --------------------------------------------------
+
+export type PerforationPattern = 'grid' | 'radial' | 'random';
+
+export interface PerforationConfig {
+  pattern: PerforationPattern;
+  holeDiameterMm: number;
+  spacingMm: number;
+  startHeightNorm: number;          // 0–1 along vessel height
+  endHeightNorm: number;            // 0–1 along vessel height
 }
 
 // ---- Foot -----------------------------------------------------------------
@@ -171,9 +183,32 @@ export interface PotteryDesign {
   clayBody: ClayBody;
   firingNotes: string;
   _unknown?: Record<string, unknown>;
-  // v1.1: companions?: CompanionComponent[];
-  // v1.1: inspirationUrl?: string;
-  // v1.1: firedPhotoUrl?: string;
+  companions?: CompanionComponent[];
+  inspirationUrl?: string;
+  firedPhotoUrl?: string;
+}
+
+// ---- Companion forms (v1.1) -----------------------------------------------
+
+export type CompanionJoinStyle = 'neck' | 'shoulder' | 'step';
+
+export interface CompanionComponent {
+  profileKey: string;               // key into PROFILES, or 'custom'
+  customPoints?: Point[];
+  heightMm: number;
+  rimDiameterMm: number;
+  baseDiameterMm: number;
+  joinHeightNorm: number;           // 0–1 along primary vessel height where this joins
+  joinStyle: CompanionJoinStyle;
+}
+
+export interface CompanionGeometry {
+  /** Combined outer wall profile after join transition. */
+  outerPath: ProfilePoint[];
+  /** Combined inner wall profile after join transition. */
+  innerPath: ProfilePoint[];
+  /** Join transition point height in mm. */
+  joinHeightMm: number;
 }
 
 // ---- Computed results -----------------------------------------------------
@@ -276,6 +311,7 @@ export interface AssemblyResult {
   lidGeometry?: LidGeometry;
   handleGeometry?: HandleGeometry;
   spoutGeometry?: SpoutGeometry;
+  companionGeometry?: CompanionGeometry[];
   /** true when height / rimDiameter < 0.15 (Gap 6 — flat forms). */
   isFlat: boolean;
 }
@@ -368,4 +404,10 @@ export type DesignAction =
   | { type: 'SET_NAME'; name: string }
   | { type: 'LOAD_ENTRY'; design: PotteryDesign }
   | { type: 'SET_ENTRY_ID'; id: string }
+  | { type: 'SET_INSPIRATION_URL'; url: string }
+  | { type: 'SET_FIRED_PHOTO_URL'; url: string }
+  | { type: 'ADD_COMPANION'; companion: CompanionComponent }
+  | { type: 'REMOVE_COMPANION'; index: number }
+  | { type: 'SET_COMPANION'; index: number; patch: Partial<CompanionComponent> }
+  | { type: 'SET_PERFORATIONS'; perforations: PerforationConfig | null }
   | { type: 'RESET' };

@@ -36,6 +36,8 @@ export interface UseDesignReturn {
   hasUnsavedChanges: boolean;
   isAuthenticated: boolean;
   saveError: string | null;
+  isPublic: boolean;
+  togglePublic: () => Promise<void>;
   exportComposedPng: () => Promise<void>;
   exportComposedSvg: () => Promise<void>;
   exportRibTool: () => void;
@@ -55,6 +57,7 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
   const [units, setUnits] = useState<'mm' | 'in'>('mm');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [isPublic, setIsPublic] = useState(false);
 
   const lastSavedVersion = useRef(design.meta.updatedAt);
   const hasUnsavedChanges = design.meta.updatedAt !== lastSavedVersion.current;
@@ -185,6 +188,8 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
         name: design.meta.name,
         design: design,
         composed_svg: composedSvg || null,
+        inspiration_url: design.inspirationUrl || null,
+        fired_photo_path: design.firedPhotoUrl || null,
         updated_at: new Date().toISOString(),
       };
 
@@ -254,6 +259,33 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
     window.print();
   }, []);
 
+  const togglePublic = useCallback(async () => {
+    if (!isAuthenticated || !design.id) return;
+    const newValue = !isPublic;
+    const supabase = createClient();
+    const { error } = await supabase
+      .from('entries')
+      .update({ is_public: newValue })
+      .eq('id', design.id);
+    if (!error) {
+      setIsPublic(newValue);
+    }
+  }, [isAuthenticated, design.id, isPublic]);
+
+  // Load is_public state when entry is loaded
+  useEffect(() => {
+    if (!design.id) return;
+    const supabase = createClient();
+    supabase
+      .from('entries')
+      .select('is_public')
+      .eq('id', design.id)
+      .single()
+      .then(({ data }) => {
+        if (data) setIsPublic(!!data.is_public);
+      });
+  }, [design.id]);
+
   return {
     design,
     dispatch,
@@ -270,6 +302,8 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
     hasUnsavedChanges,
     isAuthenticated,
     saveError,
+    isPublic,
+    togglePublic,
     exportComposedPng,
     exportComposedSvg,
     exportRibTool,

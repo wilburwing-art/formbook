@@ -7,11 +7,13 @@ import type {
   LidGeometry,
   HandleGeometry,
   SpoutGeometry,
+  CompanionGeometry,
   ProfilePoint,
   Point,
 } from '@/lib/geometry/types';
 import { catmullRomPath } from '@/lib/geometry/curves';
 import { rimGeometry, type RimTypeKey } from '@/lib/geometry/rim-types';
+import { generatePerforations } from '@/lib/geometry/perforations';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -26,6 +28,7 @@ interface CrossSectionProps {
   showDims?: boolean;
   showRib?: boolean;
   inlineStyles?: boolean;
+  perforations?: import('@/lib/geometry/types').PerforationConfig;
   width?: number;
   height?: number;
   x?: number;
@@ -120,6 +123,13 @@ function computeBounds(assembly: AssemblyResult): BBox {
     pointsBBox(assembly.spoutGeometry.innerPath, box);
   }
 
+  if (assembly.companionGeometry) {
+    for (const cg of assembly.companionGeometry) {
+      profilePointsBBox(cg.outerPath, box);
+      profilePointsBBox(cg.innerPath, box);
+    }
+  }
+
   return box;
 }
 
@@ -166,6 +176,7 @@ export function CrossSection({
   showDims = true,
   showRib: _showRib = false,
   inlineStyles: _inlineStyles = false,
+  perforations,
   width = 400,
   height = 500,
   x,
@@ -347,6 +358,39 @@ export function CrossSection({
   // Spout — structural weight
   if (assembly.spoutGeometry) {
     renderSpout(assembly.spoutGeometry, tx, ty, structuralElements);
+  }
+
+  // Companion geometry — combined profiles
+  if (assembly.companionGeometry) {
+    renderCompanions(assembly.companionGeometry, tx, ty, outlineElements, structuralElements, constructionElements);
+  }
+
+  // Perforations — circles at wall centerline at structural weight
+  if (perforations && assembly.profiles[0]) {
+    const primary = assembly.profiles[0];
+    const perfHoles = generatePerforations(primary.outerWall, perforations, wallThickness);
+    // Show a representative cross-section view: circles along the right side wall
+    const maxHolesInView = Math.min(perfHoles.length, 30);
+    // Get unique y positions
+    const uniqueYs = [...new Set(perfHoles.map((h) => h.y))].slice(0, maxHolesInView);
+    for (let i = 0; i < uniqueYs.length; i++) {
+      const hole = perfHoles.find((h) => h.y === uniqueYs[i]);
+      if (!hole) continue;
+      const cx = tx(hole.r);
+      const cy = ty(hole.y);
+      const r = (hole.diameterMm / 2) * (tx(1) - tx(0)); // scale to SVG units
+      structuralElements.push(
+        <circle
+          key={`perf-${i}`}
+          cx={cx}
+          cy={cy}
+          r={Math.max(r, 1.5)}
+          fill="none"
+          stroke={INK}
+          strokeWidth={STROKE.structural.width}
+        />,
+      );
+    }
   }
 
   // Dimensions — annotation weight (when showDims is true)
@@ -698,6 +742,69 @@ function renderSpout(
       />,
     );
   }
+}
+
+// ---------------------------------------------------------------------------
+// Companion rendering
+// ---------------------------------------------------------------------------
+
+function renderCompanions(
+  companions: CompanionGeometry[],
+  tx: (r: number) => number,
+  ty: (h: number) => number,
+  outlineEl: React.ReactElement[],
+  structuralEl: React.ReactElement[],
+  constructionEl: React.ReactElement[],
+): void {
+  companions.forEach((cg, ci) => {
+    const key = `companion-${ci}`;
+
+    // Combined outer wall at outline weight
+    if (cg.outerPath.length >= 2) {
+      const d = catmullRomPath(cg.outerPath, tx, ty);
+      outlineEl.push(
+        <path
+          key={`${key}-outer`}
+          d={d}
+          fill="none"
+          stroke={INK}
+          strokeWidth={STROKE.outline.width}
+        />,
+      );
+    }
+
+    // Combined inner wall at structural weight
+    if (cg.innerPath.length >= 2) {
+      const d = catmullRomPath(cg.innerPath, tx, ty);
+      structuralEl.push(
+        <path
+          key={`${key}-inner`}
+          d={d}
+          fill="none"
+          stroke={INK}
+          strokeWidth={STROKE.structural.width}
+        />,
+      );
+    }
+
+    // Join height indicator — construction weight dashed line
+    const joinY = ty(cg.joinHeightMm);
+    const maxR = cg.outerPath.length > 0 ? Math.max(...cg.outerPath.map((p) => p[0])) : 0;
+    if (maxR > 0) {
+      constructionEl.push(
+        <line
+          key={`${key}-join`}
+          x1={tx(0)}
+          y1={joinY}
+          x2={tx(maxR)}
+          y2={joinY}
+          stroke={INK}
+          strokeWidth={STROKE.construction.width}
+          strokeDasharray={STROKE.construction.dash}
+        />,
+      );
+    }
+  });
 }
 
 // ---------------------------------------------------------------------------
