@@ -421,27 +421,32 @@ export function projectIsometric(
       }
     }
 
-    // Inner foot ring path (structural)
-    if (foot.innerPath.length > 0) {
-      const innerFootPts = scaleProfile(foot.innerPath, scale);
-      if (innerFootPts.length > 0) {
-        const ifBottom = innerFootPts[0];
-        if (ifBottom.r > 0) {
-          const ifRx = ifBottom.r * trig.cosA;
-          const ifRy = ifBottom.r * trig.sinA;
-          const ifCy = cy - ifBottom.y + ifBottom.r * trig.sinA;
-          structural.push({
-            d: ellipseToPath(cx, ifCy, ifRx, ifRy),
-            label: 'foot-inner-ellipse',
-          });
-          expandBoundsEllipse(bounds, cx, ifCy, ifRx, ifRy);
-        }
+    // Inner foot ring ellipse (structural) — at the table level (bottom of foot)
+    // Don't use scaleProfile: foot y-coordinates are negative (below vessel
+    // base) and normalizing them to 0 would place them inside the vessel.
+    if (foot.innerPath.length > 1) {
+      const ifBottomPt = foot.innerPath[foot.innerPath.length - 1]; // lowest y
+      const ifR = ifBottomPt[0] * scale;
+      const ifY = ifBottomPt[1] * scale;
+      if (ifR > 0) {
+        const ifRx = ifR * trig.cosA;
+        const ifRy = ifR * trig.sinA;
+        const ifCy = cy - ifY + ifR * trig.sinA;
+        structural.push({
+          d: ellipseToPath(cx, ifCy, ifRx, ifRy),
+          label: 'foot-inner-ellipse',
+        });
+        expandBoundsEllipse(bounds, cx, ifCy, ifRx, ifRy);
       }
     }
 
     // Pedestal stem (structural weight)
+    // Direct scaling — preserves negative y positions below the vessel.
     if (foot.style === 'pedestal' && foot.pedestalPath && foot.pedestalPath.length > 0) {
-      const stemPts = scaleProfile(foot.pedestalPath, scale);
+      const stemPts = foot.pedestalPath.map(([rMm, yMm]) => ({
+        r: rMm * scale,
+        y: yMm * scale,
+      }));
       const stemRight = stemPts.map((p) => projectRight(p.r, p.y, cx, cy, trig));
       const stemLeft = stemPts.map((p) => projectLeft(p.r, p.y, cx, cy, trig));
 
@@ -459,19 +464,18 @@ export function projectIsometric(
 
       // Base disc ellipse
       if (foot.basePath && foot.basePath.length > 0) {
-        const basePts = scaleProfile(foot.basePath, scale);
-        if (basePts.length > 0) {
-          const baseDiscPt = basePts[0];
-          if (baseDiscPt.r > 0) {
-            const bdRx = baseDiscPt.r * trig.cosA;
-            const bdRy = baseDiscPt.r * trig.sinA;
-            const bdCy = cy - baseDiscPt.y + baseDiscPt.r * trig.sinA;
-            structural.push({
-              d: ellipseToPath(cx, bdCy, bdRx, bdRy),
-              label: 'pedestal-base-ellipse',
-            });
-            expandBoundsEllipse(bounds, cx, bdCy, bdRx, bdRy);
-          }
+        const baseDiscPt = foot.basePath[0]; // first point has the base radius
+        const bdR = baseDiscPt[0] * scale;
+        const bdY = baseDiscPt[1] * scale;
+        if (bdR > 0) {
+          const bdRx = bdR * trig.cosA;
+          const bdRy = bdR * trig.sinA;
+          const bdCy = cy - bdY + bdR * trig.sinA;
+          structural.push({
+            d: ellipseToPath(cx, bdCy, bdRx, bdRy),
+            label: 'pedestal-base-ellipse',
+          });
+          expandBoundsEllipse(bounds, cx, bdCy, bdRx, bdRy);
         }
       }
     }
@@ -582,7 +586,10 @@ export function projectIsometric(
 
   if (vessel.lidGeometry && showLid) {
     const lid = vessel.lidGeometry;
-    const liftPx = (lidLiftMm + lid.liftOffsetMm) * scale;
+    // lid.liftOffsetMm is already baked into the lid geometry's y coordinates
+    // (baseY = topY + liftOffset in assembly.ts). Only add the extra visual
+    // float (lidLiftMm) here to avoid double-counting.
+    const liftPx = lidLiftMm * scale;
     const lidResult = projectLid(lid, cx, cy, scale, trig, liftPx, bounds);
     structural.push(...lidResult.structural);
     outline.push(...lidResult.outline);
@@ -771,8 +778,14 @@ function projectLid(
   const outlinePaths: IsoPath[] = [];
   const structuralPaths: IsoPath[] = [];
 
-  // Lid outer profile — bilateral silhouette at outline weight
-  const lidPts = scaleProfile(lid.outerPath, scale);
+  // Lid outer profile — bilateral silhouette at outline weight.
+  // Don't use scaleProfile() here: it normalizes y to start at 0, which
+  // strips the lid's absolute position above the vessel. The lid's y
+  // coordinates are already in the same coordinate system as the vessel.
+  const lidPts = lid.outerPath.map(([rMm, yMm]) => ({
+    r: rMm * scale,
+    y: yMm * scale,
+  }));
 
   // Shift all lid points up by the lift offset
   const liftedPts = lidPts.map((p) => ({ r: p.r, y: p.y + liftPx }));
@@ -819,7 +832,10 @@ function projectLid(
 
   // Knob — structural weight
   if (lid.knobPath.length > 0) {
-    const knobPts = scaleProfile(lid.knobPath, scale);
+    const knobPts = lid.knobPath.map(([rMm, yMm]) => ({
+      r: rMm * scale,
+      y: yMm * scale,
+    }));
     const liftedKnob = knobPts.map((p) => ({ r: p.r, y: p.y + liftPx }));
 
     if (liftedKnob.length > 0) {
@@ -836,7 +852,10 @@ function projectLid(
 
   // Seat / flange geometry — structural weight
   if (lid.seatPath.length > 0) {
-    const seatPts = scaleProfile(lid.seatPath, scale);
+    const seatPts = lid.seatPath.map(([rMm, yMm]) => ({
+      r: rMm * scale,
+      y: yMm * scale,
+    }));
     const liftedSeat = seatPts.map((p) => ({ r: p.r, y: p.y + liftPx }));
 
     if (liftedSeat.length > 0) {

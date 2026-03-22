@@ -43,6 +43,7 @@ function computeScale(
   width: number,
   height: number,
   angleDeg: number,
+  extraPoints?: ProfilePoint[],
 ): number {
   if (profile.length === 0) return 1;
 
@@ -58,6 +59,13 @@ function computeScale(
     if (r > maxR) maxR = r;
     if (y < minY) minY = y;
     if (y > maxY) maxY = y;
+  }
+  if (extraPoints) {
+    for (const [r, y] of extraPoints) {
+      if (r > maxR) maxR = r;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
   }
 
   const totalHeightMm = maxY - minY;
@@ -128,7 +136,23 @@ export function IsometricView({
 
   const geometry = useMemo<IsoGeometry>(() => {
     const angleDeg = 30;
-    const scale = computeScale(profile, width, height, angleDeg);
+    // Include lid and foot/pedestal geometry in the scale calculation
+    // so nothing gets clipped outside the viewport.
+    const allExtra: ProfilePoint[] = [];
+    if (resolvedShowLid && assembly.lidGeometry) {
+      const lid = assembly.lidGeometry;
+      const lidLift = 10; // matches lidLiftMm below
+      allExtra.push(
+        ...lid.outerPath.map(([r, y]): ProfilePoint => [r, y + lidLift]),
+        ...lid.knobPath.map(([r, y]): ProfilePoint => [r, y + lidLift]),
+      );
+    }
+    const foot = assembly.footGeometry;
+    allExtra.push(...foot.outerPath, ...foot.innerPath);
+    if (foot.pedestalPath) allExtra.push(...foot.pedestalPath);
+    if (foot.basePath) allExtra.push(...foot.basePath);
+    const extraPoints = allExtra.length > 0 ? allExtra : undefined;
+    const scale = computeScale(profile, width, height, angleDeg, extraPoints);
     const cx = width / 2;
     const cy = height * 0.65;
 
