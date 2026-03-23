@@ -3,10 +3,12 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { EntryCard, type EntryCardData } from '@/components/entry-card';
+import { useBookmarks } from '@/hooks/use-bookmarks';
 
 export default function FeedPage() {
   const [entries, setEntries] = useState<EntryCardData[]>([]);
   const [loading, setLoading] = useState(true);
+  const { isBookmarked, toggleBookmark, isAuthenticated } = useBookmarks();
 
   useEffect(() => {
     async function load() {
@@ -15,7 +17,7 @@ export default function FeedPage() {
       const { data } = await supabase
         .from('entries')
         .select(`
-          id, name, design, composed_svg, updated_at,
+          id, name, design, composed_svg, fired_photo_path, updated_at,
           profiles!entries_profile_id_fkey ( username, display_name )
         `)
         .eq('is_public', true)
@@ -31,6 +33,7 @@ export default function FeedPage() {
               name: row.name,
               design: row.design as Record<string, unknown>,
               composed_svg: row.composed_svg,
+              fired_photo_path: row.fired_photo_path,
               updated_at: row.updated_at,
               author: profile ? { username: profile.username, display_name: profile.display_name } : undefined,
             };
@@ -84,7 +87,9 @@ export default function FeedPage() {
               key={entry.id}
               entry={entry}
               showAuthor
-              showRibDownload
+              isBookmarked={isBookmarked(entry.id)}
+              onToggleBookmark={toggleBookmark}
+              isAuthenticated={isAuthenticated}
             />
           ))}
         </div>

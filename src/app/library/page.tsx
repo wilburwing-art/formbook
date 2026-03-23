@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
+import { ToggleGroup } from '@/components/ui/toggle-group';
+import { EntryCard, type EntryCardData } from '@/components/entry-card';
 
 interface LibraryEntry {
   id: string;
@@ -13,12 +15,17 @@ interface LibraryEntry {
   updated_at: string;
 }
 
+type Tab = 'mine' | 'saved';
+
 export default function LibraryPage() {
   const router = useRouter();
   const [entries, setEntries] = useState<LibraryEntry[]>([]);
+  const [savedEntries, setSavedEntries] = useState<EntryCardData[] | null>(null);
+  const [savedLoading, setSavedLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [tab, setTab] = useState<Tab>('mine');
 
   useEffect(() => {
     async function load() {
@@ -46,6 +53,85 @@ export default function LibraryPage() {
     load();
   }, [router]);
 
+  const loadSaved = useCallback(async () => {
+    if (savedEntries !== null) return; // already loaded
+    setSavedLoading(true);
+
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      setSavedLoading(false);
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from('bookmarks')
+      .select(`
+        entry_id,
+        entries (
+          id, name, design, composed_svg, fired_photo_path, updated_at,
+          profiles!entries_profile_id_fkey ( username, display_name )
+        )
+      `)
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      setLoadError(error.message);
+      setSavedLoading(false);
+      return;
+    }
+
+    const mapped: EntryCardData[] = (data ?? [])
+      .filter((row) => row.entries !== null)
+      .map((row) => {
+        const e = row.entries as unknown as {
+          id: string;
+          name: string;
+          design: Record<string, unknown>;
+          composed_svg: string | null;
+          fired_photo_path: string | null;
+          updated_at: string;
+          profiles: { username: string; display_name: string } | null;
+        };
+        return {
+          id: e.id,
+          name: e.name,
+          design: e.design,
+          composed_svg: e.composed_svg,
+          fired_photo_path: e.fired_photo_path,
+          updated_at: e.updated_at,
+          author: e.profiles
+            ? { username: e.profiles.username, display_name: e.profiles.display_name }
+            : undefined,
+        };
+      });
+
+    setSavedEntries(mapped);
+    setSavedLoading(false);
+  }, [savedEntries]);
+
+  function handleTabChange(next: Tab) {
+    setTab(next);
+    if (next === 'saved') {
+      loadSaved();
+    }
+  }
+
+  async function handleUnbookmark(entryId: string) {
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    setSavedEntries((prev) => prev?.filter((e) => e.id !== entryId) ?? null);
+
+    await supabase
+      .from('bookmarks')
+      .delete()
+      .eq('user_id', user.id)
+      .eq('entry_id', entryId);
+  }
+
   async function deleteEntry(id: string, name: string) {
     if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
     const supabase = createClient();
@@ -57,12 +143,17 @@ export default function LibraryPage() {
     }
   }
 
-  const filtered = entries.filter((e) => {
-    if (!search) return true;
+  function filterBySearch<T extends { name: string; design: Record<string, unknown> }>(items: T[]): T[] {
+    if (!search) return items;
     const q = search.toLowerCase();
-    const clayName = (e.design as { clayBody?: { name?: string } })?.clayBody?.name ?? '';
-    return e.name.toLowerCase().includes(q) || clayName.toLowerCase().includes(q);
-  });
+    return items.filter((e) => {
+      const clayName = (e.design as { clayBody?: { name?: string } })?.clayBody?.name ?? '';
+      return e.name.toLowerCase().includes(q) || clayName.toLowerCase().includes(q);
+    });
+  }
+
+  const filteredMine = filterBySearch(entries);
+  const filteredSaved = savedEntries ? filterBySearch(savedEntries) : [];
 
   if (loading) {
     return <LibrarySkeleton />;
@@ -79,7 +170,15 @@ export default function LibraryPage() {
         </Button>
       </header>
 
-      <div className="px-4 py-3">
+      <div className="px-4 py-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+        <ToggleGroup
+          options={[
+            { value: 'mine' as Tab, label: 'My Forms' },
+            { value: 'saved' as Tab, label: 'Saved' },
+          ]}
+          value={tab}
+          onChange={handleTabChange}
+        />
         <input
           type="text"
           placeholder="Search forms..."
@@ -101,61 +200,96 @@ export default function LibraryPage() {
         </div>
       )}
 
-      {filtered.length === 0 ? (
+      {tab === 'mine' ? (
+        filteredMine.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20 gap-3">
+            <p className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
+              {entries.length === 0 ? 'No forms yet. Create your first one.' : 'No results.'}
+            </p>
+            {entries.length === 0 && (
+              <Button size="sm" onClick={() => router.push('/design')}>
+                Create first form
+              </Button>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 px-4 pb-8">
+            {filteredMine.map((entry) => (
+              <div
+                key={entry.id}
+                onClick={() => router.push(`/design?id=${entry.id}`)}
+                className="group relative flex flex-col border border-[var(--border)] rounded-sm overflow-hidden cursor-pointer hover:border-[var(--accent)] transition-colors text-left"
+              >
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    deleteEntry(entry.id, entry.name);
+                  }}
+                  className="absolute top-1 right-1 z-10 w-5 h-5 flex items-center justify-center rounded-sm bg-[var(--paper)] border border-[var(--border)] text-[var(--text-muted)] hover:text-red-600 hover:border-red-300 dark:hover:text-red-400 dark:hover:border-red-800 transition-colors opacity-0 group-hover:opacity-100 touch:opacity-100 [@media(pointer:coarse)]:opacity-100"
+                  aria-label={`Delete ${entry.name}`}
+                >
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                    <line x1="2" y1="2" x2="8" y2="8" />
+                    <line x1="8" y1="2" x2="2" y2="8" />
+                  </svg>
+                </button>
+                <div className="aspect-[3/4] bg-[var(--paper-warm)] flex items-center justify-center p-2">
+                  {entry.composed_svg ? (
+                    <div
+                      className="w-full h-full"
+                      dangerouslySetInnerHTML={{ __html: entry.composed_svg }}
+                    />
+                  ) : (
+                    <div className="w-full h-full border border-dashed border-[var(--ink-faint)] flex items-center justify-center">
+                      <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--ink-faint)]">
+                        {entry.name}
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <div className="px-2 py-1.5 border-t border-[var(--border)]">
+                  <p className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] truncate">
+                    {entry.name}
+                  </p>
+                  <p className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
+                    {new Date(entry.updated_at).toLocaleDateString()}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      ) : savedLoading ? (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 px-4 pb-8">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="border border-[var(--border)] rounded-sm overflow-hidden">
+              <div className="aspect-[3/4] bg-[var(--border)] animate-pulse" />
+              <div className="px-2 py-1.5 border-t border-[var(--border)] space-y-1">
+                <div className="h-3 w-20 bg-[var(--border)] rounded animate-pulse" />
+                <div className="h-2 w-14 bg-[var(--border)] rounded animate-pulse" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : filteredSaved.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 gap-3">
           <p className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
-            {entries.length === 0 ? 'No forms yet. Create your first one.' : 'No results.'}
+            {savedEntries?.length === 0
+              ? 'No saved forms. Bookmark forms from the feed to see them here.'
+              : 'No results.'}
           </p>
-          {entries.length === 0 && (
-            <Button size="sm" onClick={() => router.push('/design')}>
-              Create first form
-            </Button>
-          )}
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 px-4 pb-8">
-          {filtered.map((entry) => (
-            <div
+          {filteredSaved.map((entry) => (
+            <EntryCard
               key={entry.id}
-              onClick={() => router.push(`/design?id=${entry.id}`)}
-              className="group relative flex flex-col border border-[var(--border)] rounded-sm overflow-hidden cursor-pointer hover:border-[var(--accent)] transition-colors text-left"
-            >
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  deleteEntry(entry.id, entry.name);
-                }}
-                className="absolute top-1 right-1 z-10 w-5 h-5 flex items-center justify-center rounded-sm bg-[var(--paper)] border border-[var(--border)] text-[var(--text-muted)] hover:text-red-600 hover:border-red-300 dark:hover:text-red-400 dark:hover:border-red-800 transition-colors opacity-0 group-hover:opacity-100 touch:opacity-100 [@media(pointer:coarse)]:opacity-100"
-                aria-label={`Delete ${entry.name}`}
-              >
-                <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
-                  <line x1="2" y1="2" x2="8" y2="8" />
-                  <line x1="8" y1="2" x2="2" y2="8" />
-                </svg>
-              </button>
-              <div className="aspect-[3/4] bg-[var(--paper-warm)] flex items-center justify-center p-2">
-                {entry.composed_svg ? (
-                  <div
-                    className="w-full h-full"
-                    dangerouslySetInnerHTML={{ __html: entry.composed_svg }}
-                  />
-                ) : (
-                  <div className="w-full h-full border border-dashed border-[var(--ink-faint)] flex items-center justify-center">
-                    <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--ink-faint)]">
-                      {entry.name}
-                    </span>
-                  </div>
-                )}
-              </div>
-              <div className="px-2 py-1.5 border-t border-[var(--border)]">
-                <p className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] truncate">
-                  {entry.name}
-                </p>
-                <p className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
-                  {new Date(entry.updated_at).toLocaleDateString()}
-                </p>
-              </div>
-            </div>
+              entry={entry}
+              showAuthor
+              isBookmarked
+              onToggleBookmark={handleUnbookmark}
+              isAuthenticated
+            />
           ))}
         </div>
       )}

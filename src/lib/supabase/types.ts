@@ -19,3 +19,10 @@ export interface EntryRow {
   created_at: string;
   updated_at: string;
 }
+
+export interface BookmarkRow {
+  id: string;
+  user_id: string;
+  entry_id: string;
+  created_at: string;
+}

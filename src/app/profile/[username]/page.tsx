@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { EntryCard, type EntryCardData } from '@/components/entry-card';
+import { useBookmarks } from '@/hooks/use-bookmarks';
 
 interface ProfileData {
   display_name: string;
@@ -19,6 +20,7 @@ export default function ProfilePage() {
   const [entries, setEntries] = useState<EntryCardData[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const { isBookmarked, toggleBookmark, isAuthenticated } = useBookmarks();
 
   useEffect(() => {
     async function load() {
@@ -46,7 +48,7 @@ export default function ProfilePage() {
       // Load public entries by this user
       const { data: entryData } = await supabase
         .from('entries')
-        .select('id, name, design, composed_svg, updated_at')
+        .select('id, name, design, composed_svg, fired_photo_path, updated_at')
         .eq('user_id', profileData.id)
         .eq('is_public', true)
         .order('updated_at', { ascending: false });
@@ -58,6 +60,7 @@ export default function ProfilePage() {
             name: row.name,
             design: row.design as Record<string, unknown>,
             composed_svg: row.composed_svg,
+            fired_photo_path: row.fired_photo_path,
             updated_at: row.updated_at,
           })),
         );
@@ -113,7 +116,9 @@ export default function ProfilePage() {
             <EntryCard
               key={entry.id}
               entry={entry}
-              showRibDownload
+              isBookmarked={isBookmarked(entry.id)}
+              onToggleBookmark={toggleBookmark}
+              isAuthenticated={isAuthenticated}
             />
           ))}
         </div>

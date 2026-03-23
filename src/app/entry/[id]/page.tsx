@@ -8,6 +8,7 @@ import { getPublicUrl } from '@/lib/supabase/storage';
 
 interface EntryData {
   id: string;
+  user_id: string;
   name: string;
   design: Record<string, unknown>;
   composed_svg: string | null;
@@ -26,15 +27,25 @@ export default function EntryPage() {
   const [entry, setEntry] = useState<EntryData | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [bookmarked, setBookmarked] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     async function load() {
       const supabase = createClient();
 
+      const { data: { user } } = await supabase.auth.getUser();
+
+      if (user) {
+        setIsAuthenticated(true);
+      }
+
       const { data, error } = await supabase
         .from('entries')
         .select(`
-          id, name, design, composed_svg, updated_at, created_at,
+          id, user_id, name, design, composed_svg, updated_at, created_at,
           inspiration_url, fired_photo_path,
           profiles!entries_profile_id_fkey ( username, display_name )
         `)
@@ -48,9 +59,25 @@ export default function EntryPage() {
         return;
       }
 
+      if (user && data.user_id === user.id) {
+        setIsOwner(true);
+      }
+
+      // Check bookmark status
+      if (user) {
+        const { data: bm } = await supabase
+          .from('bookmarks')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('entry_id', id)
+          .maybeSingle();
+        setBookmarked(!!bm);
+      }
+
       const profile = data.profiles as unknown as { username: string; display_name: string } | null;
       setEntry({
         id: data.id,
+        user_id: data.user_id,
         name: data.name,
         design: data.design as Record<string, unknown>,
         composed_svg: data.composed_svg,
@@ -64,6 +91,42 @@ export default function EntryPage() {
     }
     load();
   }, [id]);
+
+  async function handleToggleBookmark() {
+    if (!isAuthenticated) {
+      router.push(`/auth?returnTo=${encodeURIComponent(`/entry/${id}`)}`);
+      return;
+    }
+
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const wasBookmarked = bookmarked;
+    setBookmarked(!wasBookmarked);
+
+    if (wasBookmarked) {
+      const { error } = await supabase
+        .from('bookmarks')
+        .delete()
+        .eq('user_id', user.id)
+        .eq('entry_id', id);
+      if (error) setBookmarked(true);
+    } else {
+      const { error } = await supabase
+        .from('bookmarks')
+        .insert({ user_id: user.id, entry_id: id });
+      if (error) setBookmarked(false);
+    }
+  }
+
+  function handleShareLink() {
+    const url = `${window.location.origin}/entry/${id}`;
+    navigator.clipboard.writeText(url).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  }
 
   async function handleDownloadRib() {
     if (!entry) return;
@@ -256,6 +319,26 @@ export default function EntryPage() {
           </div>
 
           <div className="flex flex-col gap-2 pt-2 border-t border-[var(--border)]">
+            {isOwner && (
+              <Link
+                href={`/design?id=${entry.id}`}
+                className="w-full px-3 py-1.5 text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--paper)] bg-[var(--ink)] border border-[var(--ink)] rounded-sm hover:opacity-90 text-center"
+              >
+                Edit
+              </Link>
+            )}
+            <button
+              onClick={handleToggleBookmark}
+              className="w-full px-3 py-1.5 text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm hover:border-[var(--accent)] cursor-pointer"
+            >
+              {bookmarked ? 'Saved' : 'Save'}
+            </button>
+            <button
+              onClick={handleShareLink}
+              className="w-full px-3 py-1.5 text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm hover:border-[var(--accent)] cursor-pointer"
+            >
+              {copied ? 'Copied' : 'Share Link'}
+            </button>
             <button
               onClick={handleDownloadRib}
               className="w-full px-3 py-1.5 text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm hover:border-[var(--accent)] cursor-pointer"
@@ -266,7 +349,7 @@ export default function EntryPage() {
               href={`/design?template=${entry.id}`}
               className="w-full px-3 py-1.5 text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm hover:border-[var(--accent)] text-center"
             >
-              Open in Workspace
+              Use as Template
             </Link>
           </div>
         </aside>

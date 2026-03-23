@@ -1,11 +1,14 @@
 'use client';
 
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { getPublicUrl } from '@/lib/supabase/storage';
 
 export interface EntryCardData {
   id: string;
   name: string;
   composed_svg: string | null;
+  fired_photo_path: string | null;
   updated_at: string;
   design: Record<string, unknown>;
   author?: { username: string; display_name: string };
@@ -14,71 +17,53 @@ export interface EntryCardData {
 interface EntryCardProps {
   entry: EntryCardData;
   showAuthor?: boolean;
-  showRibDownload?: boolean;
+  isBookmarked?: boolean;
+  onToggleBookmark?: (id: string) => void;
+  isAuthenticated?: boolean;
 }
 
-export function EntryCard({ entry, showAuthor = false, showRibDownload = false }: EntryCardProps) {
+/**
+ * Crop the full composed-page SVG to show only the isometric plate.
+ * The isometric plate sits at ~(32, 61) with size ~(299, 320) in the 595×842 viewBox.
+ * Remove explicit width/height so the SVG scales to its container.
+ */
+function cropToIsometric(composedSvg: string): string {
+  return composedSvg
+    .replace(/viewBox="0 0 595 842"/, 'viewBox="26 56 310 330"')
+    .replace(/\s+width="595"/, '')
+    .replace(/\s+height="842"/, '');
+}
+
+export function EntryCard({
+  entry,
+  showAuthor = false,
+  isBookmarked = false,
+  onToggleBookmark,
+  isAuthenticated = false,
+}: EntryCardProps) {
   const router = useRouter();
+  const [copied, setCopied] = useState(false);
 
-  async function handleDownloadRib() {
-    // Dynamically load rib tool generator
-    const { generateRibSVG } = await import('@/lib/export/rib-tool');
-    const design = entry.design as {
-      vessel?: { wallThicknessMm?: number; floorThicknessMm?: number; rimDiameterMm?: number };
-      foot?: { heightMm?: number; diameterMm?: number };
-      meta?: { name?: string };
-    };
+  const firedPhotoUrl = entry.fired_photo_path
+    ? getPublicUrl(entry.fired_photo_path)
+    : null;
 
-    const vessel = design.vessel ?? {};
-    const foot = design.foot ?? {};
-
-    // Reconstruct minimal bowl geometry from saved design
-    // The saved design has the assembled profile data — we need to reconstruct a minimal version
-    const bowl = {
-      footH: foot.heightMm ?? 5,
-      floorT: vessel.floorThicknessMm ?? 5,
-      inner: [] as [number, number][],
-      outer: [] as [number, number][],
-      footOuter: (foot.diameterMm ?? 60) / 2,
-      rim: vessel.rimDiameterMm ?? 100,
-    };
-
-    // Try to get profile from the design — assemble it client-side
-    try {
-      const { composeAssembly } = await import('@/lib/geometry/assembly');
-      const { deserialize, serialize } = await import('@/lib/utils/design-serializer');
-      const fullDesign = deserialize(JSON.stringify(entry.design));
-      const assembly = composeAssembly(fullDesign);
-      const primary = assembly.profiles[0];
-      if (primary) {
-        bowl.inner = primary.innerWall;
-        bowl.outer = primary.outerWall;
-        bowl.footH = fullDesign.foot.heightMm;
-        bowl.floorT = fullDesign.vessel.floorThicknessMm;
-        bowl.footOuter = fullDesign.foot.diameterMm / 2;
-        bowl.rim = fullDesign.vessel.rimDiameterMm;
-
-        // Need serialize imported but not used — keep minimal
-        void serialize;
-      }
-    } catch {
-      // If assembly fails, skip — rib download won't produce a useful result
+  function handleBookmark(e: React.MouseEvent) {
+    e.stopPropagation();
+    if (!isAuthenticated) {
+      router.push(`/auth?returnTo=${encodeURIComponent(window.location.pathname)}`);
       return;
     }
+    onToggleBookmark?.(entry.id);
+  }
 
-    const params = {
-      name: design.meta?.name ?? entry.name,
-      wallThickness: vessel.wallThicknessMm ?? 5,
-    };
-
-    const svgString = generateRibSVG([bowl], params, 5);
-    const blob = new Blob([svgString], { type: 'image/svg+xml' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${entry.name || 'rib'}-rib.svg`;
-    a.click();
-    URL.revokeObjectURL(url);
+  function handleShare(e: React.MouseEvent) {
+    e.stopPropagation();
+    const url = `${window.location.origin}/entry/${entry.id}`;
+    navigator.clipboard.writeText(url).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
   }
 
   return (
@@ -87,11 +72,18 @@ export function EntryCard({ entry, showAuthor = false, showRibDownload = false }
         onClick={() => router.push(`/entry/${entry.id}`)}
         className="flex flex-col cursor-pointer text-left"
       >
-        <div className="aspect-[3/4] bg-[var(--paper-warm)] flex items-center justify-center p-2">
-          {entry.composed_svg ? (
+        <div className="aspect-[3/4] bg-[var(--paper-warm)] flex items-center justify-center overflow-hidden">
+          {firedPhotoUrl ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={firedPhotoUrl}
+              alt={entry.name}
+              className="w-full h-full object-cover"
+            />
+          ) : entry.composed_svg ? (
             <div
-              className="w-full h-full"
-              dangerouslySetInnerHTML={{ __html: entry.composed_svg }}
+              className="w-full h-full p-1"
+              dangerouslySetInnerHTML={{ __html: cropToIsometric(entry.composed_svg) }}
             />
           ) : (
             <div className="w-full h-full border border-dashed border-[var(--ink-faint)] flex items-center justify-center">
@@ -120,15 +112,40 @@ export function EntryCard({ entry, showAuthor = false, showRibDownload = false }
               {new Date(entry.updated_at).toLocaleDateString()}
             </p>
           </div>
-          {showRibDownload && (
+          <div className="flex items-center gap-1.5">
+            {onToggleBookmark && (
+              <button
+                onClick={handleBookmark}
+                className="text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+                aria-label={isBookmarked ? 'Remove bookmark' : 'Bookmark'}
+              >
+                {isBookmarked ? (
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" stroke="currentColor" strokeWidth="0.5">
+                    <path d="M2.5 1.5h7a.5.5 0 0 1 .5.5v8.5a.5.5 0 0 1-.8.4L6 8.5 2.8 10.9a.5.5 0 0 1-.8-.4V2a.5.5 0 0 1 .5-.5z" />
+                  </svg>
+                ) : (
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1">
+                    <path d="M2.5 1.5h7a.5.5 0 0 1 .5.5v8.5a.5.5 0 0 1-.8.4L6 8.5 2.8 10.9a.5.5 0 0 1-.8-.4V2a.5.5 0 0 1 .5-.5z" />
+                  </svg>
+                )}
+              </button>
+            )}
             <button
-              onClick={handleDownloadRib}
-              className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
-              title="Download rib tool SVG"
+              onClick={handleShare}
+              className="text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+              aria-label="Share link"
             >
-              Rib
+              {copied ? (
+                <span className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)]">Copied</span>
+              ) : (
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M5 3H3a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1V7" />
+                  <path d="M7 2h3v3" />
+                  <path d="M5 7L10 2" />
+                </svg>
+              )}
             </button>
-          )}
+          </div>
         </div>
       </div>
     </div>
