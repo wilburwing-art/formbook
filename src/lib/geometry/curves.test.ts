@@ -72,6 +72,24 @@ describe('genInner', () => {
       expect(inner[i][0]).toBeLessThan(outer[i][0]);
     }
   });
+
+  it('starts inner wall at floorY when floorY > 0', () => {
+    const outer: ProfilePoint[] = [
+      [30, 0],
+      [35, 10],
+      [40, 20],
+      [50, 40],
+      [55, 60],
+    ];
+    const floorY = 15;
+    const inner = genInner(outer, 5, 0, floorY); // no fillet for clean comparison
+    // Every inner point should have y >= floorY
+    for (const [, y] of inner) {
+      expect(y).toBeGreaterThanOrEqual(floorY);
+    }
+    // The bottom-most inner point should be at floorY
+    expect(inner[0][1]).toBeCloseTo(floorY, 5);
+  });
 });
 
 describe('catmullRomPath', () => {

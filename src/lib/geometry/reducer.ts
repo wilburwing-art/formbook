@@ -5,6 +5,8 @@
 import type { PotteryDesign, DesignAction, SetConfig, CompanionComponent } from './types';
 import { PROFILES } from './profiles';
 import { CLAY_BODIES } from './clay-bodies';
+import { GLAZES } from './glazes';
+import { FIRING_SCHEDULES } from './firing-schedules';
 import { createDefaultDesign } from './assembly';
 
 function now(): string {
@@ -198,6 +200,54 @@ export function designReducer(
         },
         meta: { ...state.meta, updatedAt: now() },
       };
+
+    case 'SET_GLAZE': {
+      if (action.glazeKey == null) {
+        return {
+          ...state,
+          glaze: undefined,
+          meta: { ...state.meta, updatedAt: now() },
+        };
+      }
+      const glaze = GLAZES[action.glazeKey];
+      if (!glaze) return state;
+      return {
+        ...state,
+        glaze: {
+          key: action.glazeKey,
+          name: glaze.name,
+          brand: glaze.brand,
+          cone: glaze.cone,
+          surface: glaze.surface,
+          color: glaze.color,
+        },
+        meta: { ...state.meta, updatedAt: now() },
+      };
+    }
+
+    case 'SET_FIRING_SCHEDULE': {
+      if (action.scheduleKey == null) {
+        return {
+          ...state,
+          firingSchedule: undefined,
+          meta: { ...state.meta, updatedAt: now() },
+        };
+      }
+      const schedule = FIRING_SCHEDULES[action.scheduleKey];
+      if (!schedule) return state;
+      return {
+        ...state,
+        firingSchedule: {
+          key: action.scheduleKey,
+          name: schedule.name,
+          category: schedule.category,
+          cone: schedule.cone,
+          peakTempF: schedule.peakTempF,
+          approxDurationHours: schedule.approxDurationHours,
+        },
+        meta: { ...state.meta, updatedAt: now() },
+      };
+    }
 
     case 'LOAD_ENTRY': {
       const { id: _cleared, ...rest } = action.design;

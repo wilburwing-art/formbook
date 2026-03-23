@@ -16,6 +16,8 @@ const KNOWN_KEYS = new Set<string>([
   'insert',
   'setConfig',
   'clayBody',
+  'glaze',
+  'firingSchedule',
   'firingNotes',
   'companions',
   'inspirationUrl',

@@ -4,8 +4,8 @@ import { PROFILES, validateCustomPoints } from './profiles';
 describe('PROFILES', () => {
   const profileKeys = Object.keys(PROFILES);
 
-  it('contains exactly 22 profiles', () => {
-    expect(profileKeys).toHaveLength(22);
+  it('contains at least the original 22 profiles plus library profiles', () => {
+    expect(profileKeys.length).toBeGreaterThanOrEqual(22);
   });
 
   it.each(profileKeys)('%s has a valid outer array with at least 3 points', (key) => {

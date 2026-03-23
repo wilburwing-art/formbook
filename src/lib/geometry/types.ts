@@ -94,11 +94,18 @@ export interface LidParams {
   knobHeightMm: number;
   knobDiameterMm: number;
   ventHole?: { diameterMm: number }; // Gap 5
+  knobStyle?: 'button' | 'mushroom' | 'loop' | 'sculptural' | 'recessed';
 }
 
 // ---- Handle ---------------------------------------------------------------
 
-export type HandleStyle = 'pulled' | 'slab' | 'extruded' | 'lug';
+export type HandleStyle =
+  | 'pulled' | 'slab' | 'extruded' | 'lug'
+  | 's-curve' | 'ear' | 'volute'
+  | 'wide-strap' | 'narrow-strap'
+  | 'tab-lug' | 'vertical-lug'
+  | 'bail' | 'bridge'
+  | 'd-handle';
 
 export interface HandleComponent {
   style: HandleStyle;
@@ -122,7 +129,16 @@ export interface LugParams {
 
 // ---- Spout ----------------------------------------------------------------
 
-export type SpoutStyle = 'pulled' | 'pinched' | 'extruded' | 'thrown';
+export type SpoutStyle =
+  | 'pulled' | 'pinched' | 'extruded' | 'thrown'
+  | 'deep-v' | 'folded-lip'
+  | 'tapered-tubular' | 's-curve-spout' | 'gooseneck'
+  | 'angular-cut'
+  | 'open-trough' | 'double-lip'
+  | 'beak-short' | 'beak-long'
+  | 'duck-bill'
+  | 'strainer'
+  | 'cruet';
 
 export interface SpoutComponent {
   style: SpoutStyle;
@@ -165,6 +181,28 @@ export interface ClayBody {
   description: string;
 }
 
+// ---- Firing schedule selection ---------------------------------------------
+
+export interface FiringScheduleSelection {
+  key: string;
+  name: string;
+  category: string;
+  cone: string;
+  peakTempF: number;
+  approxDurationHours: number;
+}
+
+// ---- Glaze selection ------------------------------------------------------
+
+export interface GlazeSelection {
+  key: string;
+  name: string;
+  brand: string;
+  cone: string;
+  surface: string;
+  color: string;
+}
+
 // ---- Root design document -------------------------------------------------
 
 export interface PotteryDesign {
@@ -181,6 +219,8 @@ export interface PotteryDesign {
   insert?: InsertComponent;
   setConfig?: SetConfig;
   clayBody: ClayBody;
+  glaze?: GlazeSelection;
+  firingSchedule?: FiringScheduleSelection;
   firingNotes: string;
   _unknown?: Record<string, unknown>;
   companions?: CompanionComponent[];
@@ -410,4 +450,6 @@ export type DesignAction =
   | { type: 'REMOVE_COMPANION'; index: number }
   | { type: 'SET_COMPANION'; index: number; patch: Partial<CompanionComponent> }
   | { type: 'SET_PERFORATIONS'; perforations: PerforationConfig | null }
+  | { type: 'SET_GLAZE'; glazeKey: string | null }
+  | { type: 'SET_FIRING_SCHEDULE'; scheduleKey: string | null }
   | { type: 'RESET' };

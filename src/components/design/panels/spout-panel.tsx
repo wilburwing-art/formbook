@@ -2,7 +2,6 @@
 
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ToggleGroup } from '@/components/ui/toggle-group';
 import type {
   PotteryDesign,
   DesignAction,
@@ -15,12 +14,70 @@ interface PanelProps {
   dispatch: React.Dispatch<DesignAction>;
 }
 
-const spoutStyleOptions: { value: SpoutStyle; label: string }[] = [
-  { value: 'pulled', label: 'Pulled' },
-  { value: 'pinched', label: 'Pinched' },
-  { value: 'extruded', label: 'Extruded' },
-  { value: 'thrown', label: 'Thrown' },
+const SPOUT_CATEGORIES: { label: string; options: { value: SpoutStyle; label: string }[] }[] = [
+  {
+    label: 'Lip / Pinch',
+    options: [
+      { value: 'pulled', label: 'Pulled Lip' },
+      { value: 'pinched', label: 'Pinched' },
+      { value: 'deep-v', label: 'Deep V' },
+      { value: 'folded-lip', label: 'Folded Lip' },
+    ],
+  },
+  {
+    label: 'Tubular',
+    options: [
+      { value: 'thrown', label: 'Thrown' },
+      { value: 'extruded', label: 'Extruded' },
+      { value: 'tapered-tubular', label: 'Tapered' },
+      { value: 's-curve-spout', label: 'S-Curve' },
+      { value: 'gooseneck', label: 'Gooseneck' },
+    ],
+  },
+  {
+    label: 'Formed',
+    options: [
+      { value: 'angular-cut', label: 'Angular Cut' },
+      { value: 'open-trough', label: 'Open Trough' },
+      { value: 'double-lip', label: 'Double Lip' },
+    ],
+  },
+  {
+    label: 'Beak',
+    options: [
+      { value: 'beak-short', label: 'Short Beak' },
+      { value: 'beak-long', label: 'Long Beak' },
+      { value: 'duck-bill', label: 'Duck Bill' },
+    ],
+  },
+  {
+    label: 'Specialty',
+    options: [
+      { value: 'strainer', label: 'Strainer' },
+      { value: 'cruet', label: 'Cruet' },
+    ],
+  },
 ];
+
+const STYLE_DEFAULTS: Record<string, Partial<SpoutComponent>> = {
+  pulled: { lengthMm: 40, baseDiameterMm: 15, tipDiameterMm: 8, angleDeg: 15, attachHeightNorm: 0.9 },
+  pinched: { lengthMm: 20, baseDiameterMm: 20, tipDiameterMm: 12, angleDeg: 10, attachHeightNorm: 0.95 },
+  'deep-v': { lengthMm: 15, baseDiameterMm: 15, tipDiameterMm: 6, angleDeg: 0, attachHeightNorm: 0.95 },
+  'folded-lip': { lengthMm: 20, baseDiameterMm: 15, tipDiameterMm: 8, angleDeg: 5, attachHeightNorm: 0.95 },
+  thrown: { lengthMm: 50, baseDiameterMm: 15, tipDiameterMm: 8, angleDeg: 20, attachHeightNorm: 0.7 },
+  extruded: { lengthMm: 45, baseDiameterMm: 12, tipDiameterMm: 8, angleDeg: 15, attachHeightNorm: 0.7 },
+  'tapered-tubular': { lengthMm: 55, baseDiameterMm: 18, tipDiameterMm: 6, angleDeg: 20, attachHeightNorm: 0.7 },
+  's-curve-spout': { lengthMm: 60, baseDiameterMm: 15, tipDiameterMm: 8, angleDeg: 15, attachHeightNorm: 0.65 },
+  gooseneck: { lengthMm: 70, baseDiameterMm: 15, tipDiameterMm: 5, angleDeg: 30, attachHeightNorm: 0.5 },
+  'angular-cut': { lengthMm: 35, baseDiameterMm: 15, tipDiameterMm: 8, angleDeg: 15, attachHeightNorm: 0.7 },
+  'open-trough': { lengthMm: 30, baseDiameterMm: 20, tipDiameterMm: 15, angleDeg: 10, attachHeightNorm: 0.85 },
+  'double-lip': { lengthMm: 20, baseDiameterMm: 20, tipDiameterMm: 12, angleDeg: 0, attachHeightNorm: 0.95 },
+  'beak-short': { lengthMm: 25, baseDiameterMm: 12, tipDiameterMm: 5, angleDeg: 15, attachHeightNorm: 0.7 },
+  'beak-long': { lengthMm: 65, baseDiameterMm: 15, tipDiameterMm: 6, angleDeg: 20, attachHeightNorm: 0.6 },
+  'duck-bill': { lengthMm: 35, baseDiameterMm: 15, tipDiameterMm: 12, angleDeg: 10, attachHeightNorm: 0.7 },
+  strainer: { lengthMm: 50, baseDiameterMm: 15, tipDiameterMm: 8, angleDeg: 20, attachHeightNorm: 0.7 },
+  cruet: { lengthMm: 30, baseDiameterMm: 6, tipDiameterMm: 3, angleDeg: 25, attachHeightNorm: 0.7 },
+};
 
 const DEFAULT_SPOUT: SpoutComponent = {
   style: 'pulled',
@@ -31,9 +88,19 @@ const DEFAULT_SPOUT: SpoutComponent = {
   angleDeg: 15,
 };
 
+function scaleSpoutToVessel(spout: SpoutComponent, vesselHeightMm: number): SpoutComponent {
+  // Clamp spout length to vessel height to avoid disproportionate spouts on small forms
+  const maxLength = Math.max(vesselHeightMm * 0.8, 10);
+  return {
+    ...spout,
+    lengthMm: Math.min(spout.lengthMm, Math.round(maxLength)),
+  };
+}
+
 export function SpoutPanel({ design, dispatch }: PanelProps) {
   const spout = design.spout;
   const enabled = spout != null;
+  const vesselHeight = design.vessel.heightMm;
 
   function setSpout(next: SpoutComponent | null) {
     dispatch({ type: 'SET_SPOUT', spout: next });
@@ -44,6 +111,12 @@ export function SpoutPanel({ design, dispatch }: PanelProps) {
     setSpout({ ...spout, [field]: value });
   }
 
+  function onStyleChange(style: SpoutStyle) {
+    if (!spout) return;
+    const defaults = STYLE_DEFAULTS[style] ?? {};
+    setSpout(scaleSpoutToVessel({ ...spout, ...defaults, style }, vesselHeight));
+  }
+
   return (
     <section className="flex flex-col gap-3">
       <h3 className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)]">
@@ -52,15 +125,25 @@ export function SpoutPanel({ design, dispatch }: PanelProps) {
       <Checkbox
         label="Enable spout"
         checked={enabled}
-        onChange={(checked) => setSpout(checked ? DEFAULT_SPOUT : null)}
+        onChange={(checked) => setSpout(checked ? scaleSpoutToVessel(DEFAULT_SPOUT, vesselHeight) : null)}
       />
       {spout && (
         <>
-          <ToggleGroup
-            options={spoutStyleOptions}
+          <select
             value={spout.style}
-            onChange={(v) => update('style', v)}
-          />
+            onChange={(e) => onStyleChange(e.target.value as SpoutStyle)}
+            className="w-full px-2 py-1.5 text-[10px] font-[family-name:var(--font-ibm-plex-mono)] bg-[var(--surface)] border border-[var(--border)] rounded-sm text-[var(--text-primary)] outline-none cursor-pointer"
+          >
+            {SPOUT_CATEGORIES.map((cat) => (
+              <optgroup key={cat.label} label={cat.label}>
+                {cat.options.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
           <Slider
             label="Attach height"
             value={spout.attachHeightNorm}

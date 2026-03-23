@@ -211,8 +211,19 @@ export function CrossSection({
     }
 
     // Transform functions: profile coords -> SVG coords
-    // Center horizontally with centerline on the left portion
-    const centerlineX = padding + (drawW - profileW * scale) / 2;
+    // For tall narrow forms, shift centerline left so the profile isn't lost in whitespace.
+    // For normal/flat forms, center the profile horizontally.
+    const renderedProfileW = profileW * scale;
+    const aspect = profileH / Math.max(profileW, 1);
+    let centerlineX: number;
+    if (aspect > 2 && !isFlat) {
+      // Tall narrow form: place centerline ~30% from left edge
+      centerlineX = padding + drawW * 0.3 - renderedProfileW / 2;
+      // Clamp so it doesn't go before padding
+      centerlineX = Math.max(padding + 10, centerlineX);
+    } else {
+      centerlineX = padding + (drawW - renderedProfileW) / 2;
+    }
     const bottomY = height - padding - dimMargin;
 
     const tx = (r: number): number => centerlineX + r * scale;

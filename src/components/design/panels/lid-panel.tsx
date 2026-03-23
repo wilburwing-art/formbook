@@ -40,7 +40,7 @@ export function LidPanel({ design, dispatch }: PanelProps) {
     setLid({ ...lid, ...updates });
   }
 
-  function patchParams(field: string, value: number | { diameterMm: number } | undefined) {
+  function patchParams(field: string, value: number | string | { diameterMm: number } | undefined) {
     if (!lid) return;
     setLid({
       ...lid,
@@ -96,6 +96,22 @@ export function LidPanel({ design, dispatch }: PanelProps) {
             max={40}
             onChange={(v) => patchParams('knobDiameterMm', v)}
           />
+          <div className="flex flex-col gap-1">
+            <label className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
+              Knob style
+            </label>
+            <select
+              value={lid.params.knobStyle ?? 'button'}
+              onChange={(e) => patchParams('knobStyle', e.target.value as 'button' | 'mushroom' | 'loop' | 'sculptural' | 'recessed')}
+              className="w-full px-2 py-1.5 text-[10px] font-[family-name:var(--font-ibm-plex-mono)] bg-[var(--surface)] border border-[var(--border)] rounded-sm text-[var(--text-primary)] outline-none cursor-pointer"
+            >
+              <option value="button">Button</option>
+              <option value="mushroom">Mushroom</option>
+              <option value="loop">Loop</option>
+              <option value="sculptural">Sculptural</option>
+              <option value="recessed">Recessed</option>
+            </select>
+          </div>
           <Checkbox
             label="Vent hole"
             checked={hasVent}

@@ -84,7 +84,7 @@ export function EntryCard({ entry, showAuthor = false, showRibDownload = false }
   return (
     <div className="flex flex-col border border-[var(--border)] rounded-sm overflow-hidden hover:border-[var(--accent)] transition-colors">
       <button
-        onClick={() => router.push(`/design?id=${entry.id}`)}
+        onClick={() => router.push(`/entry/${entry.id}`)}
         className="flex flex-col cursor-pointer text-left"
       >
         <div className="aspect-[3/4] bg-[var(--paper-warm)] flex items-center justify-center p-2">

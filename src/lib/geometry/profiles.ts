@@ -13,6 +13,18 @@ export const VESSEL = {
   cup: 'cup',
   tumbler: 'tumbler',
   serving: 'serving',
+  vase: 'vase',
+  pitcher: 'pitcher',
+  planter: 'planter',
+  bakeware: 'bakeware',
+  storage: 'storage',
+  brewing: 'brewing',
+  accessory: 'accessory',
+  pet: 'pet',
+  fermentation: 'fermentation',
+  lighting: 'lighting',
+  decorative: 'decorative',
+  garden: 'garden',
 } as const;
 
 export type VesselKey = keyof typeof VESSEL;
@@ -27,6 +39,10 @@ export interface ProfileData {
   source: string;
   /** Vessel classification. */
   vessel: VesselValue;
+  /** Category for UI grouping (e.g. "Drinking Vessels"). */
+  category?: string;
+  /** Subcategory for UI grouping (e.g. "Coffee Mugs"). */
+  subcategory?: string;
   /** Rim diameter in mm. */
   rimDiameter: number;
   /** Wall thickness in mm. */
@@ -45,13 +61,15 @@ export interface ProfileData {
   custom?: boolean;
 }
 
-// ---- The 22 profiles ------------------------------------------------------
+// ---- The 22 original profiles (with category tags) -----------------------
 
-export const PROFILES: Record<string, ProfileData> = {
+const ORIGINAL_PROFILES: Record<string, ProfileData> = {
   'fargklar-real': {
     name: 'IKEA Färgklar Bowl (EXTRACTED)',
     source: 'throwform geometry.js',
     vessel: VESSEL.bowl,
+    category: 'Bowls',
+    subcategory: 'Everyday Bowls',
     rimDiameter: 165,
     wallThickness: 5.5,
     interiorDepth: 47,
@@ -70,6 +88,8 @@ export const PROFILES: Record<string, ProfileData> = {
     name: 'Färgklar Deep Plate',
     source: 'throwform geometry.js',
     vessel: VESSEL.plate,
+    category: 'Flat Forms',
+    subcategory: 'Plates',
     rimDiameter: 230,
     wallThickness: 5,
     interiorDepth: 32,
@@ -86,6 +106,8 @@ export const PROFILES: Record<string, ProfileData> = {
     name: 'Classic Cereal Bowl',
     source: 'throwform geometry.js',
     vessel: VESSEL.bowl,
+    category: 'Bowls',
+    subcategory: 'Everyday Bowls',
     rimDiameter: 152,
     wallThickness: 6,
     interiorDepth: 55,
@@ -102,6 +124,8 @@ export const PROFILES: Record<string, ProfileData> = {
     name: 'Deep Ramen Bowl',
     source: 'throwform geometry.js',
     vessel: VESSEL.bowl,
+    category: 'Bowls',
+    subcategory: 'Asian Noodle & Soup',
     rimDiameter: 190,
     wallThickness: 6,
     interiorDepth: 68,
@@ -118,6 +142,8 @@ export const PROFILES: Record<string, ProfileData> = {
     name: 'Coffee Mug',
     source: 'throwform geometry.js',
     vessel: VESSEL.mug,
+    category: 'Drinking Vessels',
+    subcategory: 'Coffee Mugs',
     rimDiameter: 82,
     wallThickness: 5,
     interiorDepth: 80,
@@ -134,6 +160,8 @@ export const PROFILES: Record<string, ProfileData> = {
     name: 'Espresso Demitasse',
     source: 'throwform geometry.js',
     vessel: VESSEL.cup,
+    category: 'Drinking Vessels',
+    subcategory: 'Coffee Mugs',
     rimDiameter: 57,
     wallThickness: 3.5,
     interiorDepth: 42,
@@ -150,6 +178,8 @@ export const PROFILES: Record<string, ProfileData> = {
     name: 'Cappuccino Mug',
     source: 'throwform geometry.js',
     vessel: VESSEL.mug,
+    category: 'Drinking Vessels',
+    subcategory: 'Coffee Mugs',
     rimDiameter: 89,
     wallThickness: 5,
     interiorDepth: 55,
@@ -166,6 +196,8 @@ export const PROFILES: Record<string, ProfileData> = {
     name: 'Latte Mug',
     source: 'throwform geometry.js',
     vessel: VESSEL.mug,
+    category: 'Drinking Vessels',
+    subcategory: 'Coffee Mugs',
     rimDiameter: 89,
     wallThickness: 5,
     interiorDepth: 95,
@@ -182,6 +214,8 @@ export const PROFILES: Record<string, ProfileData> = {
     name: 'Camp / Diner Mug',
     source: 'throwform geometry.js',
     vessel: VESSEL.mug,
+    category: 'Drinking Vessels',
+    subcategory: 'Coffee Mugs',
     rimDiameter: 89,
     wallThickness: 6.5,
     interiorDepth: 75,
@@ -198,6 +232,8 @@ export const PROFILES: Record<string, ProfileData> = {
     name: 'Stacking Mug (Frustum)',
     source: 'throwform geometry.js',
     vessel: VESSEL.mug,
+    category: 'Drinking Vessels',
+    subcategory: 'Coffee Mugs',
     rimDiameter: 102,
     wallThickness: 5.5,
     interiorDepth: 52,
@@ -214,6 +250,8 @@ export const PROFILES: Record<string, ProfileData> = {
     name: 'Stacking Mug (Stepped)',
     source: 'throwform geometry.js',
     vessel: VESSEL.mug,
+    category: 'Drinking Vessels',
+    subcategory: 'Coffee Mugs',
     rimDiameter: 88,
     wallThickness: 5.5,
     interiorDepth: 55,
@@ -230,6 +268,8 @@ export const PROFILES: Record<string, ProfileData> = {
     name: 'Japanese Tea Cup',
     source: 'throwform geometry.js',
     vessel: VESSEL.cup,
+    category: 'Drinking Vessels',
+    subcategory: 'Tea Cups',
     rimDiameter: 76,
     wallThickness: 4,
     interiorDepth: 50,
@@ -246,6 +286,8 @@ export const PROFILES: Record<string, ProfileData> = {
     name: 'Serving Bowl',
     source: 'throwform geometry.js',
     vessel: VESSEL.serving,
+    category: 'Bowls',
+    subcategory: 'Serving Bowls',
     rimDiameter: 254,
     wallThickness: 7,
     interiorDepth: 70,
@@ -259,9 +301,11 @@ export const PROFILES: Record<string, ProfileData> = {
   },
 
   'plate': {
-    name: 'Dinner Plate',
+    name: 'Wide Rimmed Plate',
     source: 'throwform geometry.js',
     vessel: VESSEL.plate,
+    category: 'Flat Forms',
+    subcategory: 'Plates',
     rimDiameter: 267,
     wallThickness: 5,
     interiorDepth: 15,
@@ -278,6 +322,8 @@ export const PROFILES: Record<string, ProfileData> = {
     name: 'Whiskey Tumbler',
     source: 'throwform geometry.js',
     vessel: VESSEL.tumbler,
+    category: 'Drinking Vessels',
+    subcategory: 'Cups & Tumblers',
     rimDiameter: 89,
     wallThickness: 6,
     interiorDepth: 72,
@@ -294,6 +340,8 @@ export const PROFILES: Record<string, ProfileData> = {
     name: 'Coupe Dinner Plate',
     source: 'throwform geometry.js',
     vessel: VESSEL.plate,
+    category: 'Flat Forms',
+    subcategory: 'Plates',
     rimDiameter: 260,
     wallThickness: 4.5,
     interiorDepth: 19,
@@ -310,6 +358,8 @@ export const PROFILES: Record<string, ProfileData> = {
     name: 'Coupe Side Plate',
     source: 'throwform geometry.js',
     vessel: VESSEL.plate,
+    category: 'Flat Forms',
+    subcategory: 'Plates',
     rimDiameter: 197,
     wallThickness: 4,
     interiorDepth: 13,
@@ -326,6 +376,8 @@ export const PROFILES: Record<string, ProfileData> = {
     name: 'Plowl',
     source: 'throwform geometry.js',
     vessel: VESSEL.bowl,
+    category: 'Bowls',
+    subcategory: 'Everyday Bowls',
     rimDiameter: 229,
     wallThickness: 4.5,
     interiorDepth: 30,
@@ -342,6 +394,8 @@ export const PROFILES: Record<string, ProfileData> = {
     name: 'Blate',
     source: 'throwform geometry.js',
     vessel: VESSEL.bowl,
+    category: 'Bowls',
+    subcategory: 'Everyday Bowls',
     rimDiameter: 216,
     wallThickness: 4.5,
     interiorDepth: 38,
@@ -358,6 +412,8 @@ export const PROFILES: Record<string, ProfileData> = {
     name: 'Belly Mug',
     source: 'throwform geometry.js',
     vessel: VESSEL.mug,
+    category: 'Drinking Vessels',
+    subcategory: 'Coffee Mugs',
     rimDiameter: 82,
     wallThickness: 5,
     interiorDepth: 90,
@@ -374,6 +430,8 @@ export const PROFILES: Record<string, ProfileData> = {
     name: 'Wine Tumbler',
     source: 'throwform geometry.js',
     vessel: VESSEL.tumbler,
+    category: 'Drinking Vessels',
+    subcategory: 'Cups & Tumblers',
     rimDiameter: 79,
     wallThickness: 4.5,
     interiorDepth: 80,
@@ -390,6 +448,8 @@ export const PROFILES: Record<string, ProfileData> = {
     name: 'Custom Bowl',
     source: 'throwform geometry.js',
     vessel: VESSEL.bowl,
+    category: 'Custom',
+    subcategory: 'Custom',
     rimDiameter: 160,
     wallThickness: 5,
     interiorDepth: 50,
@@ -403,6 +463,15 @@ export const PROFILES: Record<string, ProfileData> = {
     custom: true,
   },
 } as const satisfies Record<string, ProfileData>;
+
+// ---- Merged profile set ---------------------------------------------------
+
+import { LIBRARY_PROFILES } from './profile-library';
+
+export const PROFILES: Record<string, ProfileData> = {
+  ...ORIGINAL_PROFILES,
+  ...LIBRARY_PROFILES,
+};
 
 // ---- Custom profile validation --------------------------------------------
 

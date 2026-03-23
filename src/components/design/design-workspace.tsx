@@ -74,13 +74,23 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
 
         {/* Viewport */}
         <div className="flex-1 flex flex-col min-w-0">
-          {/* View switcher */}
-          <div className="flex items-center justify-center py-2 border-b border-[var(--border)]" data-print-hide>
-            <ViewSwitcher activeView={activeView} setActiveView={setActiveView} />
+          {/* Name + view switcher */}
+          <div className="flex items-center gap-3 px-4 py-2 border-b border-[var(--border)]" data-print-hide>
+            <input
+              type="text"
+              value={design.meta.name}
+              onChange={(e) => dispatch({ type: 'SET_NAME', name: e.target.value })}
+              placeholder="Untitled"
+              className="shrink-0 max-w-[200px] bg-transparent text-[13px] font-[family-name:var(--font-fraunces)] text-[var(--text)] border-b border-transparent hover:border-[var(--ink-faint)] focus:border-[var(--ink)] focus:outline-none transition-colors"
+            />
+            <div className="flex-1 flex justify-center">
+              <ViewSwitcher activeView={activeView} setActiveView={setActiveView} />
+            </div>
+            <div className="shrink-0 w-[200px] hidden md:block" />
           </div>
 
-          {/* Canvas area */}
-          <div className="flex-1 overflow-auto flex items-start justify-center p-4 bg-[var(--paper-warm)]">
+          {/* Canvas area — pb-28 on mobile to clear the fixed bottom bar */}
+          <div className="flex-1 overflow-auto flex items-start justify-center p-4 pb-28 md:pb-4 bg-[var(--paper-warm)]">
             {activeView === 'composed' && (
               <ComposedPage
                 assembly={assembly}
@@ -117,27 +127,48 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
         </div>
       </div>
 
-      {/* Export bar */}
-      <ExportBar
-        onSave={saveEntry}
-        onExportSvg={exportComposedSvg}
-        onExportPng={exportComposedPng}
-        onExportRib={exportRibTool}
-        onPrint={exportPrint}
-        isSaving={isSaving}
-        hasUnsavedChanges={hasUnsavedChanges}
-        isAuthenticated={isAuthenticated}
-        saveError={saveError}
-        isPublic={isPublic}
-        onTogglePublic={togglePublic}
-        hasSavedEntry={!!design.id}
-      />
+      {/* Export bar — desktop only (mobile gets it in the bottom sheet trigger) */}
+      <div className="hidden md:block">
+        <ExportBar
+          onSave={saveEntry}
+          onExportSvg={exportComposedSvg}
+          onExportPng={exportComposedPng}
+          onExportRib={exportRibTool}
+          onPrint={exportPrint}
+          isSaving={isSaving}
+          hasUnsavedChanges={hasUnsavedChanges}
+          isAuthenticated={isAuthenticated}
+          saveError={saveError}
+          isPublic={isPublic}
+          onTogglePublic={togglePublic}
+          hasSavedEntry={!!design.id}
+        />
+      </div>
 
-      {/* Mobile bottom sheet via Vaul */}
-      <div className="md:hidden" data-print-hide>
+      {/* Mobile fixed bottom bar: export actions + drawer trigger */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-[var(--surface)] border-t border-[var(--border)] z-10" data-print-hide>
+        <ExportBar
+          onSave={saveEntry}
+          onExportSvg={exportComposedSvg}
+          onExportPng={exportComposedPng}
+          onExportRib={exportRibTool}
+          onPrint={exportPrint}
+          isSaving={isSaving}
+          hasUnsavedChanges={hasUnsavedChanges}
+          isAuthenticated={isAuthenticated}
+          saveError={saveError}
+          isPublic={isPublic}
+          onTogglePublic={togglePublic}
+          hasSavedEntry={!!design.id}
+        />
         <Drawer.Root>
-          <Drawer.Trigger className="fixed bottom-0 left-0 right-0 h-[64px] bg-[var(--surface)] border-t border-[var(--border)] flex items-center justify-center z-10">
-            <div className="w-10 h-1 rounded-full bg-[var(--ink-faint)]" />
+          <Drawer.Trigger className="w-full flex items-center justify-center gap-2 py-2 border-t border-[var(--border)] cursor-pointer">
+            <span className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] uppercase tracking-wide">
+              Parameters
+            </span>
+            <svg width="10" height="6" viewBox="0 0 10 6" className="text-[var(--text-muted)]">
+              <path d="M1 5L5 1L9 5" stroke="currentColor" strokeWidth="1.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </Drawer.Trigger>
           <Drawer.Portal>
             <Drawer.Overlay className="fixed inset-0 bg-black/40 z-20" />

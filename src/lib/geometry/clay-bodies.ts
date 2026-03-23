@@ -1,8 +1,24 @@
 // ---------------------------------------------------------------------------
-// Formbook — Clay body data ported from throwform App.jsx
+// Formbook — Clay body reference library
 // ---------------------------------------------------------------------------
 
 // ---- Clay body data interface ---------------------------------------------
+
+export type ClayCategory =
+  | 'generic'
+  | 'white_stoneware'
+  | 'speckled_stoneware'
+  | 'grogged_stoneware'
+  | 'red_stoneware'
+  | 'dark_stoneware'
+  | 'brown_stoneware'
+  | 'buff_stoneware'
+  | 'gray_stoneware'
+  | 'textured_stoneware'
+  | 'porcelain'
+  | 'sculpture_body'
+  | 'low_fire'
+  | 'specialty';
 
 export interface ClayBodyData {
   /** Display name. */
@@ -15,17 +31,51 @@ export interface ClayBodyData {
   cone: string;
   /** Short description of the clay body characteristics. */
   desc: string;
+  /** Manufacturer or brand. */
+  manufacturer?: string;
+  /** Product code (e.g. "WC-401"). */
+  productCode?: string;
+  /** Category for grouping in the UI. */
+  category?: ClayCategory;
+  /** Fired color in oxidation atmosphere. */
+  firedColor?: string;
+  /** Surface texture description. */
+  texture?: string;
+  /** Water absorption percentage (lower = more vitrified). */
+  absorptionPct?: number;
+  /** Studio notes and tips. */
+  studioNotes?: string;
 }
 
-// ---- The 8 clay bodies ----------------------------------------------------
+// ---- Category display labels -----------------------------------------------
 
-export const CLAY_BODIES: Record<string, ClayBodyData> = {
+export const CLAY_CATEGORY_LABELS: Record<ClayCategory, string> = {
+  generic: 'Generic',
+  white_stoneware: 'White Stoneware',
+  speckled_stoneware: 'Speckled Stoneware',
+  grogged_stoneware: 'Grogged Stoneware',
+  red_stoneware: 'Red Stoneware',
+  dark_stoneware: 'Dark Stoneware',
+  brown_stoneware: 'Brown Stoneware',
+  buff_stoneware: 'Buff Stoneware',
+  gray_stoneware: 'Gray Stoneware',
+  textured_stoneware: 'Textured Stoneware',
+  porcelain: 'Porcelain',
+  sculpture_body: 'Sculpture Body',
+  low_fire: 'Low Fire',
+  specialty: 'Specialty',
+};
+
+// ---- Generic clay bodies (original 8) --------------------------------------
+
+const GENERIC_BODIES: Record<string, ClayBodyData> = {
   custom: {
     name: 'Custom',
     shrinkage: 12,
     density: 1.8,
     cone: '\u2014',
     desc: 'Manual shrinkage %',
+    category: 'generic',
   },
   porcelain: {
     name: 'Porcelain',
@@ -33,6 +83,7 @@ export const CLAY_BODIES: Record<string, ClayBodyData> = {
     density: 1.75,
     cone: '10',
     desc: 'Translucent, white, \u039410',
+    category: 'generic',
   },
   stoneware: {
     name: 'Stoneware',
@@ -40,6 +91,7 @@ export const CLAY_BODIES: Record<string, ClayBodyData> = {
     density: 1.85,
     cone: '6\u201310',
     desc: 'Standard studio clay',
+    category: 'generic',
   },
   earthenware: {
     name: 'Earthenware',
@@ -47,6 +99,7 @@ export const CLAY_BODIES: Record<string, ClayBodyData> = {
     density: 1.7,
     cone: '06\u201302',
     desc: 'Low-fire, terracotta',
+    category: 'generic',
   },
   bmix: {
     name: 'B-Mix \u03946',
@@ -54,6 +107,7 @@ export const CLAY_BODIES: Record<string, ClayBodyData> = {
     density: 1.82,
     cone: '5\u20136',
     desc: 'Popular white stoneware',
+    category: 'generic',
   },
   speckled: {
     name: 'Speckled',
@@ -61,6 +115,7 @@ export const CLAY_BODIES: Record<string, ClayBodyData> = {
     density: 1.88,
     cone: '6',
     desc: 'Manganese speckle body',
+    category: 'generic',
   },
   raku: {
     name: 'Raku',
@@ -68,6 +123,7 @@ export const CLAY_BODIES: Record<string, ClayBodyData> = {
     density: 1.72,
     cone: '06',
     desc: 'Thermal-shock resistant',
+    category: 'generic',
   },
   paperclay: {
     name: 'Paper Clay',
@@ -75,5 +131,502 @@ export const CLAY_BODIES: Record<string, ClayBodyData> = {
     density: 1.6,
     cone: '6',
     desc: 'Fiber-reinforced, light',
+    category: 'generic',
   },
-} as const satisfies Record<string, ClayBodyData>;
+};
+
+// ---- Laguna Clay bodies ----------------------------------------------------
+
+const LAGUNA_BODIES: Record<string, ClayBodyData> = {
+  'laguna-wc401': {
+    name: 'B-Mix 5',
+    manufacturer: 'Laguna',
+    productCode: 'WC-401',
+    cone: '5',
+    category: 'white_stoneware',
+    shrinkage: 12.0,
+    density: 1.82,
+    absorptionPct: 2.3,
+    firedColor: 'Cream',
+    texture: 'Smooth',
+    desc: 'The most popular mid-range white stoneware in North America',
+    studioNotes: 'Prefers slow drying and ample compression on rims and bottoms. Excellent glaze response with virtually all mid-range commercial glazes.',
+  },
+  'laguna-wc408': {
+    name: 'B-Mix 5 with Speckles',
+    manufacturer: 'Laguna',
+    productCode: 'WC-408',
+    cone: '5',
+    category: 'speckled_stoneware',
+    shrinkage: 12.47,
+    density: 1.82,
+    absorptionPct: 2.47,
+    firedColor: 'Cream with dark speckles',
+    texture: 'Smooth with fine speckles',
+    desc: 'B-Mix with dark speckles that show through semi-opaque glazes',
+    studioNotes: 'Recommended not to fire hotter than Cone 5. Speckles show through lighter and semi-opaque glazes.',
+  },
+  'laguna-wc436': {
+    name: 'B-Mix 5 with Grog',
+    manufacturer: 'Laguna',
+    productCode: 'WC-436',
+    cone: '5',
+    category: 'grogged_stoneware',
+    shrinkage: 11.0,
+    density: 1.85,
+    absorptionPct: 2.75,
+    firedColor: 'Cream',
+    texture: 'Slightly textured (fine grog)',
+    desc: 'B-Mix with fine grog for structural strength on larger forms',
+    studioNotes: 'Good choice when you need B-Mix color and glaze response but are building larger pieces.',
+  },
+  'laguna-wc391': {
+    name: 'B-3 Brown',
+    manufacturer: 'Laguna',
+    productCode: 'WC-391',
+    cone: '5',
+    category: 'dark_stoneware',
+    shrinkage: 10.0,
+    density: 1.88,
+    absorptionPct: 3.0,
+    firedColor: 'Dark brown to near-black',
+    texture: 'Medium grog',
+    desc: 'Dark clay colored with manganese and iron, fires almost black',
+    studioNotes: 'Subject to bloating if bisque fired too fast or glaze fired above Cone 5. Many glazes appear darker on this body.',
+  },
+  'laguna-wc365': {
+    name: 'Hawaiian Red 2',
+    manufacturer: 'Laguna',
+    productCode: 'WC-365',
+    cone: '5',
+    category: 'red_stoneware',
+    shrinkage: 11.0,
+    density: 1.85,
+    absorptionPct: 3.0,
+    firedColor: 'Warm terracotta/red-brown',
+    texture: 'Smooth to slightly textured',
+    desc: 'Versatile red stoneware, broadly suitable across all use categories',
+    studioNotes: 'The warm red-brown fired color makes it interesting under transparent and semi-transparent glazes.',
+  },
+  'laguna-wc402': {
+    name: 'Half & Half 5',
+    manufacturer: 'Laguna',
+    productCode: 'WC-402',
+    cone: '5',
+    category: 'white_stoneware',
+    shrinkage: 12.0,
+    density: 1.85,
+    absorptionPct: 0.5,
+    firedColor: 'Light gray-cream',
+    texture: 'Smooth',
+    desc: 'Highly vitrified blend body with very low absorption',
+    studioNotes: 'Very low absorption makes this excellent for functional dinnerware. Fires slightly grayer than B-Mix.',
+  },
+  'laguna-wc403': {
+    name: 'Speckled Buff',
+    manufacturer: 'Laguna',
+    productCode: 'WC-403',
+    cone: '5',
+    category: 'speckled_stoneware',
+    shrinkage: 12.0,
+    density: 1.85,
+    absorptionPct: 3.0,
+    firedColor: 'Warm buff with dark speckles',
+    texture: 'Smooth with speckles',
+    desc: 'Warm buff-colored stoneware with dark speckles',
+    studioNotes: 'Popular for functional ware where a warmer, more rustic look is desired.',
+  },
+  'laguna-wc395': {
+    name: 'Porcelain 5',
+    manufacturer: 'Laguna',
+    productCode: 'WC-395',
+    cone: '5',
+    category: 'porcelain',
+    shrinkage: 13.0,
+    density: 1.75,
+    absorptionPct: 1.5,
+    firedColor: 'White',
+    texture: 'Very smooth',
+    desc: 'Mid-range porcelain, true white fired color',
+    studioNotes: 'Requires more skill to throw than stoneware. White body gives truest glaze color representation.',
+  },
+  'laguna-wc617': {
+    name: '#16 Porcelain',
+    manufacturer: 'Laguna',
+    productCode: 'WC-617',
+    cone: '5',
+    category: 'porcelain',
+    shrinkage: 13.5,
+    density: 1.75,
+    absorptionPct: 0.12,
+    firedColor: 'Bright white',
+    texture: 'Very smooth, fine',
+    desc: 'Very tight porcelain with near-zero absorption, nearly fully vitrified',
+    studioNotes: 'Near-zero absorption makes this body almost glass-like in density. Very high shrinkage requires careful sizing.',
+  },
+  'laguna-wc400': {
+    name: 'Moroccan Sand',
+    manufacturer: 'Laguna',
+    productCode: 'WC-400',
+    cone: '5',
+    category: 'textured_stoneware',
+    shrinkage: 11.0,
+    density: 1.85,
+    absorptionPct: 4.0,
+    firedColor: 'Sandy tan',
+    texture: 'Sandy, textured',
+    desc: 'Sandy, textured body that fires to a warm tan',
+    studioNotes: 'Higher absorption (4%) means less vitrification than B-Mix. Test dinnerware for liquid impermeability.',
+  },
+  'laguna-wc437': {
+    name: 'Cone 6 Frost',
+    manufacturer: 'Laguna',
+    productCode: 'WC-437',
+    cone: '5\u20136',
+    category: 'white_stoneware',
+    shrinkage: 11.0,
+    density: 1.85,
+    absorptionPct: 1.0,
+    firedColor: 'White/off-white',
+    texture: 'Smooth',
+    desc: 'White stoneware with low absorption, whiter than B-Mix',
+    studioNotes: 'Lower absorption than B-Mix makes this a good choice for functional dinnerware.',
+  },
+  'laguna-wc438': {
+    name: 'Red B-Mix with Grog',
+    manufacturer: 'Laguna',
+    productCode: 'WC-438',
+    cone: '5',
+    category: 'red_stoneware',
+    shrinkage: 9.0,
+    density: 1.85,
+    absorptionPct: 4.0,
+    firedColor: 'Red-brown',
+    texture: 'Slightly textured (grog)',
+    desc: 'Red B-Mix variant with grog for structural support, low shrinkage',
+    studioNotes: 'Grog reduces shrinkage and adds strength for larger work. 4% absorption means less vitrified.',
+  },
+  'laguna-wc443': {
+    name: 'Smooth Red',
+    manufacturer: 'Laguna',
+    productCode: 'WC-443',
+    cone: '5',
+    category: 'red_stoneware',
+    shrinkage: 12.0,
+    density: 1.85,
+    absorptionPct: 1.0,
+    firedColor: 'Red-brown',
+    texture: 'Smooth',
+    desc: 'Smooth red body with low absorption, well-vitrified for a red clay',
+    studioNotes: 'Combination of red color and low absorption is relatively unusual. Good for functional tableware.',
+  },
+  'laguna-wc392': {
+    name: 'Buff Sculpture',
+    manufacturer: 'Laguna',
+    productCode: 'WC-392',
+    cone: '5',
+    category: 'sculpture_body',
+    shrinkage: 5.0,
+    density: 1.7,
+    absorptionPct: 10.0,
+    firedColor: 'Buff/tan',
+    texture: 'Grogged',
+    desc: 'Heavily grogged sculpture body with very low shrinkage',
+    studioNotes: 'NOT for functional ware due to high porosity. Low shrinkage minimizes cracking on large, complex forms.',
+  },
+  'laguna-wc404': {
+    name: 'Santa Fe',
+    manufacturer: 'Laguna',
+    productCode: 'WC-404',
+    cone: '5',
+    category: 'red_stoneware',
+    shrinkage: 12.0,
+    density: 1.85,
+    absorptionPct: 3.0,
+    firedColor: 'Warm terracotta/red',
+    texture: 'Smooth to slightly textured',
+    desc: 'Warm, terracotta-toned red body',
+    studioNotes: 'Similar to Hawaiian Red but with slightly different character.',
+  },
+  'laguna-wc420': {
+    name: 'Redstone',
+    manufacturer: 'Laguna',
+    productCode: 'WC-420',
+    cone: '5\u20136',
+    category: 'red_stoneware',
+    shrinkage: 12.0,
+    density: 1.85,
+    absorptionPct: 2.5,
+    firedColor: 'Deep red-brown',
+    texture: 'Smooth',
+    desc: 'Smooth red stoneware, deep red-brown in oxidation',
+  },
+  'laguna-wc423': {
+    name: 'Greystone',
+    manufacturer: 'Laguna',
+    productCode: 'WC-423',
+    cone: '5\u20136',
+    category: 'gray_stoneware',
+    shrinkage: 11.5,
+    density: 1.85,
+    absorptionPct: 2.5,
+    firedColor: 'Gray',
+    texture: 'Smooth to slightly textured',
+    desc: 'Gray-firing stoneware, neutral contemporary color',
+    studioNotes: 'Glazes shift slightly cooler on gray clay.',
+  },
+  'laguna-lc3': {
+    name: 'Azabache Black',
+    manufacturer: 'Laguna',
+    productCode: 'LC-3',
+    cone: '5',
+    category: 'dark_stoneware',
+    shrinkage: 13.0,
+    density: 1.88,
+    absorptionPct: 2.59,
+    firedColor: 'Black',
+    texture: 'Smooth',
+    desc: 'Smooth black clay, fires deep black in oxidation and reduction',
+    studioNotes: 'Alternative to B-3 Brown. Smoother but higher shrinkage. Dramatically shifts glaze colors.',
+  },
+};
+
+// ---- Highwater Clays -------------------------------------------------------
+
+const HIGHWATER_BODIES: Record<string, ClayBodyData> = {
+  'highwater-little-loafers': {
+    name: 'Little Loafers',
+    manufacturer: 'Highwater Clays',
+    cone: '5\u20136',
+    category: 'white_stoneware',
+    shrinkage: 11.0,
+    density: 1.82,
+    absorptionPct: 1.87,
+    firedColor: 'Off-white to cream',
+    texture: 'Very smooth, no grog',
+    desc: 'Porcelain-like white stoneware designed for Cone 5\u20136',
+    studioNotes: 'Highwater Clays has had production interruptions. Check availability before planning.',
+  },
+  'highwater-brownstone': {
+    name: 'Brownstone',
+    manufacturer: 'Highwater Clays',
+    productCode: 'WC-BS',
+    cone: '4\u20136',
+    category: 'brown_stoneware',
+    shrinkage: 11.0,
+    density: 1.85,
+    absorptionPct: 1.3,
+    firedColor: 'Light to medium brown',
+    texture: 'Slightly textured (3% fine grog)',
+    desc: 'Versatile mid-range brown body with fine grog',
+    studioNotes: 'Contains 3% fine grog. Low absorption (1.3%) makes it well-suited for functional ware.',
+  },
+  'highwater-speckled-brownstone': {
+    name: 'Speckled Brownstone',
+    manufacturer: 'Highwater Clays',
+    cone: '4\u20136',
+    category: 'speckled_stoneware',
+    shrinkage: 10.0,
+    density: 1.85,
+    absorptionPct: 1.0,
+    firedColor: 'Light brown with dark speckles',
+    texture: 'Slightly textured (3% fine grog + manganese)',
+    desc: 'Brownstone with manganese granules for dark speckles',
+    studioNotes: 'Very low absorption at Cone 6 (1.0%). Speckles show through transparent and semi-transparent glazes.',
+  },
+  'highwater-red-rock': {
+    name: 'Red Rock',
+    manufacturer: 'Highwater Clays',
+    cone: '3\u20136',
+    category: 'red_stoneware',
+    shrinkage: 12.0,
+    density: 1.85,
+    absorptionPct: 2.0,
+    firedColor: 'Reddish with dark specks',
+    texture: 'Slightly textured',
+    desc: 'Reddish body with dark specks from manganese sand',
+  },
+  'highwater-red-stone': {
+    name: 'Red Stone',
+    manufacturer: 'Highwater Clays',
+    cone: '3\u20136',
+    category: 'red_stoneware',
+    shrinkage: 12.0,
+    density: 1.85,
+    absorptionPct: 2.0,
+    firedColor: 'Red-brown',
+    texture: 'Smooth to slightly textured',
+    desc: 'Red Rock without the manganese sand, smoother red body',
+  },
+  'highwater-desert-buff': {
+    name: 'Desert Buff',
+    manufacturer: 'Highwater Clays',
+    cone: '4\u20136',
+    category: 'buff_stoneware',
+    shrinkage: 11.0,
+    density: 1.85,
+    absorptionPct: 3.0,
+    firedColor: 'Warm buff/tan',
+    texture: 'Slightly textured',
+    desc: 'Warm buff body for mid-range firing',
+  },
+};
+
+// ---- Standard Ceramic ------------------------------------------------------
+
+const STANDARD_BODIES: Record<string, ClayBodyData> = {
+  'standard-182': {
+    name: '182 Angel White',
+    manufacturer: 'Standard Ceramic',
+    productCode: '182',
+    cone: '6\u201310',
+    category: 'white_stoneware',
+    shrinkage: 11.0,
+    density: 1.85,
+    absorptionPct: 3.0,
+    firedColor: 'Near white',
+    texture: 'Smooth (also available grogged as 183)',
+    desc: 'Near-white plastic stoneware, wide firing range',
+    studioNotes: 'At Cone 6: 11% shrinkage, 3.0% absorption. At Cone 10: 12% shrinkage, 1.5% absorption.',
+  },
+  'standard-266': {
+    name: '266 Dark Brown',
+    manufacturer: 'Standard Ceramic',
+    productCode: '266',
+    cone: '4\u20136',
+    category: 'dark_stoneware',
+    shrinkage: 13.0,
+    density: 1.88,
+    absorptionPct: 1.4,
+    firedColor: 'Dark brown (reduction-like in oxidation)',
+    texture: 'Smooth, plastic',
+    desc: 'Gives reduction-like dark brown color in electric kiln oxidation',
+    studioNotes: 'Very dark when wet. Low absorption (1.4%) makes it excellent for functional ware. High shrinkage (13%).',
+  },
+  'standard-112': {
+    name: '112 Stoneware',
+    manufacturer: 'Standard Ceramic',
+    productCode: '112',
+    cone: '6\u201310',
+    category: 'buff_stoneware',
+    shrinkage: 12.0,
+    density: 1.85,
+    absorptionPct: 2.5,
+    firedColor: 'Buff to tan',
+    texture: 'Smooth with fine grog',
+    desc: 'Versatile stoneware, excellent for production and classroom use',
+    studioNotes: 'Grog and fireclay make it forgiving for students and good for larger forms. Wide firing range.',
+  },
+  'standard-213': {
+    name: '213 Porcelain',
+    manufacturer: 'Standard Ceramic',
+    productCode: '213',
+    cone: '6',
+    category: 'porcelain',
+    shrinkage: 12.0,
+    density: 1.75,
+    absorptionPct: 1.7,
+    firedColor: 'White',
+    texture: 'Very smooth',
+    desc: 'White porcelain for Cone 6, plastic and throwable',
+    studioNotes: 'More plastic than many porcelains, making it more accessible for intermediate potters.',
+  },
+  'standard-365': {
+    name: '365 Grolleg Porcelain',
+    manufacturer: 'Standard Ceramic',
+    productCode: '365',
+    cone: '6',
+    category: 'porcelain',
+    shrinkage: 13.5,
+    density: 1.75,
+    absorptionPct: 0.35,
+    firedColor: 'Bright white, translucent when thin',
+    texture: 'Extremely smooth, fine',
+    desc: 'Parian-like porcelain using Grolleg kaolin, translucent when thin',
+    studioNotes: 'Essential for blue celadon glazes (low titania body required). Very low absorption (0.35%). Demanding to throw.',
+  },
+  'standard-308': {
+    name: '308 Brooklyn Red',
+    manufacturer: 'Standard Ceramic',
+    productCode: '308',
+    cone: '4\u20138',
+    category: 'red_stoneware',
+    shrinkage: 12.0,
+    density: 1.85,
+    absorptionPct: 3.0,
+    firedColor: 'Red at Cone 4, deep sand at Cone 8',
+    texture: 'Textured (sand and grog)',
+    desc: 'Red stoneware with sand and grog, classic east-coast body',
+    studioNotes: 'Wide firing range. Color shifts from red to deep sand. Sand and grog provide structural strength.',
+  },
+  'standard-306': {
+    name: '306 Brown Stoneware',
+    manufacturer: 'Standard Ceramic',
+    productCode: '306',
+    cone: '6\u201310',
+    category: 'brown_stoneware',
+    shrinkage: 12.5,
+    density: 1.85,
+    absorptionPct: 3.5,
+    firedColor: 'Muted orange to gray (varies by cone)',
+    texture: 'Smooth throwing body',
+    desc: 'Smooth brown throwing body, color changes significantly across firing range',
+  },
+  'standard-547': {
+    name: '547 Red Stoneware',
+    manufacturer: 'Standard Ceramic',
+    productCode: '547',
+    cone: '4\u20138',
+    category: 'red_stoneware',
+    shrinkage: 11.0,
+    density: 1.85,
+    absorptionPct: 0.25,
+    firedColor: 'Oxide reddish',
+    texture: 'Heavily grogged',
+    desc: 'Heavily grogged oxide-red with exceptionally low absorption',
+    studioNotes: 'Near-zero absorption with heavy grog is rare. Highly regarded in the bonsai pot community.',
+  },
+};
+
+// ---- AMACO -----------------------------------------------------------------
+
+const AMACO_BODIES: Record<string, ClayBodyData> = {
+  'amaco-11': {
+    name: '#11 A-Mix',
+    manufacturer: 'AMACO',
+    productCode: '#11',
+    cone: '5\u20136',
+    category: 'white_stoneware',
+    shrinkage: 12.0,
+    density: 1.82,
+    absorptionPct: 2.5,
+    firedColor: 'Off-white to cream',
+    texture: 'Smooth',
+    desc: 'AMACO\u2019s signature mid-range white stoneware, used for AMACO glaze testing',
+    studioNotes: 'All AMACO glaze tiles and layering charts are fired on this body.',
+  },
+  'amaco-46': {
+    name: '#46 Buff Stoneware',
+    manufacturer: 'AMACO',
+    productCode: '#46',
+    cone: '5\u20136',
+    category: 'buff_stoneware',
+    shrinkage: 11.5,
+    density: 1.85,
+    absorptionPct: 3.0,
+    firedColor: 'Buff/warm tan',
+    texture: 'Smooth to slightly textured',
+    desc: 'AMACO\u2019s buff stoneware, used for Potter\u2019s Choice layering charts',
+    studioNotes: 'Many AMACO Potter\u2019s Choice layering charts show results on #46 Buff Stoneware.',
+  },
+};
+
+// ---- Combined export -------------------------------------------------------
+
+export const CLAY_BODIES: Record<string, ClayBodyData> = {
+  ...GENERIC_BODIES,
+  ...LAGUNA_BODIES,
+  ...HIGHWATER_BODIES,
+  ...STANDARD_BODIES,
+  ...AMACO_BODIES,
+};

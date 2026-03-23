@@ -46,6 +46,17 @@ export default function LibraryPage() {
     load();
   }, [router]);
 
+  async function deleteEntry(id: string, name: string) {
+    if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+    const supabase = createClient();
+    const { error } = await supabase.from('entries').delete().eq('id', id);
+    if (error) {
+      setLoadError(error.message);
+    } else {
+      setEntries((prev) => prev.filter((e) => e.id !== id));
+    }
+  }
+
   const filtered = entries.filter((e) => {
     if (!search) return true;
     const q = search.toLowerCase();
@@ -104,11 +115,24 @@ export default function LibraryPage() {
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 px-4 pb-8">
           {filtered.map((entry) => (
-            <button
+            <div
               key={entry.id}
               onClick={() => router.push(`/design?id=${entry.id}`)}
-              className="flex flex-col border border-[var(--border)] rounded-sm overflow-hidden cursor-pointer hover:border-[var(--accent)] transition-colors text-left"
+              className="group relative flex flex-col border border-[var(--border)] rounded-sm overflow-hidden cursor-pointer hover:border-[var(--accent)] transition-colors text-left"
             >
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  deleteEntry(entry.id, entry.name);
+                }}
+                className="absolute top-1 right-1 z-10 w-5 h-5 flex items-center justify-center rounded-sm bg-[var(--paper)] border border-[var(--border)] text-[var(--text-muted)] hover:text-red-600 hover:border-red-300 dark:hover:text-red-400 dark:hover:border-red-800 transition-colors opacity-0 group-hover:opacity-100 touch:opacity-100 [@media(pointer:coarse)]:opacity-100"
+                aria-label={`Delete ${entry.name}`}
+              >
+                <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                  <line x1="2" y1="2" x2="8" y2="8" />
+                  <line x1="8" y1="2" x2="2" y2="8" />
+                </svg>
+              </button>
               <div className="aspect-[3/4] bg-[var(--paper-warm)] flex items-center justify-center p-2">
                 {entry.composed_svg ? (
                   <div
@@ -131,7 +155,7 @@ export default function LibraryPage() {
                   {new Date(entry.updated_at).toLocaleDateString()}
                 </p>
               </div>
-            </button>
+            </div>
           ))}
         </div>
       )}

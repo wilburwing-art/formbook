@@ -2,7 +2,6 @@
 
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
-import { ToggleGroup } from '@/components/ui/toggle-group';
 import type {
   PotteryDesign,
   DesignAction,
@@ -15,12 +14,51 @@ interface PanelProps {
   dispatch: React.Dispatch<DesignAction>;
 }
 
-const handleStyleOptions: { value: HandleStyle; label: string }[] = [
-  { value: 'pulled', label: 'Pulled' },
-  { value: 'slab', label: 'Slab' },
-  { value: 'extruded', label: 'Extruded' },
-  { value: 'lug', label: 'Lug' },
+const HANDLE_CATEGORIES: { label: string; options: { value: HandleStyle; label: string }[] }[] = [
+  {
+    label: 'Loop',
+    options: [
+      { value: 'pulled', label: 'Pulled' },
+      { value: 'slab', label: 'Slab' },
+      { value: 'extruded', label: 'Extruded' },
+      { value: 's-curve', label: 'S-Curve' },
+      { value: 'd-handle', label: 'D-Handle' },
+    ],
+  },
+  {
+    label: 'Ear',
+    options: [
+      { value: 'ear', label: 'Ear' },
+      { value: 'volute', label: 'Volute' },
+    ],
+  },
+  {
+    label: 'Strap',
+    options: [
+      { value: 'wide-strap', label: 'Wide Strap' },
+      { value: 'narrow-strap', label: 'Narrow Strap' },
+    ],
+  },
+  {
+    label: 'Lug',
+    options: [
+      { value: 'lug', label: 'Horizontal Lug' },
+      { value: 'tab-lug', label: 'Tab Lug' },
+      { value: 'vertical-lug', label: 'Vertical Lug' },
+    ],
+  },
+  {
+    label: 'Bail / Bridge',
+    options: [
+      { value: 'bail', label: 'Overhead Bail' },
+      { value: 'bridge', label: 'Low Bridge' },
+    ],
+  },
 ];
+
+const LUG_PARAM_STYLES: Set<HandleStyle> = new Set([
+  'lug', 'tab-lug', 'vertical-lug', 'bail', 'bridge',
+]);
 
 const DEFAULT_HANDLE: HandleComponent = {
   style: 'pulled',
@@ -31,6 +69,28 @@ const DEFAULT_HANDLE: HandleComponent = {
     widthMm: 15,
     thicknessMm: 10,
   },
+};
+
+const STYLE_DEFAULTS: Record<string, {
+  projectionMm: number;
+  thicknessMm: number;
+  attachTop: number;
+  attachBottom: number;
+}> = {
+  pulled: { projectionMm: 30, thicknessMm: 10, attachTop: 0.85, attachBottom: 0.30 },
+  slab: { projectionMm: 25, thicknessMm: 5, attachTop: 0.80, attachBottom: 0.30 },
+  extruded: { projectionMm: 25, thicknessMm: 8, attachTop: 0.85, attachBottom: 0.30 },
+  's-curve': { projectionMm: 30, thicknessMm: 8, attachTop: 0.85, attachBottom: 0.25 },
+  ear: { projectionMm: 15, thicknessMm: 6, attachTop: 0.75, attachBottom: 0.45 },
+  volute: { projectionMm: 25, thicknessMm: 8, attachTop: 0.80, attachBottom: 0.30 },
+  'wide-strap': { projectionMm: 30, thicknessMm: 8, attachTop: 0.85, attachBottom: 0.30 },
+  'narrow-strap': { projectionMm: 20, thicknessMm: 5, attachTop: 0.80, attachBottom: 0.35 },
+  'd-handle': { projectionMm: 25, thicknessMm: 8, attachTop: 0.80, attachBottom: 0.30 },
+  lug: { projectionMm: 15, thicknessMm: 6, attachTop: 0.55, attachBottom: 0.45 },
+  'tab-lug': { projectionMm: 12, thicknessMm: 5, attachTop: 0.95, attachBottom: 0.85 },
+  'vertical-lug': { projectionMm: 15, thicknessMm: 6, attachTop: 0.65, attachBottom: 0.35 },
+  bail: { projectionMm: 25, thicknessMm: 6, attachTop: 0.95, attachBottom: 0.90 },
+  bridge: { projectionMm: 15, thicknessMm: 5, attachTop: 0.95, attachBottom: 0.90 },
 };
 
 export function HandlePanel({ design, dispatch }: PanelProps) {
@@ -74,37 +134,32 @@ export function HandlePanel({ design, dispatch }: PanelProps) {
 
   function onStyleChange(style: HandleStyle) {
     if (!handle) return;
+    const defaults = STYLE_DEFAULTS[style] ?? STYLE_DEFAULTS.pulled;
     const base: HandleComponent = {
       ...handle,
       style,
+      attachTop: defaults.attachTop,
+      attachBottom: defaults.attachBottom,
     };
-    if (style === 'lug') {
+    if (LUG_PARAM_STYLES.has(style)) {
       base.loopParams = undefined;
       base.lugParams = {
-        projectionMm: 15,
-        widthMm: 25,
-        thicknessMm: 6,
+        projectionMm: defaults.projectionMm,
+        widthMm: handle.lugParams?.widthMm ?? 25,
+        thicknessMm: defaults.thicknessMm,
       };
-      base.attachTop = 0.55;
-      base.attachBottom = 0.45;
     } else {
       base.lugParams = undefined;
-      const styleDefaults: Record<string, { projectionMm: number; thicknessMm: number; attachTop: number; attachBottom: number }> = {
-        pulled: { projectionMm: 30, thicknessMm: 10, attachTop: 0.85, attachBottom: 0.30 },
-        slab: { projectionMm: 25, thicknessMm: 5, attachTop: 0.80, attachBottom: 0.30 },
-        extruded: { projectionMm: 25, thicknessMm: 8, attachTop: 0.85, attachBottom: 0.30 },
-      };
-      const defaults = styleDefaults[style] ?? styleDefaults.pulled;
       base.loopParams = {
         projectionMm: defaults.projectionMm,
         widthMm: handle.loopParams?.widthMm ?? 15,
         thicknessMm: defaults.thicknessMm,
       };
-      base.attachTop = defaults.attachTop;
-      base.attachBottom = defaults.attachBottom;
     }
     setHandle(base);
   }
+
+  const usesLugParams = handle && LUG_PARAM_STYLES.has(handle.style);
 
   return (
     <section className="flex flex-col gap-3">
@@ -118,11 +173,21 @@ export function HandlePanel({ design, dispatch }: PanelProps) {
       />
       {handle && (
         <>
-          <ToggleGroup
-            options={handleStyleOptions}
+          <select
             value={handle.style}
-            onChange={onStyleChange}
-          />
+            onChange={(e) => onStyleChange(e.target.value as HandleStyle)}
+            className="w-full px-2 py-1.5 text-[10px] font-[family-name:var(--font-ibm-plex-mono)] bg-[var(--surface)] border border-[var(--border)] rounded-sm text-[var(--text-primary)] outline-none cursor-pointer"
+          >
+            {HANDLE_CATEGORIES.map((cat) => (
+              <optgroup key={cat.label} label={cat.label}>
+                {cat.options.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
           <Slider
             label="Attach top"
             value={handle.attachTop}
@@ -141,7 +206,7 @@ export function HandlePanel({ design, dispatch }: PanelProps) {
             unit=""
             onChange={(v) => update({ attachBottom: v })}
           />
-          {handle.style !== 'lug' && (
+          {!usesLugParams && (
             <>
               <Slider
                 label="Projection"
@@ -167,7 +232,7 @@ export function HandlePanel({ design, dispatch }: PanelProps) {
               />
             </>
           )}
-          {handle.style === 'lug' && (
+          {usesLugParams && (
             <>
               <Slider
                 label="Projection"

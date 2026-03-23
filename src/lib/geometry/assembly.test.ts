@@ -261,30 +261,128 @@ describe('handle style geometry', () => {
   });
 
   it('all styles produce non-empty paths that project beyond wall radius', () => {
-    const styles = [
-      { style: 'pulled' as const, ...baseHandle },
-      { style: 'slab' as const, ...baseHandle },
-      { style: 'extruded' as const, ...baseHandle },
-      {
-        style: 'lug' as const,
-        attachTop: 0.55,
-        attachBottom: 0.45,
-        lugParams: { projectionMm: 15, widthMm: 25, thicknessMm: 6 },
-      },
+    const loopStyles: import('./types').HandleStyle[] = [
+      'pulled', 'slab', 'extruded', 's-curve', 'ear', 'volute',
+      'wide-strap', 'narrow-strap', 'd-handle',
+    ];
+    const lugStyles: import('./types').HandleStyle[] = [
+      'lug', 'tab-lug', 'vertical-lug',
     ];
 
-    for (const handleDef of styles) {
-      const design = makeDesign({ handle: handleDef });
+    for (const style of loopStyles) {
+      const design = makeDesign({
+        handle: { style, ...baseHandle },
+      });
       const result = composeAssembly(design);
       const h = result.handleGeometry!;
-      expect(h.outerPath.length).toBeGreaterThan(0);
-      expect(h.innerPath.length).toBeGreaterThan(0);
+      expect(h.outerPath.length, `${style}: non-empty outer`).toBeGreaterThan(0);
+      expect(h.innerPath.length, `${style}: non-empty inner`).toBeGreaterThan(0);
 
-      // At least one outer point should project beyond the wall attachment points
       const wallX = Math.max(h.outerPath[0].x, h.outerPath[h.outerPath.length - 1].x);
       const maxOuterX = Math.max(...h.outerPath.map((p) => p.x));
-      expect(maxOuterX).toBeGreaterThan(wallX);
+      expect(maxOuterX, `${style}: projects beyond wall`).toBeGreaterThan(wallX);
     }
+
+    for (const style of lugStyles) {
+      const design = makeDesign({
+        handle: {
+          style,
+          attachTop: 0.55,
+          attachBottom: 0.45,
+          lugParams: { projectionMm: 15, widthMm: 25, thicknessMm: 6 },
+        },
+      });
+      const result = composeAssembly(design);
+      const h = result.handleGeometry!;
+      expect(h.outerPath.length, `${style}: non-empty outer`).toBeGreaterThan(0);
+      expect(h.innerPath.length, `${style}: non-empty inner`).toBeGreaterThan(0);
+      expect(h.bilateral, `${style}: bilateral`).toBe(true);
+    }
+  });
+
+  it('bail and bridge handles are bilateral', () => {
+    for (const style of ['bail', 'bridge'] as const) {
+      const design = makeDesign({
+        handle: {
+          style,
+          attachTop: 0.95,
+          attachBottom: 0.90,
+          lugParams: { projectionMm: 25, widthMm: 15, thicknessMm: 6 },
+        },
+      });
+      const result = composeAssembly(design);
+      const h = result.handleGeometry!;
+      expect(h.bilateral, `${style}: bilateral`).toBe(true);
+      expect(h.outerPath.length, `${style}: non-empty`).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('spout style geometry', () => {
+  const allSpoutStyles: import('./types').SpoutStyle[] = [
+    'pulled', 'pinched', 'extruded', 'thrown',
+    'deep-v', 'folded-lip',
+    'tapered-tubular', 's-curve-spout', 'gooseneck',
+    'angular-cut', 'open-trough', 'double-lip',
+    'beak-short', 'beak-long', 'duck-bill',
+    'strainer', 'cruet',
+  ];
+
+  it.each(allSpoutStyles)('%s produces non-empty outer and inner paths', (style) => {
+    const design = makeDesign({
+      spout: {
+        style,
+        attachHeightNorm: 0.7,
+        lengthMm: 40,
+        baseDiameterMm: 15,
+        tipDiameterMm: 8,
+        angleDeg: 15,
+      },
+    });
+    const result = composeAssembly(design);
+    const s = result.spoutGeometry!;
+    expect(s.outerPath.length).toBeGreaterThan(0);
+    expect(s.innerPath.length).toBeGreaterThan(0);
+    expect(s.attachHeightMm).toBeGreaterThan(0);
+  });
+
+  it('gooseneck spout rises above attachment height', () => {
+    const design = makeDesign({
+      spout: {
+        style: 'gooseneck',
+        attachHeightNorm: 0.5,
+        lengthMm: 70,
+        baseDiameterMm: 15,
+        tipDiameterMm: 5,
+        angleDeg: 30,
+      },
+    });
+    const result = composeAssembly(design);
+    const s = result.spoutGeometry!;
+    const maxY = Math.max(...s.outerPath.map((p) => p.y));
+    expect(maxY).toBeGreaterThan(s.attachHeightMm);
+  });
+});
+
+describe('lid knob styles', () => {
+  const knobStyles = ['button', 'mushroom', 'loop', 'sculptural', 'recessed'] as const;
+
+  it.each(knobStyles)('%s knob produces non-empty knob path', (knobStyle) => {
+    const design = makeDesign({
+      lid: {
+        style: 'flat',
+        params: {
+          heightMm: 15,
+          overlapMm: 5,
+          knobHeightMm: 15,
+          knobDiameterMm: 20,
+          knobStyle,
+        },
+      },
+    });
+    const result = composeAssembly(design);
+    expect(result.lidGeometry).toBeDefined();
+    expect(result.lidGeometry!.knobPath.length).toBeGreaterThan(0);
   });
 });
 

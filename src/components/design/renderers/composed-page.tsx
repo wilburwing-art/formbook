@@ -266,7 +266,7 @@ export function ComposedPage({
         fontWeight={400}
         fill="var(--ink)"
       >
-        {design.clayBody.name}
+        {design.clayBody.name}{design.glaze ? ` / ${design.glaze.name}` : ''}{design.firingSchedule ? ` / ${design.firingSchedule.name}` : ''}
       </text>
 
       {/* ---- Upper plates ---- */}

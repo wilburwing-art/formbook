@@ -79,6 +79,18 @@ body {
   font-family: var(--font-mono);
 }
 
+/* Optgroup labels in categorized selects */
+select optgroup {
+  font-weight: 600;
+  font-style: normal;
+  color: var(--text);
+}
+
+select option {
+  font-weight: 400;
+  padding-left: 4px;
+}
+
 @media print {
   body {
     background: white;

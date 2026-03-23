@@ -141,17 +141,38 @@ export function catmullRomResample(
  * @param outer        - Outer wall [radius, height] pairs
  * @param wt           - Wall thickness in mm
  * @param filletRadius - Fillet radius at the floor junction (default 5)
+ * @param floorY       - Y coordinate of the floor surface (default 0).
+ *                        When > 0, inner wall points below floorY are removed
+ *                        and a bottom point is interpolated at floorY.
  */
 export function genInner(
   outer: ProfilePoint[],
   wt: number,
   filletRadius: number = 5,
+  floorY: number = 0,
 ): ProfilePoint[] {
   const raw: ProfilePoint[] = outer.map(([x, y], i) => [
     Math.max(x - wt * (1 + 0.3 * (1 - i / (outer.length - 1))), 2),
     y,
   ]);
-  return filletRadius > 0 ? applyInnerFillet(raw, filletRadius, 0) : raw;
+
+  let adjusted = raw;
+  if (floorY > 0) {
+    const kept: ProfilePoint[] = [];
+    for (let i = 0; i < raw.length; i++) {
+      if (raw[i][1] >= floorY) {
+        if (kept.length === 0 && i > 0 && raw[i - 1][1] < floorY) {
+          const t = (floorY - raw[i - 1][1]) / (raw[i][1] - raw[i - 1][1]);
+          const interpR = raw[i - 1][0] + t * (raw[i][0] - raw[i - 1][0]);
+          kept.push([interpR, floorY]);
+        }
+        kept.push(raw[i]);
+      }
+    }
+    adjusted = kept.length > 0 ? kept : raw;
+  }
+
+  return filletRadius > 0 ? applyInnerFillet(adjusted, filletRadius, floorY) : adjusted;
 }
 
 // ---- SVG path from Catmull-Rom spline -------------------------------------
