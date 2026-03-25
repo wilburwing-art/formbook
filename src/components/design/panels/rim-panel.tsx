@@ -1,9 +1,11 @@
 'use client';
 
 import { Slider } from '@/components/ui/slider';
+import { Checkbox } from '@/components/ui/checkbox';
 import { ToggleGroup } from '@/components/ui/toggle-group';
+import { CurveEditor } from '@/components/design/curve-editor';
 import { RIM_TYPES, type RimTypeKey } from '@/lib/geometry/rim-types';
-import type { PotteryDesign, DesignAction } from '@/lib/geometry/types';
+import type { PotteryDesign, DesignAction, Point } from '@/lib/geometry/types';
 
 interface PanelProps {
   design: PotteryDesign;
@@ -57,6 +59,41 @@ export function RimPanel({ design, dispatch }: PanelProps) {
         step={0.5}
         onChange={(v) => patch('overHangMm', v)}
       />
+      <Checkbox
+        label="Customize profile"
+        checked={rim.customPath != null}
+        onChange={(checked) => {
+          if (checked) {
+            const rimR = design.vessel.rimDiameterMm / 2;
+            const wt = design.vessel.wallThicknessMm;
+            const iR = rimR - wt;
+            const h = rim.lipHeightMm;
+            const seedPoints: Point[] = [
+              { x: iR, y: 0 },
+              { x: iR - rim.flareMm * 0.5, y: h * 0.5 },
+              { x: iR, y: h },
+              { x: rimR, y: h },
+              { x: rimR + rim.overHangMm, y: h * 0.5 },
+              { x: rimR, y: 0 },
+            ];
+            dispatch({ type: 'SET_RIM', patch: { customPath: seedPoints } });
+          } else {
+            dispatch({ type: 'SET_RIM', patch: { customPath: undefined } });
+          }
+        }}
+      />
+      {rim.customPath && (
+        <CurveEditor
+          points={rim.customPath}
+          onChange={(pts) => dispatch({ type: 'SET_RIM', patch: { customPath: pts } })}
+          width={260}
+          height={140}
+          xLabel="radius (mm)"
+          yLabel="height (mm)"
+          minPoints={3}
+          includeCenterline={false}
+        />
+      )}
     </section>
   );
 }

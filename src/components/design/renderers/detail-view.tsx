@@ -1,0 +1,282 @@
+'use client';
+
+import { useMemo } from 'react';
+import type { AssemblyResult, ProfilePoint, Point } from '@/lib/geometry/types';
+import { catmullRomPath } from '@/lib/geometry/curves';
+import { rimGeometry, type RimTypeKey } from '@/lib/geometry/rim-types';
+
+// ---------------------------------------------------------------------------
+// Props
+// ---------------------------------------------------------------------------
+
+type DetailRegion = 'rim' | 'foot' | 'handle';
+
+interface DetailViewProps {
+  assembly: AssemblyResult;
+  region: DetailRegion;
+  rimTypeKey: string;
+  wallThickness: number;
+  rimLipHeight: number;
+  rimOverhang: number;
+  formatDim?: (mm: number) => string;
+  width?: number;
+  height?: number;
+  className?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+
+const STROKE = {
+  outline: { width: 2.0 },
+  structural: { width: 1.0 },
+  construction: { width: 0.4, dash: '4 4' },
+  annotation: { width: 0.3 },
+} as const;
+
+const INK = 'var(--ink)';
+const INK_LIGHT = 'var(--ink-light)';
+const FONT_FAMILY = "'IBM Plex Mono', monospace";
+const FONT_SIZE = 9;
+const PADDING = 40;
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function pointCatmullRomPath(
+  points: Point[],
+  tx: (r: number) => number,
+  ty: (h: number) => number,
+  tension = 0.5,
+): string {
+  if (points.length < 2) return '';
+  if (points.length === 2) {
+    return `M${tx(points[0].x).toFixed(1)} ${ty(points[0].y).toFixed(1)} L${tx(points[1].x).toFixed(1)} ${ty(points[1].y).toFixed(1)}`;
+  }
+  const pts = [points[0], ...points, points[points.length - 1]];
+  let d = `M${tx(points[0].x).toFixed(1)} ${ty(points[0].y).toFixed(1)}`;
+  for (let i = 1; i < pts.length - 2; i++) {
+    const p0 = pts[i - 1], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2];
+    const cp1x = tx(p1.x) + (tx(p2.x) - tx(p0.x)) / (6 * tension);
+    const cp1y = ty(p1.y) + (ty(p2.y) - ty(p0.y)) / (6 * tension);
+    const cp2x = tx(p2.x) - (tx(p3.x) - tx(p1.x)) / (6 * tension);
+    const cp2y = ty(p2.y) - (ty(p3.y) - ty(p1.y)) / (6 * tension);
+    d += ` C${cp1x.toFixed(1)} ${cp1y.toFixed(1)},${cp2x.toFixed(1)} ${cp2y.toFixed(1)},${tx(p2.x).toFixed(1)} ${ty(p2.y).toFixed(1)}`;
+  }
+  return d;
+}
+
+// ---------------------------------------------------------------------------
+// Component
+// ---------------------------------------------------------------------------
+
+export function DetailView({
+  assembly,
+  region,
+  rimTypeKey,
+  wallThickness,
+  rimLipHeight,
+  rimOverhang,
+  formatDim,
+  width = 600,
+  height = 600,
+  className,
+}: DetailViewProps) {
+  const fmt = formatDim ?? ((mm: number) => `${mm.toFixed(1)}mm`);
+
+  const rendering = useMemo(() => {
+    const primary = assembly.profiles[0];
+    if (!primary) return null;
+
+    const outerWall = primary.outerWall;
+    const innerWall = primary.innerWall;
+    if (outerWall.length < 2) return null;
+
+    const wallMinH = outerWall[0][1];
+    const wallMaxH = outerWall[outerWall.length - 1][1];
+    const wallH = wallMaxH - wallMinH;
+
+    // Determine the clip region in mm coordinates
+    let clipMinH: number;
+    let clipMaxH: number;
+    let clipMinR: number;
+    let clipMaxR: number;
+
+    switch (region) {
+      case 'rim': {
+        clipMinH = wallMaxH - wallH * 0.25;
+        clipMaxH = wallMaxH + rimLipHeight + 5;
+        clipMinR = -2;
+        clipMaxR = Math.max(...outerWall.map(([r]) => r)) + rimOverhang + 5;
+        break;
+      }
+      case 'foot': {
+        const foot = assembly.footGeometry;
+        const footMinH = Math.min(...foot.outerPath.map(([, h]) => h), 0);
+        clipMinH = footMinH - 2;
+        clipMaxH = wallMinH + wallH * 0.3;
+        clipMinR = -2;
+        clipMaxR = Math.max(...foot.outerPath.map(([r]) => r), ...outerWall.slice(0, 3).map(([r]) => r)) + 5;
+        break;
+      }
+      case 'handle': {
+        const handle = assembly.handleGeometry;
+        if (!handle) return null;
+        clipMinH = handle.attachBottomMm - 5;
+        clipMaxH = handle.attachTopMm + 5;
+        clipMinR = -2;
+        clipMaxR = Math.max(...handle.outerPath.map((p) => p.x)) + 5;
+        break;
+      }
+    }
+
+    const clipW = clipMaxR - clipMinR;
+    const clipH = clipMaxH - clipMinH;
+    if (clipW <= 0 || clipH <= 0) return null;
+
+    const drawW = width - PADDING * 2;
+    const drawH = height - PADDING * 2;
+    const scale = Math.min(drawW / clipW, drawH / clipH) * 0.9;
+
+    const offsetX = PADDING + (drawW - clipW * scale) / 2;
+    const offsetY = PADDING + (drawH - clipH * scale) / 2;
+
+    const tx = (r: number) => offsetX + (r - clipMinR) * scale;
+    const ty = (h: number) => offsetY + (clipMaxH - h) * scale;
+
+    const elements: React.ReactElement[] = [];
+
+    // Centerline at r=0
+    if (clipMinR <= 0 && clipMaxR > 0) {
+      elements.push(
+        <line key="cl" x1={tx(0)} y1={ty(clipMinH)} x2={tx(0)} y2={ty(clipMaxH)}
+          stroke={INK_LIGHT} strokeWidth={STROKE.construction.width} strokeDasharray={STROKE.construction.dash} />,
+      );
+    }
+
+    // Outer wall (clipped section)
+    const outerClipped = outerWall.filter(([, h]) => h >= clipMinH - 10 && h <= clipMaxH + 10);
+    if (outerClipped.length >= 2) {
+      const d = catmullRomPath(outerClipped, tx, ty);
+      elements.push(<path key="outer" d={d} fill="none" stroke={INK} strokeWidth={STROKE.outline.width} />);
+    }
+
+    // Inner wall (clipped section)
+    const innerClipped = innerWall.filter(([, h]) => h >= clipMinH - 10 && h <= clipMaxH + 10);
+    if (innerClipped.length >= 2) {
+      const d = catmullRomPath(innerClipped, tx, ty);
+      elements.push(<path key="inner" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+    }
+
+    // Region-specific rendering
+    switch (region) {
+      case 'rim': {
+        // Rim geometry
+        const topOuter = outerWall[outerWall.length - 1];
+        const topInner = innerWall[innerWall.length - 1];
+        const rimResult = rimGeometry(
+          rimTypeKey as RimTypeKey, topInner[0], topOuter[0], topOuter[1],
+          rimLipHeight, rimOverhang, wallThickness, tx, ty, 'R',
+        );
+        if (rimResult) {
+          elements.push(<path key="rim" d={rimResult.path} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+        }
+        // Annotations
+        elements.push(
+          <text key="dim-lip" x={tx(topOuter[0]) + 8} y={ty(topOuter[1] + rimLipHeight / 2)}
+            fill={INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY} dominantBaseline="middle">
+            {fmt(rimLipHeight)} lip
+          </text>,
+        );
+        elements.push(
+          <text key="dim-wt" x={tx((topInner[0] + topOuter[0]) / 2)} y={ty(topOuter[1]) + 16}
+            fill={INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY} textAnchor="middle">
+            {fmt(wallThickness)} wall
+          </text>,
+        );
+        break;
+      }
+      case 'foot': {
+        const foot = assembly.footGeometry;
+        if (foot.outerPath.length >= 2) {
+          const d = catmullRomPath(foot.outerPath, tx, ty);
+          elements.push(<path key="foot-outer" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+        }
+        if (foot.innerPath.length >= 2) {
+          const d = catmullRomPath(foot.innerPath, tx, ty);
+          elements.push(<path key="foot-inner" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+        }
+        // Floor line
+        const floor = primary.floorLine;
+        if (floor.length >= 2) {
+          const d = catmullRomPath(floor, tx, ty);
+          elements.push(<path key="floor" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+        }
+        // Annotations
+        const footR = Math.max(...foot.outerPath.map(([r]) => r));
+        const footH = Math.max(...foot.outerPath.map(([, h]) => h)) - Math.min(...foot.outerPath.map(([, h]) => h));
+        elements.push(
+          <text key="dim-foot-d" x={tx(footR / 2)} y={ty(-1) + 16}
+            fill={INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY} textAnchor="middle">
+            {fmt(footR * 2)} foot dia
+          </text>,
+        );
+        if (footH > 0) {
+          elements.push(
+            <text key="dim-foot-h" x={tx(footR) + 8} y={ty(footH / 2)}
+              fill={INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY} dominantBaseline="middle">
+              {fmt(footH)} h
+            </text>,
+          );
+        }
+        break;
+      }
+      case 'handle': {
+        const handle = assembly.handleGeometry;
+        if (!handle) break;
+        if (handle.outerPath.length >= 2) {
+          const d = pointCatmullRomPath(handle.outerPath, tx, ty);
+          elements.push(<path key="h-outer" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+        }
+        if (handle.innerPath.length >= 2) {
+          const d = pointCatmullRomPath(handle.innerPath, tx, ty);
+          elements.push(<path key="h-inner" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+        }
+        // Annotations
+        elements.push(
+          <text key="dim-proj" x={tx(Math.max(...handle.outerPath.map((p) => p.x))) + 8}
+            y={ty((handle.attachTopMm + handle.attachBottomMm) / 2)}
+            fill={INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY} dominantBaseline="middle">
+            {fmt(handle.projectionMm)} proj
+          </text>,
+        );
+        break;
+      }
+    }
+
+    // Region label
+    const labels: Record<DetailRegion, string> = { rim: 'RIM DETAIL', foot: 'FOOT DETAIL', handle: 'HANDLE DETAIL' };
+    elements.push(
+      <text key="label" x={width / 2} y={20} textAnchor="middle"
+        fill={INK_LIGHT} fontSize={10} fontFamily={FONT_FAMILY} fontWeight={400} letterSpacing="0.05em">
+        {labels[region]}
+      </text>,
+    );
+
+    return elements;
+  }, [assembly, region, rimTypeKey, wallThickness, rimLipHeight, rimOverhang, width, height, fmt]);
+
+  return (
+    <svg
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
+      className={className}
+      style={{ fontFamily: FONT_FAMILY }}
+    >
+      {rendering}
+    </svg>
+  );
+}

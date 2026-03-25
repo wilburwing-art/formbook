@@ -1,5 +1,12 @@
 'use client';
 
+import { useContext, createContext } from 'react';
+
+/** Context providing a mm→display formatter. Defaults to mm display. */
+export const UnitFormatContext = createContext<(mm: number) => string>(
+  (mm) => `${mm.toFixed(1)}mm`,
+);
+
 interface SliderProps {
   label: string;
   value: number;
@@ -17,18 +24,20 @@ export function Slider({
   min,
   max,
   step = 1,
-  unit = 'mm',
+  unit,
   onChange,
   className = '',
 }: SliderProps) {
+  const fmt = useContext(UnitFormatContext);
+  // If unit is explicitly set to "" (dimensionless), show raw value.
+  // Otherwise use the unit formatter for mm values.
+  const display = unit === '' ? String(value) : unit != null ? `${value}${unit}` : fmt(value);
+
   return (
     <label className={`flex flex-col gap-1 ${className}`}>
       <span className="flex justify-between text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
         <span>{label}</span>
-        <span>
-          {value}
-          {unit}
-        </span>
+        <span>{display}</span>
       </span>
       <input
         type="range"

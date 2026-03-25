@@ -20,6 +20,7 @@ interface IsometricViewProps {
   profile: ProfilePoint[];
   wallThickness: number;
   showLid?: boolean;
+  exploded?: boolean;
   inlineStyles?: boolean;
   perforations?: import('@/lib/geometry/types').PerforationConfig;
   width?: number;
@@ -124,6 +125,7 @@ export function IsometricView({
   profile,
   wallThickness,
   showLid,
+  exploded = false,
   inlineStyles = false,
   perforations,
   width = 400,
@@ -136,21 +138,34 @@ export function IsometricView({
 
   const geometry = useMemo<IsoGeometry>(() => {
     const angleDeg = 30;
+    const lidLift = exploded ? 25 : 10;
+    const footDrop = exploded ? 15 : 0;
+    const handleShift = exploded ? 15 : 0;
+    const spoutShift = exploded ? 15 : 0;
+
     // Include lid and foot/pedestal geometry in the scale calculation
     // so nothing gets clipped outside the viewport.
     const allExtra: ProfilePoint[] = [];
     if (resolvedShowLid && assembly.lidGeometry) {
       const lid = assembly.lidGeometry;
-      const lidLift = 10; // matches lidLiftMm below
       allExtra.push(
         ...lid.outerPath.map(([r, y]): ProfilePoint => [r, y + lidLift]),
         ...lid.knobPath.map(([r, y]): ProfilePoint => [r, y + lidLift]),
       );
     }
     const foot = assembly.footGeometry;
-    allExtra.push(...foot.outerPath, ...foot.innerPath);
-    if (foot.pedestalPath) allExtra.push(...foot.pedestalPath);
-    if (foot.basePath) allExtra.push(...foot.basePath);
+    allExtra.push(
+      ...foot.outerPath.map(([r, h]): ProfilePoint => [r, h - footDrop]),
+      ...foot.innerPath.map(([r, h]): ProfilePoint => [r, h - footDrop]),
+    );
+    if (foot.pedestalPath) allExtra.push(...foot.pedestalPath.map(([r, h]): ProfilePoint => [r, h - footDrop]));
+    if (foot.basePath) allExtra.push(...foot.basePath.map(([r, h]): ProfilePoint => [r, h - footDrop]));
+    if (assembly.handleGeometry) {
+      allExtra.push(...assembly.handleGeometry.outerPath.map((p): ProfilePoint => [p.x + handleShift, p.y]));
+    }
+    if (assembly.spoutGeometry) {
+      allExtra.push(...assembly.spoutGeometry.outerPath.map((p): ProfilePoint => [p.x + spoutShift, p.y]));
+    }
     const extraPoints = allExtra.length > 0 ? allExtra : undefined;
     const scale = computeScale(profile, width, height, angleDeg, extraPoints);
     const cx = width / 2;
@@ -162,7 +177,7 @@ export function IsometricView({
       cy,
       scale,
       showLid: resolvedShowLid && assembly.lidGeometry !== undefined,
-      lidLiftMm: 10,
+      lidLiftMm: lidLift,
     };
 
     const vesselData: IsoVesselData = {

@@ -22,8 +22,8 @@ interface RibSilhouetteProps {
   className?: string;
 }
 
-/** Default gap between the outer wall and the rib edge, in mm. */
-const RIB_GAP = 5;
+/** Default gap between the outer wall and the rib edge, in mm. Matches throwform default (2 inches). */
+const RIB_GAP = 50.8;
 
 /** Padding inside the SVG viewport, in SVG units. */
 const PADDING = 16;

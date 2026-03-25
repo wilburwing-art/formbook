@@ -2,11 +2,13 @@
 
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
+import { CurveEditor } from '@/components/design/curve-editor';
 import type {
   PotteryDesign,
   DesignAction,
   HandleStyle,
   HandleComponent,
+  Point,
 } from '@/lib/geometry/types';
 
 interface PanelProps {
@@ -257,6 +259,41 @@ export function HandlePanel({ design, dispatch }: PanelProps) {
                 onChange={(v) => patchLug('thicknessMm', v)}
               />
             </>
+          )}
+          <Checkbox
+            label="Customize profile"
+            checked={handle.customOuterPoints != null}
+            onChange={(checked) => {
+              if (checked) {
+                // Seed with default pulled-style control points based on current params
+                const proj = (handle.loopParams?.projectionMm ?? handle.lugParams?.projectionMm ?? 25);
+                const top = handle.attachTop * 100;
+                const bot = handle.attachBottom * 100;
+                const mid = (top + bot) / 2;
+                const seedPoints: Point[] = [
+                  { x: 50, y: top },
+                  { x: 50 + proj * 0.5, y: top - (top - bot) * 0.05 },
+                  { x: 50 + proj, y: mid },
+                  { x: 50 + proj * 0.5, y: bot + (top - bot) * 0.05 },
+                  { x: 50, y: bot },
+                ];
+                update({ customOuterPoints: seedPoints });
+              } else {
+                update({ customOuterPoints: undefined });
+              }
+            }}
+          />
+          {handle.customOuterPoints && (
+            <CurveEditor
+              points={handle.customOuterPoints}
+              onChange={(pts) => update({ customOuterPoints: pts })}
+              width={260}
+              height={180}
+              xLabel="radius (mm)"
+              yLabel="height (mm)"
+              minPoints={3}
+              includeCenterline={false}
+            />
           )}
         </>
       )}

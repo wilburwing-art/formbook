@@ -1,6 +1,6 @@
 import type { PotteryDesign } from '../geometry/types';
 
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 
 const KNOWN_KEYS = new Set<string>([
   'schemaVersion',
@@ -33,6 +33,31 @@ const migrations: Record<number, (d: unknown) => unknown> = {
     if (!('inspirationUrl' in obj)) obj.inspirationUrl = undefined;
     if (!('firedPhotoUrl' in obj)) obj.firedPhotoUrl = undefined;
     obj.schemaVersion = 2;
+    return obj;
+  },
+  // v2 → v3: separate lid shape from seating method
+  3: (d: unknown) => {
+    const obj = d as Record<string, unknown>;
+    if (obj.lid && typeof obj.lid === 'object') {
+      const lid = obj.lid as Record<string, unknown>;
+      const oldStyle = lid.style as string;
+      const params = (lid.params ?? {}) as Record<string, unknown>;
+
+      if (oldStyle === 'inset') {
+        lid.style = 'flat';
+        params.seatType = 'inset';
+      } else if (oldStyle === 'flange') {
+        lid.style = 'flat';
+        params.seatType = 'flange';
+      } else {
+        params.seatType = params.seatType ?? 'cap';
+      }
+
+      if (!('galleryDepthMm' in params)) params.galleryDepthMm = 5;
+      if (!('flangeDepthMm' in params)) params.flangeDepthMm = 8;
+      lid.params = params;
+    }
+    obj.schemaVersion = 3;
     return obj;
   },
 };

@@ -16,7 +16,7 @@ import { generateRibSVG, type RibBowlGeometry, type RibDesignParams } from '@/li
 import { createClient } from '@/lib/supabase/client';
 import { serialize } from '@/lib/utils/design-serializer';
 
-type ActiveView = 'composed' | 'isometric' | 'cross-section';
+type ActiveView = 'composed' | 'isometric' | 'elevation' | 'cross-section' | 'rim-detail' | 'foot-detail' | 'handle-detail';
 
 const SESSION_KEY = 'formbook-design-state';
 
@@ -56,7 +56,7 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
   const [activeView, setActiveView] = useState<ActiveView>('composed');
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
-  const [units, setUnits] = useState<'mm' | 'in'>('mm');
+  const [units, setUnits] = useState<'mm' | 'in'>('in');
   const [showDims, setShowDims] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);

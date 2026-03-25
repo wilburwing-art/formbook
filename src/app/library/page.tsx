@@ -6,12 +6,14 @@ import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup } from '@/components/ui/toggle-group';
 import { EntryCard, type EntryCardData } from '@/components/entry-card';
+import { getPublicUrl } from '@/lib/supabase/storage';
 
 interface LibraryEntry {
   id: string;
   name: string;
   design: Record<string, unknown>;
   composed_svg: string | null;
+  fired_photo_path: string | null;
   updated_at: string;
 }
 
@@ -39,7 +41,7 @@ export default function LibraryPage() {
 
       const { data, error } = await supabase
         .from('entries')
-        .select('id, name, design, composed_svg, updated_at')
+        .select('id, name, design, composed_svg, fired_photo_path, updated_at')
         .eq('user_id', user.id)
         .order('updated_at', { ascending: false });
 
@@ -233,8 +235,15 @@ export default function LibraryPage() {
                     <line x1="8" y1="2" x2="2" y2="8" />
                   </svg>
                 </button>
-                <div className="aspect-[3/4] bg-[var(--paper-warm)] flex items-center justify-center p-2">
-                  {entry.composed_svg ? (
+                <div className="aspect-[3/4] bg-[var(--paper-warm)] flex items-center justify-center p-2 overflow-hidden">
+                  {entry.fired_photo_path ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={getPublicUrl(entry.fired_photo_path)}
+                      alt={entry.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : entry.composed_svg ? (
                     <div
                       className="w-full h-full"
                       dangerouslySetInnerHTML={{ __html: entry.composed_svg }}

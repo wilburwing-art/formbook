@@ -27,6 +27,8 @@ interface CrossSectionProps {
   rimOverhang: number;
   showDims?: boolean;
   showRib?: boolean;
+  showShrinkage?: boolean;
+  shrinkage?: number;
   inlineStyles?: boolean;
   formatDim?: (mm: number) => string;
   perforations?: import('@/lib/geometry/types').PerforationConfig;
@@ -174,6 +176,33 @@ function pointPolylinePath(
   return d;
 }
 
+/** Catmull-Rom spline path for Point[] data (smooth curves through all points). */
+function pointCatmullRomPath(
+  points: Point[],
+  tx: (r: number) => number,
+  ty: (h: number) => number,
+  tension: number = 0.5,
+): string {
+  if (points.length < 2) return '';
+  if (points.length === 2) {
+    return (
+      `M${tx(points[0].x).toFixed(1)} ${ty(points[0].y).toFixed(1)}` +
+      ` L${tx(points[1].x).toFixed(1)} ${ty(points[1].y).toFixed(1)}`
+    );
+  }
+  const pts = [points[0], ...points, points[points.length - 1]];
+  let d = `M${tx(points[0].x).toFixed(1)} ${ty(points[0].y).toFixed(1)}`;
+  for (let i = 1; i < pts.length - 2; i++) {
+    const p0 = pts[i - 1], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2];
+    const cp1x = tx(p1.x) + (tx(p2.x) - tx(p0.x)) / (6 * tension);
+    const cp1y = ty(p1.y) + (ty(p2.y) - ty(p0.y)) / (6 * tension);
+    const cp2x = tx(p2.x) - (tx(p3.x) - tx(p1.x)) / (6 * tension);
+    const cp2y = ty(p2.y) - (ty(p3.y) - ty(p1.y)) / (6 * tension);
+    d += ` C${cp1x.toFixed(1)} ${cp1y.toFixed(1)},${cp2x.toFixed(1)} ${cp2y.toFixed(1)},${tx(p2.x).toFixed(1)} ${ty(p2.y).toFixed(1)}`;
+  }
+  return d;
+}
+
 // ---------------------------------------------------------------------------
 // Component
 // ---------------------------------------------------------------------------
@@ -186,6 +215,8 @@ export function CrossSection({
   rimOverhang,
   showDims = true,
   showRib: _showRib = false,
+  showShrinkage = false,
+  shrinkage = 0,
   inlineStyles: _inlineStyles = false,
   formatDim,
   perforations,
@@ -445,6 +476,32 @@ export function CrossSection({
     }
   }
 
+  // Shrinkage overlay — green-size profile at construction weight
+  if (showShrinkage && shrinkage > 0 && assembly.profiles[0]) {
+    const greenScale = 1 / (1 - shrinkage);
+    const primary = assembly.profiles[0];
+    const txGreen = (r: number) => tx(r * greenScale);
+    const tyGreen = (h: number) => ty(h * greenScale);
+
+    // Green-size outer wall (dashed, light)
+    if (primary.outerWall.length >= 2) {
+      const d = catmullRomPath(primary.outerWall, txGreen, tyGreen);
+      constructionElements.push(
+        <path key="shrink-outer" d={d} fill="none" stroke="var(--ink-light)" strokeWidth={STROKE.construction.width} strokeDasharray={STROKE.construction.dash} />,
+      );
+    }
+
+    // Green-size rim annotation
+    const rimPt = primary.outerWall[primary.outerWall.length - 1];
+    const greenRimDia = rimPt[0] * 2 * greenScale;
+    annotationElements.push(
+      <text key="shrink-label" x={txGreen(rimPt[0]) + 4} y={tyGreen(rimPt[1]) - 6}
+        fill="var(--ink-light)" fontSize={FONT_SIZE - 1} fontFamily={FONT_FAMILY}>
+        {fmtDim(greenRimDia)} green
+      </text>,
+    );
+  }
+
   // Dimensions — annotation weight (when showDims is true)
   if (showDims) {
     renderDimensions(
@@ -691,6 +748,20 @@ function renderLid(
       />,
     );
   }
+
+  // Gallery rim modification — structural weight
+  if (lid.rimModification?.galleryPath && lid.rimModification.galleryPath.length >= 2) {
+    const d = polylinePath(lid.rimModification.galleryPath, tx, ty);
+    structural.push(
+      <path
+        key="lid-gallery"
+        d={d}
+        fill="none"
+        stroke={INK}
+        strokeWidth={STROKE.structural.width}
+      />,
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -703,9 +774,9 @@ function renderHandle(
   ty: (h: number) => number,
   structural: React.ReactElement[],
 ): void {
-  // Outer handle path — structural weight
+  // Outer handle path — structural weight, smooth curves
   if (handle.outerPath.length >= 2) {
-    const d = pointPolylinePath(handle.outerPath, tx, ty);
+    const d = pointCatmullRomPath(handle.outerPath, tx, ty);
     structural.push(
       <path
         key="handle-outer"
@@ -717,9 +788,9 @@ function renderHandle(
     );
   }
 
-  // Inner handle path — structural weight
+  // Inner handle path — structural weight, smooth curves
   if (handle.innerPath.length >= 2) {
-    const d = pointPolylinePath(handle.innerPath, tx, ty);
+    const d = pointCatmullRomPath(handle.innerPath, tx, ty);
     structural.push(
       <path
         key="handle-inner"
@@ -736,7 +807,7 @@ function renderHandle(
     const mirrorTx = (r: number): number => tx(-r);
 
     if (handle.outerPath.length >= 2) {
-      const d = pointPolylinePath(handle.outerPath, mirrorTx, ty);
+      const d = pointCatmullRomPath(handle.outerPath, mirrorTx, ty);
       structural.push(
         <path
           key="handle-outer-mirror"
@@ -749,7 +820,7 @@ function renderHandle(
     }
 
     if (handle.innerPath.length >= 2) {
-      const d = pointPolylinePath(handle.innerPath, mirrorTx, ty);
+      const d = pointCatmullRomPath(handle.innerPath, mirrorTx, ty);
       structural.push(
         <path
           key="handle-inner-mirror"
@@ -774,7 +845,7 @@ function renderSpout(
   structural: React.ReactElement[],
 ): void {
   if (spout.outerPath.length >= 2) {
-    const d = pointPolylinePath(spout.outerPath, tx, ty);
+    const d = pointCatmullRomPath(spout.outerPath, tx, ty);
     structural.push(
       <path
         key="spout-outer"
@@ -787,7 +858,7 @@ function renderSpout(
   }
 
   if (spout.innerPath.length >= 2) {
-    const d = pointPolylinePath(spout.innerPath, tx, ty);
+    const d = pointCatmullRomPath(spout.innerPath, tx, ty);
     structural.push(
       <path
         key="spout-inner"

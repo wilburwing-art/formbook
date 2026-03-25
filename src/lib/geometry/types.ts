@@ -62,6 +62,7 @@ export interface FootComponent {
   diameterMm: number;
   innerDiameterMm: number;
   pedestalParams?: PedestalParams;  // active when style === 'pedestal' (Gap 1)
+  customPath?: Point[];             // overrides style-based geometry when present
 }
 
 export interface PedestalParams {
@@ -77,11 +78,14 @@ export interface RimConfig {
   flareMm: number;
   lipHeightMm: number;
   overHangMm: number;
+  customPath?: Point[];             // overrides rimGeometry() when present
 }
 
 // ---- Lid ------------------------------------------------------------------
 
-export type LidStyle = 'flat' | 'domed' | 'inset' | 'flange';
+export type LidStyle = 'flat' | 'domed';
+
+export type LidSeatType = 'cap' | 'gallery' | 'flange' | 'inset' | 'plug';
 
 export interface LidComponent {
   style: LidStyle;
@@ -95,6 +99,10 @@ export interface LidParams {
   knobDiameterMm: number;
   ventHole?: { diameterMm: number }; // Gap 5
   knobStyle?: 'button' | 'mushroom' | 'loop' | 'sculptural' | 'recessed';
+  seatType: LidSeatType;
+  galleryDepthMm?: number;    // active when seatType === 'gallery'
+  flangeDepthMm?: number;     // active when seatType === 'flange' or 'plug'
+  customOuterPath?: Point[];  // overrides style-based outerPath when present
 }
 
 // ---- Handle ---------------------------------------------------------------
@@ -113,6 +121,7 @@ export interface HandleComponent {
   attachBottom: number;             // normalized 0–1 along vessel height
   loopParams?: LoopParams;          // active when style !== 'lug'
   lugParams?: LugParams;            // active when style === 'lug' (Gap 3)
+  customOuterPoints?: Point[];      // overrides style-based outerPath when present
 }
 
 export interface LoopParams {
@@ -296,20 +305,28 @@ export interface FootGeometry {
   basePath?: ProfilePoint[];
 }
 
+export interface RimModification {
+  /** Gallery ledge profile to overlay on the vessel rim (right side only). */
+  galleryPath: ProfilePoint[];
+}
+
 export interface LidGeometry {
   style: LidStyle;
+  seatType: LidSeatType;
   /** Outer lid surface as [radius, height] pairs. */
   outerPath: ProfilePoint[];
   /** Inner lid surface (visible in cross-section). */
   innerPath: ProfilePoint[];
   /** Knob outline as [radius, height] pairs. */
   knobPath: ProfilePoint[];
-  /** Flange or inset seat geometry. */
+  /** Seat contact geometry (flange, plug, skirt, or contact edge). */
   seatPath: ProfilePoint[];
   /** Vent hole notch path, present when ventHole is configured. */
   ventHolePath?: ProfilePoint[];
   /** Vertical offset for the lid above the vessel top. */
   liftOffsetMm: number;
+  /** Gallery rim modification, present when seatType === 'gallery'. */
+  rimModification?: RimModification;
 }
 
 export interface HandleGeometry {

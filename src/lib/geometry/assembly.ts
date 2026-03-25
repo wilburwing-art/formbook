@@ -5,11 +5,13 @@ import type {
   RenderedProfile,
   FootGeometry,
   LidGeometry,
+  RimModification,
   HandleGeometry,
   SpoutGeometry,
   CompanionGeometry,
   ProfilePoint,
   Point,
+  LidSeatType,
 } from './types';
 import { PROFILES, validateCustomPoints } from './profiles';
 import { genInner } from './curves';
@@ -177,52 +179,142 @@ function buildLidGeometry(design: PotteryDesign): LidGeometry | undefined {
   const outerWall = resolveOuterWall(design);
   const topY = outerWall[outerWall.length - 1][1];
   const rimR = vessel.rimDiameterMm / 2;
-  const overlapR = rimR - params.overlapMm;
-  const liftOffset = rim.lipHeightMm + 2;
-  const baseY = topY + liftOffset;
+  const wt = vessel.wallThicknessMm;
+  const lidWt = wt * 0.7;
+  const iR = rimR - wt; // inner radius at rim
+  const lipH = rim.lipHeightMm;
+  const seatType: LidSeatType = params.seatType ?? 'cap';
 
-  let outerPath: ProfilePoint[];
-  switch (lid.style) {
-    case 'domed':
-      outerPath = [
-        [overlapR, baseY],
-        [rimR, baseY],
-        [rimR * 0.8, baseY + params.heightMm * 0.5],
-        [rimR * 0.4, baseY + params.heightMm * 0.85],
-        [0, baseY + params.heightMm],
+  // ---- Step A: Seat geometry (determines baseY, seatOuterR, seatPath, rimModification) ----
+
+  let baseY: number;
+  let seatOuterR: number;
+  let seatPath: ProfilePoint[];
+  let rimModification: RimModification | undefined;
+
+  switch (seatType) {
+    case 'gallery': {
+      const galleryDepth = params.galleryDepthMm ?? 5;
+      const galleryWidth = wt * 0.5;
+      const galleryR = iR + galleryWidth; // outer edge of gallery shelf
+      const rimTopY = topY + lipH;
+
+      // Lid drops into the gallery
+      baseY = rimTopY - galleryDepth;
+      seatOuterR = galleryR - 0.5; // small clearance
+      // Lid seat: a short flange that sits on the gallery shelf
+      seatPath = [
+        [seatOuterR, baseY],
+        [seatOuterR, baseY - galleryDepth * 0.6],
+        [seatOuterR - lidWt, baseY - galleryDepth * 0.6],
+        [seatOuterR - lidWt, baseY],
+      ];
+      // Gallery ledge cut into the vessel rim inner wall
+      rimModification = {
+        galleryPath: [
+          [iR, rimTopY],
+          [iR, rimTopY - galleryDepth],
+          [galleryR, rimTopY - galleryDepth],
+          [galleryR, topY],
+        ],
+      };
+      break;
+    }
+
+    case 'flange': {
+      const flangeDepth = params.flangeDepthMm ?? 8;
+      const flangeR = iR - 1; // 1mm clearance inside inner wall
+      baseY = topY + lipH;
+      seatOuterR = rimR + params.overlapMm;
+      // Downward ring from lid underside
+      seatPath = [
+        [flangeR, baseY],
+        [flangeR, baseY - flangeDepth],
+        [flangeR - lidWt, baseY - flangeDepth],
+        [flangeR - lidWt, baseY],
       ];
       break;
-    case 'flat':
-      outerPath = [
-        [overlapR, baseY],
-        [rimR, baseY],
-        [rimR, baseY + params.heightMm * 0.3],
-        [0, baseY + params.heightMm * 0.3],
+    }
+
+    case 'inset': {
+      const insetDepth = params.overlapMm;
+      baseY = topY + lipH - insetDepth;
+      seatOuterR = iR - 1;
+      // Contact edge where lid meets inner wall
+      seatPath = [
+        [seatOuterR, baseY],
+        [seatOuterR, baseY + lidWt * 0.5],
+        [seatOuterR - lidWt, baseY + lidWt * 0.5],
       ];
       break;
-    case 'inset':
-      outerPath = [
-        [overlapR, baseY - params.overlapMm * 0.5],
-        [overlapR, baseY],
-        [rimR * 0.9, baseY + params.heightMm * 0.5],
-        [0, baseY + params.heightMm * 0.5],
+    }
+
+    case 'plug': {
+      const plugDepth = params.flangeDepthMm ?? 15;
+      const plugR = iR - 1;
+      baseY = topY + lipH;
+      seatOuterR = rimR + params.overlapMm;
+      // Solid cylindrical plug
+      seatPath = [
+        [plugR, baseY],
+        [plugR, baseY - plugDepth],
+        [plugR * 0.4, baseY - plugDepth],
+        [0, baseY - plugDepth + 2],
+        [0, baseY],
       ];
       break;
-    case 'flange':
-      outerPath = [
-        [overlapR, baseY - params.overlapMm],
-        [rimR + params.overlapMm, baseY],
-        [rimR, baseY + params.heightMm * 0.4],
-        [0, baseY + params.heightMm * 0.4],
+    }
+
+    case 'cap':
+    default: {
+      baseY = topY + lipH;
+      seatOuterR = rimR + params.overlapMm;
+      // Skirt that wraps over the outside of the rim
+      const skirtDepth = lipH * 0.7;
+      seatPath = [
+        [seatOuterR, baseY],
+        [seatOuterR, baseY - skirtDepth],
+        [seatOuterR - lidWt, baseY - skirtDepth],
+        [seatOuterR - lidWt, baseY],
       ];
       break;
+    }
   }
 
-  const wt = vessel.wallThicknessMm * 0.7;
-  const innerPath: ProfilePoint[] = outerPath.map(([r, h]) => [
-    Math.max(r - wt, 0),
-    h,
+  // ---- Step B: Top shape (uses seatOuterR and baseY from step A) ----
+
+  let outerPath: ProfilePoint[];
+  const h = params.heightMm;
+
+  if (params.customOuterPath && params.customOuterPath.length >= 3) {
+    outerPath = params.customOuterPath.map((p): ProfilePoint => [p.x, p.y]);
+  } else {
+    switch (lid.style) {
+      case 'domed':
+        outerPath = [
+          [seatOuterR, baseY],
+          [rimR * 0.8, baseY + h * 0.5],
+          [rimR * 0.4, baseY + h * 0.85],
+          [0, baseY + h],
+        ];
+        break;
+      case 'flat':
+      default:
+        outerPath = [
+          [seatOuterR, baseY],
+          [seatOuterR, baseY + h * 0.3],
+          [0, baseY + h * 0.3],
+        ];
+        break;
+    }
+  }
+
+  const innerPath: ProfilePoint[] = outerPath.map(([r, y]) => [
+    Math.max(r - lidWt, 0),
+    y,
   ]);
+
+  // ---- Knob ----
 
   const knobR = params.knobDiameterMm / 2;
   const knobBaseY = outerPath[outerPath.length - 1][1];
@@ -232,7 +324,6 @@ function buildLidGeometry(design: PotteryDesign): LidGeometry | undefined {
   let knobPath: ProfilePoint[];
   switch (knobStyle) {
     case 'mushroom':
-      // Wide cap on narrow stem
       knobPath = [
         [knobR * 0.3, knobBaseY],
         [knobR * 0.25, knobBaseY + params.knobHeightMm * 0.5],
@@ -244,7 +335,6 @@ function buildLidGeometry(design: PotteryDesign): LidGeometry | undefined {
       ];
       break;
     case 'loop':
-      // Loop/arch shape
       knobPath = [
         [knobR * 0.5, knobBaseY],
         [knobR, knobBaseY + params.knobHeightMm * 0.3],
@@ -254,7 +344,6 @@ function buildLidGeometry(design: PotteryDesign): LidGeometry | undefined {
       ];
       break;
     case 'sculptural':
-      // Organic, wider form
       knobPath = [
         [knobR * 0.5, knobBaseY],
         [knobR * 1.2, knobBaseY + params.knobHeightMm * 0.2],
@@ -265,7 +354,6 @@ function buildLidGeometry(design: PotteryDesign): LidGeometry | undefined {
       ];
       break;
     case 'recessed':
-      // No protrusion — flat or slightly concave
       knobPath = [
         [knobR, knobBaseY],
         [knobR * 0.8, knobBaseY - params.knobHeightMm * 0.3],
@@ -274,7 +362,6 @@ function buildLidGeometry(design: PotteryDesign): LidGeometry | undefined {
       break;
     case 'button':
     default:
-      // Original default knob
       knobPath = [
         [knobR, knobBaseY],
         [knobR * 1.1, knobBaseY + params.knobHeightMm * 0.3],
@@ -284,18 +371,17 @@ function buildLidGeometry(design: PotteryDesign): LidGeometry | undefined {
       break;
   }
 
-  const seatPath: ProfilePoint[] = [
-    [overlapR, baseY],
-    [overlapR, baseY - params.overlapMm * 0.3],
-  ];
+  // ---- Assemble result ----
 
   const result: LidGeometry = {
     style: lid.style,
+    seatType,
     outerPath,
     innerPath,
     knobPath,
     seatPath,
-    liftOffsetMm: liftOffset,
+    liftOffsetMm: 0,
+    rimModification,
   };
 
   if (params.ventHole) {
@@ -303,8 +389,8 @@ function buildLidGeometry(design: PotteryDesign): LidGeometry | undefined {
     const ventY = knobBaseY;
     result.ventHolePath = [
       [ventR, ventY],
-      [ventR, ventY + wt],
-      [0, ventY + wt],
+      [ventR, ventY + lidWt],
+      [0, ventY + lidWt],
       [0, ventY],
     ];
   }
@@ -741,56 +827,74 @@ function buildHandleGeometry(design: PotteryDesign): HandleGeometry | undefined 
   const thickness = params?.thicknessMm ?? 4;
 
   let paths: HandlePathResult;
-  switch (handle.style) {
-    case 'pulled':
-      paths = buildPulledHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
-      break;
-    case 'slab':
-      paths = buildSlabHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
-      break;
-    case 'extruded':
-      paths = buildExtrudedHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
-      break;
-    case 'lug':
-      paths = buildLugHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
-      break;
-    case 's-curve':
-      paths = buildSCurveHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
-      break;
-    case 'ear':
-      paths = buildEarHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
-      break;
-    case 'volute':
-      paths = buildVoluteHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
-      break;
-    case 'wide-strap':
-      paths = buildWideStrapHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
-      break;
-    case 'narrow-strap':
-      paths = buildNarrowStrapHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
-      break;
-    case 'tab-lug':
-      paths = buildTabLugHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
-      break;
-    case 'vertical-lug':
-      paths = buildVerticalLugHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
-      break;
-    case 'bail':
-      paths = buildBailHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
-      break;
-    case 'bridge':
-      paths = buildBridgeHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
-      break;
-    case 'd-handle':
-      paths = buildDHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
-      break;
+
+  // Custom outer points override the style-based builder
+  if (handle.customOuterPoints && handle.customOuterPoints.length >= 3) {
+    const customOuter = handle.customOuterPoints;
+    const innerPath = customOuter.map((p) => ({
+      x: Math.max(p.x - thickness, 0),
+      y: p.y,
+    }));
+    paths = { outerPath: customOuter, innerPath };
+  } else {
+    switch (handle.style) {
+      case 'pulled':
+        paths = buildPulledHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
+        break;
+      case 'slab':
+        paths = buildSlabHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
+        break;
+      case 'extruded':
+        paths = buildExtrudedHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
+        break;
+      case 'lug':
+        paths = buildLugHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
+        break;
+      case 's-curve':
+        paths = buildSCurveHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
+        break;
+      case 'ear':
+        paths = buildEarHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
+        break;
+      case 'volute':
+        paths = buildVoluteHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
+        break;
+      case 'wide-strap':
+        paths = buildWideStrapHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
+        break;
+      case 'narrow-strap':
+        paths = buildNarrowStrapHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
+        break;
+      case 'tab-lug':
+        paths = buildTabLugHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
+        break;
+      case 'vertical-lug':
+        paths = buildVerticalLugHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
+        break;
+      case 'bail':
+        paths = buildBailHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
+        break;
+      case 'bridge':
+        paths = buildBridgeHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
+        break;
+      case 'd-handle':
+        paths = buildDHandlePaths(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness);
+        break;
+    }
   }
+
+  // Clamp inner path so no point goes inside the vessel wall.
+  // Each inner point's x must be >= the wall's outer radius at that height.
+  const clampedInner = paths.innerPath.map((p) => ({
+    x: Math.max(p.x, interpolateRadius(outerWall, Math.max(0, Math.min(p.y, topY)))),
+    y: p.y,
+  }));
 
   return {
     style: handle.style,
     bilateral,
     outerPath: paths.outerPath,
-    innerPath: paths.innerPath,
+    innerPath: clampedInner,
     attachTopMm,
     attachBottomMm,
     projectionMm: projection,
@@ -806,6 +910,7 @@ function buildStandardSpoutPaths(
   baseR: number,
   tipR: number,
   angleRad: number,
+  outerWall?: ProfilePoint[],
 ): { outerPath: Point[]; innerPath: Point[] } {
   const tipX = wallR + len * Math.cos(angleRad);
   const tipY = attachHeightMm + len * Math.sin(angleRad);
@@ -813,14 +918,20 @@ function buildStandardSpoutPaths(
   const midX = wallR + len * midFrac * Math.cos(angleRad);
   const midY = attachHeightMm + len * midFrac * Math.sin(angleRad);
 
+  // Anchor at the actual wall radius at the top/bottom of the spout opening
+  const topY = attachHeightMm + baseR;
+  const botY = attachHeightMm - baseR;
+  const wallRTop = outerWall ? interpolateRadius(outerWall, topY) : wallR;
+  const wallRBot = outerWall ? interpolateRadius(outerWall, botY) : wallR;
+
   return {
     outerPath: [
-      { x: wallR, y: attachHeightMm + baseR },
+      { x: wallRTop, y: topY },
       { x: midX, y: midY + baseR * 0.8 },
       { x: tipX, y: tipY + tipR },
     ],
     innerPath: [
-      { x: wallR, y: attachHeightMm - baseR },
+      { x: wallRBot, y: botY },
       { x: midX, y: midY - baseR * 0.8 },
       { x: tipX, y: tipY - tipR },
     ],
@@ -833,20 +944,24 @@ function buildGooseneckSpoutPaths(
   len: number,
   baseR: number,
   tipR: number,
+  outerWall?: ProfilePoint[],
 ): { outerPath: Point[]; innerPath: Point[] } {
-  // Tall rise, then sharp downward curve
   const riseH = len * 0.7;
   const dropX = len * 0.4;
+  const topY = attachHeightMm + baseR;
+  const botY = attachHeightMm - baseR;
+  const wallRTop = outerWall ? interpolateRadius(outerWall, topY) : wallR;
+  const wallRBot = outerWall ? interpolateRadius(outerWall, botY) : wallR;
 
   const outerPath: Point[] = [
-    { x: wallR, y: attachHeightMm + baseR },
+    { x: wallRTop, y: topY },
     { x: wallR + len * 0.15, y: attachHeightMm + riseH * 0.4 + baseR * 0.9 },
     { x: wallR + len * 0.25, y: attachHeightMm + riseH * 0.8 + baseR * 0.7 },
     { x: wallR + len * 0.3, y: attachHeightMm + riseH + tipR },
     { x: wallR + dropX, y: attachHeightMm + riseH * 0.85 + tipR },
   ];
   const innerPath: Point[] = [
-    { x: wallR, y: attachHeightMm - baseR },
+    { x: wallRBot, y: botY },
     { x: wallR + len * 0.15, y: attachHeightMm + riseH * 0.4 - baseR * 0.9 },
     { x: wallR + len * 0.25, y: attachHeightMm + riseH * 0.8 - baseR * 0.7 },
     { x: wallR + len * 0.3, y: attachHeightMm + riseH - tipR },
@@ -862,20 +977,24 @@ function buildSCurveSpoutPaths(
   baseR: number,
   tipR: number,
   angleRad: number,
+  outerWall?: ProfilePoint[],
 ): { outerPath: Point[]; innerPath: Point[] } {
-  // S-shaped: rises then curves down
   const riseH = len * 0.3;
   const tipX = wallR + len * Math.cos(angleRad);
   const tipY = attachHeightMm + len * Math.sin(angleRad);
+  const topY = attachHeightMm + baseR;
+  const botY = attachHeightMm - baseR;
+  const wallRTop = outerWall ? interpolateRadius(outerWall, topY) : wallR;
+  const wallRBot = outerWall ? interpolateRadius(outerWall, botY) : wallR;
 
   const outerPath: Point[] = [
-    { x: wallR, y: attachHeightMm + baseR },
+    { x: wallRTop, y: topY },
     { x: wallR + len * 0.2, y: attachHeightMm + riseH + baseR * 0.8 },
     { x: wallR + len * 0.5, y: attachHeightMm + riseH * 0.5 + (baseR + tipR) * 0.4 },
     { x: tipX, y: tipY + tipR },
   ];
   const innerPath: Point[] = [
-    { x: wallR, y: attachHeightMm - baseR },
+    { x: wallRBot, y: botY },
     { x: wallR + len * 0.2, y: attachHeightMm + riseH - baseR * 0.8 },
     { x: wallR + len * 0.5, y: attachHeightMm + riseH * 0.5 - (baseR + tipR) * 0.4 },
     { x: tipX, y: tipY - tipR },
@@ -887,18 +1006,23 @@ function buildDeepVSpoutPaths(
   wallR: number,
   attachHeightMm: number,
   baseR: number,
+  outerWall?: ProfilePoint[],
 ): { outerPath: Point[]; innerPath: Point[] } {
-  // Short, deep V at rim
   const proj = baseR * 1.5;
+  const topY = attachHeightMm + baseR;
+  const botY = attachHeightMm - baseR;
+  const wallRTop = outerWall ? interpolateRadius(outerWall, topY) : wallR;
+  const wallRBot = outerWall ? interpolateRadius(outerWall, botY) : wallR;
+
   const outerPath: Point[] = [
-    { x: wallR, y: attachHeightMm + baseR },
+    { x: wallRTop, y: topY },
     { x: wallR + proj, y: attachHeightMm },
-    { x: wallR, y: attachHeightMm - baseR },
+    { x: wallRBot, y: botY },
   ];
   const innerPath: Point[] = [
-    { x: wallR - 2, y: attachHeightMm + baseR * 0.7 },
+    { x: wallRTop, y: attachHeightMm + baseR * 0.7 },
     { x: wallR + proj * 0.7, y: attachHeightMm },
-    { x: wallR - 2, y: attachHeightMm - baseR * 0.7 },
+    { x: wallRBot, y: attachHeightMm - baseR * 0.7 },
   ];
   return { outerPath, innerPath };
 }
@@ -907,20 +1031,25 @@ function buildFoldedLipSpoutPaths(
   wallR: number,
   attachHeightMm: number,
   baseR: number,
+  outerWall?: ProfilePoint[],
 ): { outerPath: Point[]; innerPath: Point[] } {
-  // Rolled-over lip with anti-drip edge
   const proj = baseR * 1.2;
+  const topY = attachHeightMm + baseR;
+  const botY = attachHeightMm - baseR;
+  const wallRTop = outerWall ? interpolateRadius(outerWall, topY) : wallR;
+  const wallRBot = outerWall ? interpolateRadius(outerWall, botY) : wallR;
+
   const outerPath: Point[] = [
-    { x: wallR, y: attachHeightMm + baseR },
+    { x: wallRTop, y: topY },
     { x: wallR + proj, y: attachHeightMm + baseR * 0.3 },
     { x: wallR + proj * 0.9, y: attachHeightMm - baseR * 0.3 },
-    { x: wallR, y: attachHeightMm - baseR },
+    { x: wallRBot, y: botY },
   ];
   const innerPath: Point[] = [
-    { x: wallR - 2, y: attachHeightMm + baseR * 0.7 },
+    { x: wallRTop, y: attachHeightMm + baseR * 0.7 },
     { x: wallR + proj * 0.7, y: attachHeightMm + baseR * 0.1 },
     { x: wallR + proj * 0.6, y: attachHeightMm - baseR * 0.1 },
-    { x: wallR - 2, y: attachHeightMm - baseR * 0.7 },
+    { x: wallRBot, y: attachHeightMm - baseR * 0.7 },
   ];
   return { outerPath, innerPath };
 }
@@ -932,18 +1061,22 @@ function buildAngularCutSpoutPaths(
   baseR: number,
   tipR: number,
   angleRad: number,
+  outerWall?: ProfilePoint[],
 ): { outerPath: Point[]; innerPath: Point[] } {
-  // Faceted, geometric straight segments
   const tipX = wallR + len * Math.cos(angleRad);
   const tipY = attachHeightMm + len * Math.sin(angleRad);
+  const topY = attachHeightMm + baseR;
+  const botY = attachHeightMm - baseR;
+  const wallRTop = outerWall ? interpolateRadius(outerWall, topY) : wallR;
+  const wallRBot = outerWall ? interpolateRadius(outerWall, botY) : wallR;
 
   const outerPath: Point[] = [
-    { x: wallR, y: attachHeightMm + baseR },
+    { x: wallRTop, y: topY },
     { x: wallR + len * 0.3, y: attachHeightMm + baseR * 0.9 },
     { x: tipX, y: tipY + tipR },
   ];
   const innerPath: Point[] = [
-    { x: wallR, y: attachHeightMm - baseR },
+    { x: wallRBot, y: botY },
     { x: wallR + len * 0.3, y: attachHeightMm - baseR * 0.9 },
     { x: tipX, y: tipY - tipR },
   ];
@@ -957,18 +1090,21 @@ function buildOpenTroughSpoutPaths(
   baseR: number,
   tipR: number,
   angleRad: number,
+  outerWall?: ProfilePoint[],
 ): { outerPath: Point[]; innerPath: Point[] } {
-  // U-shaped channel, open top
   const tipX = wallR + len * Math.cos(angleRad);
   const tipY = attachHeightMm + len * Math.sin(angleRad);
+  const topY = attachHeightMm + baseR;
+  const wallRTop = outerWall ? interpolateRadius(outerWall, topY) : wallR;
+  const wallRMid = outerWall ? interpolateRadius(outerWall, attachHeightMm) : wallR;
 
   const outerPath: Point[] = [
-    { x: wallR, y: attachHeightMm + baseR },
+    { x: wallRTop, y: topY },
     { x: (wallR + tipX) / 2, y: (attachHeightMm + tipY) / 2 + (baseR + tipR) / 2 },
     { x: tipX, y: tipY + tipR },
   ];
   const innerPath: Point[] = [
-    { x: wallR, y: attachHeightMm },
+    { x: wallRMid, y: attachHeightMm },
     { x: (wallR + tipX) / 2, y: (attachHeightMm + tipY) / 2 },
     { x: tipX, y: tipY },
   ];
@@ -982,19 +1118,23 @@ function buildDuckBillSpoutPaths(
   baseR: number,
   tipR: number,
   angleRad: number,
+  outerWall?: ProfilePoint[],
 ): { outerPath: Point[]; innerPath: Point[] } {
-  // Flattened, widened tip
   const tipX = wallR + len * Math.cos(angleRad);
   const tipY = attachHeightMm + len * Math.sin(angleRad);
   const wideR = tipR * 2;
+  const topY = attachHeightMm + baseR;
+  const botY = attachHeightMm - baseR;
+  const wallRTop = outerWall ? interpolateRadius(outerWall, topY) : wallR;
+  const wallRBot = outerWall ? interpolateRadius(outerWall, botY) : wallR;
 
   const outerPath: Point[] = [
-    { x: wallR, y: attachHeightMm + baseR },
+    { x: wallRTop, y: topY },
     { x: wallR + len * 0.5, y: (attachHeightMm + tipY) / 2 + baseR * 0.8 },
     { x: tipX, y: tipY + wideR },
   ];
   const innerPath: Point[] = [
-    { x: wallR, y: attachHeightMm - baseR },
+    { x: wallRBot, y: botY },
     { x: wallR + len * 0.5, y: (attachHeightMm + tipY) / 2 - baseR * 0.8 },
     { x: tipX, y: tipY - wideR },
   ];
@@ -1019,48 +1159,46 @@ function buildSpoutGeometry(design: PotteryDesign): SpoutGeometry | undefined {
 
   switch (spout.style) {
     case 'gooseneck':
-      paths = buildGooseneckSpoutPaths(wallR, attachHeightMm, len, baseR, tipR);
+      paths = buildGooseneckSpoutPaths(wallR, attachHeightMm, len, baseR, tipR, outerWall);
       break;
     case 's-curve-spout':
-      paths = buildSCurveSpoutPaths(wallR, attachHeightMm, len, baseR, tipR, angleRad);
+      paths = buildSCurveSpoutPaths(wallR, attachHeightMm, len, baseR, tipR, angleRad, outerWall);
       break;
     case 'deep-v':
-      paths = buildDeepVSpoutPaths(wallR, attachHeightMm, baseR);
+      paths = buildDeepVSpoutPaths(wallR, attachHeightMm, baseR, outerWall);
       break;
     case 'folded-lip':
-      paths = buildFoldedLipSpoutPaths(wallR, attachHeightMm, baseR);
+      paths = buildFoldedLipSpoutPaths(wallR, attachHeightMm, baseR, outerWall);
       break;
     case 'angular-cut':
-      paths = buildAngularCutSpoutPaths(wallR, attachHeightMm, len, baseR, tipR, angleRad);
+      paths = buildAngularCutSpoutPaths(wallR, attachHeightMm, len, baseR, tipR, angleRad, outerWall);
       break;
     case 'open-trough':
-      paths = buildOpenTroughSpoutPaths(wallR, attachHeightMm, len, baseR, tipR, angleRad);
+      paths = buildOpenTroughSpoutPaths(wallR, attachHeightMm, len, baseR, tipR, angleRad, outerWall);
       break;
     case 'duck-bill':
-      paths = buildDuckBillSpoutPaths(wallR, attachHeightMm, len, baseR, tipR, angleRad);
+      paths = buildDuckBillSpoutPaths(wallR, attachHeightMm, len, baseR, tipR, angleRad, outerWall);
       break;
     case 'double-lip':
-      // Two pour points — renders like standard but bilateral is handled in renderer
-      paths = buildDeepVSpoutPaths(wallR, attachHeightMm, baseR);
+      paths = buildDeepVSpoutPaths(wallR, attachHeightMm, baseR, outerWall);
       break;
     case 'beak-short':
-      paths = buildStandardSpoutPaths(wallR, attachHeightMm, len * 0.6, baseR, tipR * 0.5, angleRad);
+      paths = buildStandardSpoutPaths(wallR, attachHeightMm, len * 0.6, baseR, tipR * 0.5, angleRad, outerWall);
       break;
     case 'beak-long':
-      paths = buildStandardSpoutPaths(wallR, attachHeightMm, len * 1.3, baseR, tipR * 0.6, angleRad);
+      paths = buildStandardSpoutPaths(wallR, attachHeightMm, len * 1.3, baseR, tipR * 0.6, angleRad, outerWall);
       break;
     case 'tapered-tubular':
-      paths = buildStandardSpoutPaths(wallR, attachHeightMm, len, baseR * 1.2, tipR * 0.7, angleRad);
+      paths = buildStandardSpoutPaths(wallR, attachHeightMm, len, baseR * 1.2, tipR * 0.7, angleRad, outerWall);
       break;
     case 'strainer':
-      paths = buildStandardSpoutPaths(wallR, attachHeightMm, len, baseR, tipR, angleRad);
+      paths = buildStandardSpoutPaths(wallR, attachHeightMm, len, baseR, tipR, angleRad, outerWall);
       break;
     case 'cruet':
-      paths = buildStandardSpoutPaths(wallR, attachHeightMm, len * 0.8, baseR * 0.5, tipR * 0.3, angleRad);
+      paths = buildStandardSpoutPaths(wallR, attachHeightMm, len * 0.8, baseR * 0.5, tipR * 0.3, angleRad, outerWall);
       break;
     default:
-      // pulled, pinched, extruded, thrown — original logic
-      paths = buildStandardSpoutPaths(wallR, attachHeightMm, len, baseR, tipR, angleRad);
+      paths = buildStandardSpoutPaths(wallR, attachHeightMm, len, baseR, tipR, angleRad, outerWall);
       break;
   }
 
@@ -1262,7 +1400,7 @@ export function createDefaultDesign(): PotteryDesign {
   const clay = CLAY_BODIES[clayKey];
 
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     meta: {
       name: 'Untitled',
       createdAt: now,

@@ -99,7 +99,7 @@ describe('designReducer', () => {
     const next = designReducer(state, { type: 'RESET' });
     expect(next.meta.name).toBe('Untitled');
     expect(next.vessel.profileKey).toBe('fargklar-real');
-    expect(next.schemaVersion).toBe(2);
+    expect(next.schemaVersion).toBe(3);
   });
 
   it('SET_INSPIRATION_URL sets and clears inspiration URL', () => {

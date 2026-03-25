@@ -3,7 +3,8 @@
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ToggleGroup } from '@/components/ui/toggle-group';
-import type { PotteryDesign, DesignAction, LidStyle, LidComponent } from '@/lib/geometry/types';
+import { CurveEditor } from '@/components/design/curve-editor';
+import type { PotteryDesign, DesignAction, LidStyle, LidSeatType, LidComponent, Point } from '@/lib/geometry/types';
 
 interface PanelProps {
   design: PotteryDesign;
@@ -13,8 +14,14 @@ interface PanelProps {
 const lidStyleOptions: { value: LidStyle; label: string }[] = [
   { value: 'flat', label: 'Flat' },
   { value: 'domed', label: 'Domed' },
-  { value: 'inset', label: 'Inset' },
+];
+
+const seatTypeOptions: { value: LidSeatType; label: string }[] = [
+  { value: 'cap', label: 'Cap' },
+  { value: 'gallery', label: 'Gallery' },
   { value: 'flange', label: 'Flange' },
+  { value: 'inset', label: 'Drop-in' },
+  { value: 'plug', label: 'Plug' },
 ];
 
 const DEFAULT_LID: LidComponent = {
@@ -24,6 +31,7 @@ const DEFAULT_LID: LidComponent = {
     overlapMm: 5,
     knobHeightMm: 15,
     knobDiameterMm: 20,
+    seatType: 'cap',
   },
 };
 
@@ -40,7 +48,8 @@ export function LidPanel({ design, dispatch }: PanelProps) {
     setLid({ ...lid, ...updates });
   }
 
-  function patchParams(field: string, value: number | string | { diameterMm: number } | undefined) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  function patchParams(field: string, value: any) {
     if (!lid) return;
     setLid({
       ...lid,
@@ -67,6 +76,16 @@ export function LidPanel({ design, dispatch }: PanelProps) {
             value={lid.style}
             onChange={(v) => patchLid({ style: v })}
           />
+          <div className="flex flex-col gap-1 mt-1">
+            <label className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
+              Seat type
+            </label>
+            <ToggleGroup
+              options={seatTypeOptions}
+              value={lid.params.seatType ?? 'cap'}
+              onChange={(v) => patchParams('seatType', v)}
+            />
+          </div>
           <Slider
             label="Height"
             value={lid.params.heightMm}
@@ -82,6 +101,25 @@ export function LidPanel({ design, dispatch }: PanelProps) {
             step={0.5}
             onChange={(v) => patchParams('overlapMm', v)}
           />
+          {lid.params.seatType === 'gallery' && (
+            <Slider
+              label="Gallery depth"
+              value={lid.params.galleryDepthMm ?? 5}
+              min={3}
+              max={15}
+              step={0.5}
+              onChange={(v) => patchParams('galleryDepthMm', v)}
+            />
+          )}
+          {(lid.params.seatType === 'flange' || lid.params.seatType === 'plug') && (
+            <Slider
+              label={lid.params.seatType === 'plug' ? 'Plug depth' : 'Flange depth'}
+              value={lid.params.flangeDepthMm ?? 8}
+              min={3}
+              max={20}
+              onChange={(v) => patchParams('flangeDepthMm', v)}
+            />
+          )}
           <Slider
             label="Knob height"
             value={lid.params.knobHeightMm}
@@ -127,6 +165,43 @@ export function LidPanel({ design, dispatch }: PanelProps) {
               max={15}
               step={0.5}
               onChange={(v) => patchParams('ventHole', { diameterMm: v })}
+            />
+          )}
+          <Checkbox
+            label="Customize lid profile"
+            checked={lid.params.customOuterPath != null}
+            onChange={(checked) => {
+              if (checked) {
+                const rimR = design.vessel.rimDiameterMm / 2;
+                const h = lid.params.heightMm;
+                const seedPoints: Point[] = lid.style === 'domed'
+                  ? [
+                      { x: rimR, y: 0 },
+                      { x: rimR * 0.8, y: h * 0.5 },
+                      { x: rimR * 0.4, y: h * 0.85 },
+                      { x: 0, y: h },
+                    ]
+                  : [
+                      { x: rimR, y: 0 },
+                      { x: rimR, y: h * 0.3 },
+                      { x: 0, y: h * 0.3 },
+                    ];
+                patchParams('customOuterPath', seedPoints);
+              } else {
+                patchParams('customOuterPath', undefined);
+              }
+            }}
+          />
+          {lid.params.customOuterPath && (
+            <CurveEditor
+              points={lid.params.customOuterPath}
+              onChange={(pts) => patchParams('customOuterPath', pts)}
+              width={260}
+              height={140}
+              xLabel="radius (mm)"
+              yLabel="height (mm)"
+              minPoints={3}
+              includeCenterline
             />
           )}
         </>

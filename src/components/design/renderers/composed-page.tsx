@@ -25,6 +25,9 @@ interface ComposedPageProps {
   volumes: VolumeResult;
   profile: ProfilePoint[];
   className?: string;
+  formatDim?: (mm: number) => string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  onPlateClick?: (view: any) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -67,8 +70,8 @@ const LOWER_PLATE_W = PAGE_W - MARGIN_X * 2;
 /** Y position of the footer text block. */
 const FOOTER_Y = LOWER_PLATE_TOP + LOWER_PLATE_H + 24;
 
-/** Default gap for rib generation, in mm. */
-const RIB_GAP = 5;
+/** Default gap for rib generation, in mm. Matches throwform default (2 inches). */
+const RIB_GAP = 50.8;
 
 // ---------------------------------------------------------------------------
 // Rib sub-layout — renders inline within the lower plate
@@ -159,23 +162,27 @@ interface DimLine {
   y: number;
 }
 
-function buildDimLines(design: PotteryDesign, volumes: VolumeResult): DimLine[] {
+function defaultFmt(mm: number): string {
+  return `${mm.toFixed(1)} mm`;
+}
+
+function buildDimLines(design: PotteryDesign, volumes: VolumeResult, fmt: (mm: number) => string): DimLine[] {
   const v = design.vessel;
   const f = design.foot;
   const lines: DimLine[] = [];
   let y = 0;
 
-  lines.push({ label: 'Rim dia', value: `${v.rimDiameterMm.toFixed(1)} mm`, y });
+  lines.push({ label: 'Rim dia', value: fmt(v.rimDiameterMm), y });
   y += 14;
-  lines.push({ label: 'Height', value: `${v.heightMm.toFixed(1)} mm`, y });
+  lines.push({ label: 'Height', value: fmt(v.heightMm), y });
   y += 14;
-  lines.push({ label: 'Base dia', value: `${v.baseDiameterMm.toFixed(1)} mm`, y });
+  lines.push({ label: 'Base dia', value: fmt(v.baseDiameterMm), y });
   y += 14;
-  lines.push({ label: 'Wall', value: `${v.wallThicknessMm.toFixed(1)} mm`, y });
+  lines.push({ label: 'Wall', value: fmt(v.wallThicknessMm), y });
   y += 14;
-  lines.push({ label: 'Floor', value: `${v.floorThicknessMm.toFixed(1)} mm`, y });
+  lines.push({ label: 'Floor', value: fmt(v.floorThicknessMm), y });
   y += 14;
-  lines.push({ label: 'Foot', value: `${f.heightMm.toFixed(1)} mm (${f.style})`, y });
+  lines.push({ label: 'Foot', value: `${fmt(f.heightMm)} (${f.style})`, y });
   y += 14;
   lines.push({ label: 'Interior', value: `${volumes.interiorMl.toFixed(0)} ml`, y });
   y += 14;
@@ -194,13 +201,17 @@ export function ComposedPage({
   volumes,
   profile,
   className,
+  formatDim,
+  onPlateClick,
 }: ComposedPageProps) {
+  const fmt = formatDim ?? defaultFmt;
+
   const ribLayout = useMemo(
     () => computeRibLayout(assembly, design),
     [assembly, design],
   );
 
-  const dims = useMemo(() => buildDimLines(design, volumes), [design, volumes]);
+  const dims = useMemo(() => buildDimLines(design, volumes, fmt), [design, volumes, fmt]);
 
   const shrinkagePct = (design.clayBody.shrinkage * 100).toFixed(1);
 
@@ -318,6 +329,22 @@ export function ComposedPage({
         x={xsecX}
         y={PLATES_TOP}
       />
+
+      {/* Clickable overlays for plate navigation */}
+      {onPlateClick && (
+        <>
+          <rect
+            x={isoX} y={PLATES_TOP} width={ISO_W} height={PLATE_H}
+            fill="transparent" cursor="pointer"
+            onClick={() => onPlateClick('isometric')}
+          />
+          <rect
+            x={xsecX} y={PLATES_TOP} width={XSEC_W} height={PLATE_H}
+            fill="transparent" cursor="pointer"
+            onClick={() => onPlateClick('cross-section')}
+          />
+        </>
+      )}
 
       {/* ---- Lower plate: rib silhouette + key dimensions ---- */}
 
@@ -458,7 +485,9 @@ export function ComposedPage({
         fontWeight={400}
         fill="var(--ink-light)"
       >
-        Fired vol {volumes.firedInteriorMl.toFixed(0)} ml
+        Fired vol {fmt(1).includes('in')
+          ? `${(volumes.firedInteriorMl / 29.5735).toFixed(1)} fl oz`
+          : `${volumes.firedInteriorMl.toFixed(0)} ml`}
       </text>
     </svg>
   );

@@ -1,8 +1,10 @@
 'use client';
 
 import { Slider } from '@/components/ui/slider';
+import { Checkbox } from '@/components/ui/checkbox';
 import { ToggleGroup } from '@/components/ui/toggle-group';
-import type { PotteryDesign, DesignAction, FootStyle } from '@/lib/geometry/types';
+import { CurveEditor } from '@/components/design/curve-editor';
+import type { PotteryDesign, DesignAction, FootStyle, Point } from '@/lib/geometry/types';
 
 interface PanelProps {
   design: PotteryDesign;
@@ -102,6 +104,38 @@ export function FootPanel({ design, dispatch }: PanelProps) {
             onChange={(v) => patchPedestal('baseDiameterMm', v)}
           />
         </>
+      )}
+      <Checkbox
+        label="Customize profile"
+        checked={foot.customPath != null}
+        onChange={(checked) => {
+          if (checked) {
+            const r = foot.diameterMm / 2;
+            const ir = foot.innerDiameterMm / 2;
+            const h = foot.heightMm;
+            const seedPoints: Point[] = [
+              { x: ir, y: 0 },
+              { x: r, y: 0 },
+              { x: r, y: h },
+              { x: ir, y: h },
+            ];
+            dispatch({ type: 'SET_FOOT', patch: { customPath: seedPoints } });
+          } else {
+            dispatch({ type: 'SET_FOOT', patch: { customPath: undefined } });
+          }
+        }}
+      />
+      {foot.customPath && (
+        <CurveEditor
+          points={foot.customPath}
+          onChange={(pts) => dispatch({ type: 'SET_FOOT', patch: { customPath: pts } })}
+          width={260}
+          height={140}
+          xLabel="radius (mm)"
+          yLabel="height (mm)"
+          minPoints={3}
+          includeCenterline={false}
+        />
       )}
     </section>
   );

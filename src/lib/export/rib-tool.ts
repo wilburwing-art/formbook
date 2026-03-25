@@ -46,6 +46,10 @@ export interface RibPolygonOptions {
   filletRadius?: number;
   /** Hanging-hole radius in mm. Default: 3.5 */
   holeRadius?: number;
+  /** Minimum bottom edge width in mm. Default: 50.8 (2 inches). */
+  minBottomMm?: number;
+  /** Minimum top edge width in mm. Default: 25.4 (1 inch). */
+  minTopMm?: number;
 }
 
 // ---- Rib polygon output ---------------------------------------------------
@@ -135,7 +139,12 @@ export function generateRibPolygon(
   ribGap: number,
   opts: RibPolygonOptions = {},
 ): RibPolygon {
-  const { filletRadius = 2.5, holeRadius = 3.5 } = opts;
+  const {
+    filletRadius = 2.5,
+    holeRadius = 3.5,
+    minBottomMm = 50.8,
+    minTopMm = 25.4,
+  } = opts;
 
   const outerStepH = bowl.footH + bowl.floorT;
   const innerWall = bowl.inner;
@@ -148,13 +157,26 @@ export function generateRibPolygon(
   const outerWallH = Math.max(...outerWall.map(([, h]) => h));
   const totalH = Math.max(outerStepH + outerWallH, innerWallH);
 
-  const gap = ribGap;
-
   // The outer wall base radius plus wall thickness gives the full
   // exterior radius at the base. The foot delta positions the rib
   // foot section relative to the actual foot ring.
   const wallBaseOuter = outerBaseR + params.wallThickness;
   const footDelta = wallBaseOuter - bowl.footOuter;
+
+  // Sweep at the rim determines how much the wall curves inward/outward
+  const outerRimSweep = outerWall[outerWall.length - 1][0] - outerBaseR;
+  const innerRimSweep = innerWall[innerWall.length - 1][0] - innerBaseR;
+
+  // Enforce minimum widths by raising the gap if necessary.
+  // Bottom width = gap + footDelta, so gap >= minBottom - footDelta.
+  // Top width = gap - outerRimSweep + innerRimSweep, so
+  //   gap >= minTop + outerRimSweep - innerRimSweep.
+  const gap = Math.max(
+    ribGap,
+    minBottomMm - footDelta,
+    minTopMm + outerRimSweep - innerRimSweep,
+  );
+
   const footX = gap + footDelta;
 
   // Clamp fillet radius to avoid overshooting the foot height or gap width.

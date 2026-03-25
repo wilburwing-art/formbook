@@ -377,6 +377,7 @@ describe('lid knob styles', () => {
           knobHeightMm: 15,
           knobDiameterMm: 20,
           knobStyle,
+          seatType: 'cap',
         },
       },
     });
@@ -386,10 +387,78 @@ describe('lid knob styles', () => {
   });
 });
 
+describe('lid seat types', () => {
+  const seatTypes = ['cap', 'gallery', 'flange', 'inset', 'plug'] as const;
+
+  function makeLidDesign(seatType: typeof seatTypes[number]) {
+    return makeDesign({
+      lid: {
+        style: 'flat',
+        params: {
+          heightMm: 15,
+          overlapMm: 5,
+          knobHeightMm: 15,
+          knobDiameterMm: 20,
+          seatType,
+          galleryDepthMm: 5,
+          flangeDepthMm: 8,
+        },
+      },
+    });
+  }
+
+  it.each(seatTypes)('%s seat type produces seatPath with 3+ points', (seatType) => {
+    const result = composeAssembly(makeLidDesign(seatType));
+    expect(result.lidGeometry).toBeDefined();
+    expect(result.lidGeometry!.seatPath.length).toBeGreaterThanOrEqual(3);
+    expect(result.lidGeometry!.seatType).toBe(seatType);
+  });
+
+  it('gallery produces rimModification', () => {
+    const result = composeAssembly(makeLidDesign('gallery'));
+    expect(result.lidGeometry!.rimModification).toBeDefined();
+    expect(result.lidGeometry!.rimModification!.galleryPath.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(['cap', 'flange', 'inset', 'plug'] as const)('%s does not produce rimModification', (seatType) => {
+    const result = composeAssembly(makeLidDesign(seatType));
+    expect(result.lidGeometry!.rimModification).toBeUndefined();
+  });
+
+  it('all seat types have liftOffsetMm = 0', () => {
+    for (const seatType of seatTypes) {
+      const result = composeAssembly(makeLidDesign(seatType));
+      expect(result.lidGeometry!.liftOffsetMm).toBe(0);
+    }
+  });
+
+  it('domed shape works with all seat types', () => {
+    for (const seatType of seatTypes) {
+      const design = makeDesign({
+        lid: {
+          style: 'domed',
+          params: {
+            heightMm: 20,
+            overlapMm: 5,
+            knobHeightMm: 15,
+            knobDiameterMm: 20,
+            seatType,
+          },
+        },
+      });
+      const result = composeAssembly(design);
+      expect(result.lidGeometry).toBeDefined();
+      expect(result.lidGeometry!.style).toBe('domed');
+      expect(result.lidGeometry!.seatType).toBe(seatType);
+      expect(result.lidGeometry!.outerPath.length).toBeGreaterThan(2);
+    }
+  });
+});
+
 describe('createDefaultDesign', () => {
   it('returns a valid PotteryDesign with current schemaVersion', () => {
     const design = createDefaultDesign();
-    expect(design.schemaVersion).toBe(2);
+    expect(design.schemaVersion).toBe(3);
     expect(design.meta.name).toBe('Untitled');
     expect(design.vessel.profileKey).toBe('fargklar-real');
     expect(design.foot).toBeDefined();

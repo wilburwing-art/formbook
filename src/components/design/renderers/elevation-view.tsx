@@ -1,0 +1,282 @@
+'use client';
+
+import { useMemo } from 'react';
+import type { AssemblyResult, ProfilePoint, Point } from '@/lib/geometry/types';
+import { catmullRomPath } from '@/lib/geometry/curves';
+
+// ---------------------------------------------------------------------------
+// Props
+// ---------------------------------------------------------------------------
+
+interface ElevationViewProps {
+  assembly: AssemblyResult;
+  profile: ProfilePoint[];
+  wallThickness: number;
+  showShrinkage?: boolean;
+  shrinkage?: number;
+  formatDim?: (mm: number) => string;
+  width?: number;
+  height?: number;
+  className?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Constants
+// ---------------------------------------------------------------------------
+
+const STROKE = {
+  outline: { width: 2.0, dash: undefined as string | undefined },
+  structural: { width: 1.0, dash: undefined as string | undefined },
+  construction: { width: 0.4, dash: '4 4' },
+  annotation: { width: 0.3, dash: undefined as string | undefined },
+} as const;
+
+const INK = 'var(--ink)';
+const INK_LIGHT = 'var(--ink-light)';
+const FONT_FAMILY = "'IBM Plex Mono', monospace";
+const FONT_SIZE = 9;
+const PADDING = 50;
+
+// ---------------------------------------------------------------------------
+// Component
+// ---------------------------------------------------------------------------
+
+export function ElevationView({
+  assembly,
+  profile,
+  wallThickness,
+  showShrinkage = false,
+  shrinkage = 0,
+  formatDim,
+  width = 600,
+  height = 600,
+  className,
+}: ElevationViewProps) {
+  const fmt = formatDim ?? ((mm: number) => `${mm.toFixed(1)}mm`);
+
+  const rendering = useMemo(() => {
+    const primary = assembly.profiles[0];
+    if (!primary || profile.length < 2) return null;
+
+    // Compute bounds from the outer wall profile
+    const outerWall = primary.outerWall;
+    let maxR = 0;
+    let minH = Infinity;
+    let maxH = -Infinity;
+
+    for (const [r, h] of outerWall) {
+      if (r > maxR) maxR = r;
+      if (h < minH) minH = h;
+      if (h > maxH) maxH = h;
+    }
+
+    // Include foot
+    const foot = assembly.footGeometry;
+    for (const [r, h] of foot.outerPath) {
+      if (r > maxR) maxR = r;
+      if (h < minH) minH = h;
+    }
+
+    // Include handle projection
+    const handle = assembly.handleGeometry;
+    if (handle) {
+      for (const p of handle.outerPath) {
+        if (p.x > maxR) maxR = p.x;
+      }
+    }
+
+    // Include lid
+    const lid = assembly.lidGeometry;
+    if (lid) {
+      for (const [r, h] of lid.outerPath) {
+        if (r > maxR) maxR = r;
+        if (h > maxH) maxH = h;
+      }
+      for (const [, h] of lid.knobPath) {
+        if (h > maxH) maxH = h;
+      }
+    }
+
+    // Include spout
+    const spout = assembly.spoutGeometry;
+    if (spout) {
+      for (const p of spout.outerPath) {
+        if (p.x > maxR) maxR = p.x;
+        if (p.y > maxH) maxH = p.y;
+        if (p.y < minH) minH = p.y;
+      }
+    }
+
+    const profileW = maxR;
+    const profileH = maxH - minH;
+    if (profileW <= 0 || profileH <= 0) return null;
+
+    // Scale to fit, accounting for mirrored left side
+    const drawW = width - PADDING * 2;
+    const drawH = height - PADDING * 2;
+    const scale = Math.min(drawW / (profileW * 2.2), drawH / (profileH * 1.1));
+
+    const centerX = width / 2;
+    const bottomY = height - PADDING;
+
+    const tx = (r: number) => centerX + r * scale;
+    const txMirror = (r: number) => centerX - r * scale;
+    const ty = (h: number) => bottomY - (h - minH) * scale;
+
+    // Build SVG elements
+    const outlineEls: React.ReactElement[] = [];
+    const structuralEls: React.ReactElement[] = [];
+    const constructionEls: React.ReactElement[] = [];
+    const annotationEls: React.ReactElement[] = [];
+
+    // Centerline (construction)
+    constructionEls.push(
+      <line
+        key="centerline"
+        x1={centerX} y1={ty(minH)} x2={centerX} y2={ty(maxH)}
+        stroke={INK_LIGHT}
+        strokeWidth={STROKE.construction.width}
+        strokeDasharray={STROKE.construction.dash}
+      />,
+    );
+
+    // Outer wall silhouette — right side
+    const rightD = catmullRomPath(outerWall, tx, ty);
+    outlineEls.push(
+      <path key="outline-r" d={rightD} fill="none" stroke={INK} strokeWidth={STROKE.outline.width} />,
+    );
+
+    // Outer wall silhouette — left side (mirrored)
+    const leftD = catmullRomPath(outerWall, txMirror, ty);
+    outlineEls.push(
+      <path key="outline-l" d={leftD} fill="none" stroke={INK} strokeWidth={STROKE.outline.width} />,
+    );
+
+    // Foot ring — right
+    if (foot.outerPath.length >= 2) {
+      const d = catmullRomPath(foot.outerPath, tx, ty);
+      structuralEls.push(<path key="foot-r" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+      const dL = catmullRomPath(foot.outerPath, txMirror, ty);
+      structuralEls.push(<path key="foot-l" d={dL} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+    }
+
+    // Lid
+    if (lid) {
+      if (lid.outerPath.length >= 2) {
+        const d = catmullRomPath(lid.outerPath, tx, ty);
+        structuralEls.push(<path key="lid-r" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+        const dL = catmullRomPath(lid.outerPath, txMirror, ty);
+        structuralEls.push(<path key="lid-l" d={dL} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+      }
+      if (lid.knobPath.length >= 2) {
+        const d = catmullRomPath(lid.knobPath, tx, ty);
+        structuralEls.push(<path key="knob-r" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+        const dL = catmullRomPath(lid.knobPath, txMirror, ty);
+        structuralEls.push(<path key="knob-l" d={dL} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+      }
+    }
+
+    // Handle (right side only — it's a side view)
+    if (handle && handle.outerPath.length >= 2) {
+      const hpts: ProfilePoint[] = handle.outerPath.map((p) => [p.x, p.y]);
+      const d = catmullRomPath(hpts, tx, ty);
+      structuralEls.push(<path key="handle-outer" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+      if (handle.innerPath.length >= 2) {
+        const ipts: ProfilePoint[] = handle.innerPath.map((p) => [p.x, p.y]);
+        const di = catmullRomPath(ipts, tx, ty);
+        structuralEls.push(<path key="handle-inner" d={di} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+      }
+    }
+
+    // Spout (right side only)
+    if (spout && spout.outerPath.length >= 2) {
+      const opts: ProfilePoint[] = spout.outerPath.map((p) => [p.x, p.y]);
+      const d = catmullRomPath(opts, tx, ty);
+      structuralEls.push(<path key="spout-outer" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+      if (spout.innerPath.length >= 2) {
+        const ipts: ProfilePoint[] = spout.innerPath.map((p) => [p.x, p.y]);
+        const di = catmullRomPath(ipts, tx, ty);
+        structuralEls.push(<path key="spout-inner" d={di} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+      }
+    }
+
+    // Shrinkage overlay
+    if (showShrinkage && shrinkage > 0) {
+      const greenScale = 1 / (1 - shrinkage);
+      const txGreen = (r: number) => centerX + r * greenScale * scale;
+      const txGreenMirror = (r: number) => centerX - r * greenScale * scale;
+      const tyGreen = (h: number) => bottomY - (h - minH) * greenScale * scale;
+
+      const greenR = catmullRomPath(outerWall, txGreen, tyGreen);
+      constructionEls.push(
+        <path key="shrink-r" d={greenR} fill="none" stroke={INK_LIGHT} strokeWidth={STROKE.construction.width} strokeDasharray={STROKE.construction.dash} />,
+      );
+      const greenL = catmullRomPath(outerWall, txGreenMirror, tyGreen);
+      constructionEls.push(
+        <path key="shrink-l" d={greenL} fill="none" stroke={INK_LIGHT} strokeWidth={STROKE.construction.width} strokeDasharray={STROKE.construction.dash} />,
+      );
+
+      // Annotate green rim diameter
+      const rimR = outerWall[outerWall.length - 1][0];
+      const rimH = outerWall[outerWall.length - 1][1];
+      const greenRimR = rimR * greenScale;
+      annotationEls.push(
+        <text key="shrink-dim" x={txGreen(greenRimR) + 4} y={tyGreen(rimH) - 4}
+          fill={INK_LIGHT} fontSize={FONT_SIZE - 1} fontFamily={FONT_FAMILY}>
+          {fmt(greenRimR * 2)} green
+        </text>,
+      );
+    }
+
+    // Key dimension annotations
+    const rimR = outerWall[outerWall.length - 1][0];
+    const rimH = outerWall[outerWall.length - 1][1];
+    const baseR = outerWall[0][0];
+
+    // Rim diameter
+    annotationEls.push(
+      <line key="dim-rim" x1={txMirror(rimR)} y1={ty(rimH) - 8} x2={tx(rimR)} y2={ty(rimH) - 8}
+        stroke={INK_LIGHT} strokeWidth={STROKE.annotation.width} />,
+    );
+    annotationEls.push(
+      <text key="dim-rim-t" x={centerX} y={ty(rimH) - 12} textAnchor="middle"
+        fill={INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY}>
+        {fmt(rimR * 2)} rim
+      </text>,
+    );
+
+    // Height
+    const hx = tx(maxR) + 12;
+    annotationEls.push(
+      <line key="dim-h" x1={hx} y1={ty(minH)} x2={hx} y2={ty(maxH)}
+        stroke={INK_LIGHT} strokeWidth={STROKE.annotation.width} />,
+    );
+    annotationEls.push(
+      <text key="dim-h-t" x={hx + 4} y={ty((minH + maxH) / 2)} dominantBaseline="middle"
+        fill={INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY}>
+        {fmt(profileH)}
+      </text>,
+    );
+
+    return { constructionEls, structuralEls, outlineEls, annotationEls };
+  }, [assembly, profile, wallThickness, showShrinkage, shrinkage, width, height, fmt]);
+
+  return (
+    <svg
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
+      className={className}
+      style={{ fontFamily: FONT_FAMILY }}
+    >
+      {rendering && (
+        <>
+          {rendering.constructionEls}
+          {rendering.structuralEls}
+          {rendering.outlineEls}
+          {rendering.annotationEls}
+        </>
+      )}
+    </svg>
+  );
+}
