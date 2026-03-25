@@ -37,6 +37,14 @@
   --text-secondary: #57534e;
   --text-muted: #a8a29e;
 
+  /* Set fills — semi-transparent earthy tones for nesting/stacking */
+  --set-fill-1: rgba(192, 120, 90, 0.12);
+  --set-fill-2: rgba(120, 150, 100, 0.12);
+  --set-fill-3: rgba(180, 155, 80, 0.12);
+  --set-fill-4: rgba(140, 110, 160, 0.12);
+  --set-fill-5: rgba(100, 140, 160, 0.12);
+  --set-fill-6: rgba(170, 100, 110, 0.12);
+
   /* Background */
   --background: var(--paper);
   --foreground: var(--ink);
@@ -61,6 +69,14 @@
   --text: #e7e5e4;
   --text-secondary: #a8a29e;
   --text-muted: #57534e;
+
+  /* Set fills — slightly more opaque on dark bg for visibility */
+  --set-fill-1: rgba(212, 137, 106, 0.18);
+  --set-fill-2: rgba(140, 170, 120, 0.18);
+  --set-fill-3: rgba(200, 175, 100, 0.18);
+  --set-fill-4: rgba(160, 130, 180, 0.18);
+  --set-fill-5: rgba(120, 160, 180, 0.18);
+  --set-fill-6: rgba(190, 120, 130, 0.18);
 
   --background: var(--paper);
   --foreground: var(--ink);

@@ -1,10 +1,11 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useRef, useState, useEffect, useCallback } from 'react';
 import { Drawer } from 'vaul';
 import { useDesign } from '@/hooks/use-design';
 import type { ProfilePoint, PotteryDesign } from '@/lib/geometry/types';
 import { PROFILES, validateCustomPoints } from '@/lib/geometry/profiles';
+import { ToggleGroup } from '@/components/ui/toggle-group';
 import { ViewSwitcher } from './view-switcher';
 import { StatsBar } from './stats-bar';
 import { ExportBar } from './export-bar';
@@ -12,6 +13,35 @@ import { ParameterPanel } from './parameter-panel';
 import { ComposedPage } from './renderers/composed-page';
 import { CrossSection } from './renderers/cross-section';
 import { IsometricView } from './renderers/isometric-view';
+
+const UNIT_OPTIONS: { value: 'mm' | 'in'; label: string }[] = [
+  { value: 'mm', label: 'mm' },
+  { value: 'in', label: 'in' },
+];
+
+const MAX_RENDERER_SIZE = 800;
+
+function useContainerSize(ref: React.RefObject<HTMLDivElement | null>): { width: number; height: number } {
+  const [size, setSize] = useState({ width: 500, height: 600 });
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    const update = () => {
+      const w = Math.min(el.clientWidth - 32, MAX_RENDERER_SIZE);
+      const h = Math.min(el.clientHeight - 32, MAX_RENDERER_SIZE);
+      setSize({ width: Math.max(w, 200), height: Math.max(h, 200) });
+    };
+
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+
+  return size;
+}
 
 interface DesignWorkspaceProps {
   initialDesign?: PotteryDesign;
@@ -23,6 +53,11 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
     dispatch,
     assembly,
     volumes,
+    units,
+    setUnits,
+    fmt,
+    showDims,
+    setShowDims,
     activeView,
     setActiveView,
     saveEntry,
@@ -37,6 +72,9 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
     isPublic,
     togglePublic,
   } = useDesign(initialDesign);
+
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const containerSize = useContainerSize(canvasRef);
 
   const profile = useMemo((): ProfilePoint[] => {
     if (design.vessel.profileKey === 'custom' && design.vessel.customPoints) {
@@ -86,11 +124,23 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
             <div className="flex-1 flex justify-center">
               <ViewSwitcher activeView={activeView} setActiveView={setActiveView} />
             </div>
-            <div className="shrink-0 w-[200px] hidden md:block" />
+            <div className="shrink-0 hidden md:flex items-center gap-2">
+              <ToggleGroup options={UNIT_OPTIONS} value={units} onChange={setUnits} />
+              <button
+                onClick={() => setShowDims(!showDims)}
+                className={`text-[10px] px-2.5 py-1 font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm transition-colors cursor-pointer ${
+                  showDims
+                    ? 'bg-[var(--ink)] text-[var(--paper)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--border)]'
+                }`}
+              >
+                Dims
+              </button>
+            </div>
           </div>
 
           {/* Canvas area — pb-28 on mobile to clear the fixed bottom bar */}
-          <div className="flex-1 overflow-auto flex items-start justify-center p-4 pb-28 md:pb-4 bg-[var(--paper-warm)]">
+          <div ref={canvasRef} className="flex-1 overflow-auto flex items-start justify-center p-4 pb-28 md:pb-4 bg-[var(--paper-warm)]">
             {activeView === 'composed' && (
               <ComposedPage
                 assembly={assembly}
@@ -107,9 +157,10 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                 rimLipHeight={design.rim.lipHeightMm}
                 rimOverhang={design.rim.overHangMm}
                 perforations={design.vessel.perforations}
-                showDims
-                width={500}
-                height={600}
+                showDims={showDims}
+                formatDim={fmt}
+                width={containerSize.width}
+                height={containerSize.height}
               />
             )}
             {activeView === 'isometric' && (
@@ -119,8 +170,8 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                 wallThickness={design.vessel.wallThicknessMm}
                 showLid={!!design.lid}
                 perforations={design.vessel.perforations}
-                width={500}
-                height={500}
+                width={containerSize.width}
+                height={containerSize.height}
               />
             )}
           </div>
@@ -173,6 +224,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
           <Drawer.Portal>
             <Drawer.Overlay className="fixed inset-0 bg-black/40 z-20" />
             <Drawer.Content className="fixed bottom-0 left-0 right-0 bg-[var(--surface)] border-t border-[var(--border)] rounded-t-lg z-30" style={{ maxHeight: '70vh' }}>
+              <Drawer.Title className="sr-only">Parameters</Drawer.Title>
               <div className="flex justify-center py-3">
                 <div className="w-10 h-1 rounded-full bg-[var(--ink-faint)]" />
               </div>

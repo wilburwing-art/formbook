@@ -23,26 +23,25 @@ function MiniProfile({ outer, size = 60 }: { outer: ProfilePoint[]; size?: numbe
   const cx = size / 2;
   const baseY = size - padding;
 
-  const rightPath = outer
-    .map(([r, h], i) => {
-      const x = cx + r * scale;
-      const y = baseY - h * scale;
-      return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`;
-    })
-    .join(' ');
+  // Single continuous path: left wall (top→bottom) + base + right wall (bottom→top)
+  const reversed = [...outer].reverse();
+  const leftDown = reversed.map(([r, h]) => ({
+    x: cx - r * scale,
+    y: baseY - h * scale,
+  }));
+  const rightUp = outer.map(([r, h]) => ({
+    x: cx + r * scale,
+    y: baseY - h * scale,
+  }));
 
-  const leftPath = outer
-    .map(([r, h], i) => {
-      const x = cx - r * scale;
-      const y = baseY - h * scale;
-      return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`;
-    })
+  const allPoints = [...leftDown, ...rightUp];
+  const d = allPoints
+    .map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
     .join(' ');
 
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-      <path d={rightPath} fill="none" stroke="var(--ink)" strokeWidth="1.5" />
-      <path d={leftPath} fill="none" stroke="var(--ink)" strokeWidth="1.5" />
+      <path d={d} fill="none" stroke="var(--ink)" strokeWidth="1.5" />
     </svg>
   );
 }

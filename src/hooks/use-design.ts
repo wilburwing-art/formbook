@@ -28,6 +28,8 @@ export interface UseDesignReturn {
   units: 'mm' | 'in';
   setUnits: (u: 'mm' | 'in') => void;
   fmt: (mm: number) => string;
+  showDims: boolean;
+  setShowDims: (v: boolean) => void;
   activeView: ActiveView;
   setActiveView: (v: ActiveView) => void;
   saveEntry: () => Promise<void>;
@@ -55,6 +57,7 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [units, setUnits] = useState<'mm' | 'in'>('mm');
+  const [showDims, setShowDims] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isPublic, setIsPublic] = useState(false);
@@ -294,6 +297,8 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
     units,
     setUnits,
     fmt,
+    showDims,
+    setShowDims,
     activeView,
     setActiveView,
     saveEntry,

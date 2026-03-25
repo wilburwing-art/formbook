@@ -32,6 +32,12 @@ export function Nav() {
       </Link>
       <div className="flex items-center gap-3">
         <Link
+          href="/design"
+          className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)]"
+        >
+          Design
+        </Link>
+        <Link
           href="/feed"
           className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)]"
         >

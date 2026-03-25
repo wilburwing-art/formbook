@@ -70,12 +70,18 @@ function resolveOuterWall(design: PotteryDesign): ProfilePoint[] {
 
 function buildFloorLine(
   innerWall: ProfilePoint[],
+  outerWall: ProfilePoint[],
 ): ProfilePoint[] {
-  if (innerWall.length === 0) return [];
-  const bottomPt = innerWall[0];
+  if (innerWall.length === 0 || outerWall.length === 0) return [];
+  const innerBottom = innerWall[0];
+  const outerBottom = outerWall[0];
+  // Trace the complete floor cross-section:
+  // interior surface → centerline → exterior bottom surface → outer wall base
   return [
-    [bottomPt[0], bottomPt[1]],
-    [0, bottomPt[1]],
+    [innerBottom[0], innerBottom[1]],   // inner wall bottom (right edge of interior floor)
+    [0, innerBottom[1]],                // centerline at interior floor level
+    [0, outerBottom[1]],                // centerline at exterior floor level
+    [outerBottom[0], outerBottom[1]],    // outer wall base (connects to outer wall path)
   ];
 }
 
@@ -112,6 +118,16 @@ function buildFootGeometry(design: PotteryDesign): FootGeometry {
   const innerR = foot.innerDiameterMm / 2;
   const h = foot.heightMm;
 
+  // Flat bottom: no foot ring — the vessel sits directly on the floor bottom surface
+  if (foot.style === 'flat') {
+    return {
+      style: foot.style,
+      outerPath: [],
+      innerPath: [],
+    };
+  }
+
+  // Trimmed & recessed: standard rectangular foot ring cross-section
   const outerPath: ProfilePoint[] = [
     [outerR, 0],
     [outerR, -h],
@@ -1068,7 +1084,7 @@ function buildSingleProfile(
   const scaled: ProfilePoint[] = outerWall.map(([r, h]) => [r * scale, h * scale]);
   const floorY = scaled[0][1] + floorThicknessMm * scale;
   const innerWall = genInner(scaled, wallThicknessMm * scale, 5, floorY);
-  const floorLine = buildFloorLine(innerWall);
+  const floorLine = buildFloorLine(innerWall, scaled);
   const rimPath = buildRimPoints(scaled, innerWall);
 
   return {

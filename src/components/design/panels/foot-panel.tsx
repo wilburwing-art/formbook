@@ -47,28 +47,32 @@ export function FootPanel({ design, dispatch }: PanelProps) {
         value={foot.style}
         onChange={(v) => patch('style', v)}
       />
-      <Slider
-        label="Height"
-        value={foot.heightMm}
-        min={1}
-        max={15}
-        step={0.5}
-        onChange={(v) => patch('heightMm', v)}
-      />
-      <Slider
-        label="Diameter"
-        value={foot.diameterMm}
-        min={20}
-        max={200}
-        onChange={(v) => patch('diameterMm', v)}
-      />
-      <Slider
-        label="Inner diameter"
-        value={foot.innerDiameterMm}
-        min={10}
-        max={180}
-        onChange={(v) => patch('innerDiameterMm', v)}
-      />
+      {foot.style !== 'flat' && (
+        <>
+          <Slider
+            label="Height"
+            value={foot.heightMm}
+            min={1}
+            max={15}
+            step={0.5}
+            onChange={(v) => patch('heightMm', v)}
+          />
+          <Slider
+            label="Diameter"
+            value={foot.diameterMm}
+            min={20}
+            max={200}
+            onChange={(v) => patch('diameterMm', v)}
+          />
+          <Slider
+            label="Inner diameter"
+            value={foot.innerDiameterMm}
+            min={10}
+            max={180}
+            onChange={(v) => patch('innerDiameterMm', v)}
+          />
+        </>
+      )}
       {foot.style === 'pedestal' && (
         <>
           <div className="border-t border-[var(--border)] pt-2 mt-1">

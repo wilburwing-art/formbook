@@ -28,6 +28,7 @@ interface CrossSectionProps {
   showDims?: boolean;
   showRib?: boolean;
   inlineStyles?: boolean;
+  formatDim?: (mm: number) => string;
   perforations?: import('@/lib/geometry/types').PerforationConfig;
   width?: number;
   height?: number;
@@ -35,6 +36,16 @@ interface CrossSectionProps {
   y?: number;
   className?: string;
 }
+
+// Set fill palette — CSS vars cycled per profile in multi-bowl sets
+const SET_FILL_VARS = [
+  'var(--set-fill-1)',
+  'var(--set-fill-2)',
+  'var(--set-fill-3)',
+  'var(--set-fill-4)',
+  'var(--set-fill-5)',
+  'var(--set-fill-6)',
+];
 
 // ---------------------------------------------------------------------------
 // Stroke hierarchy constants
@@ -176,6 +187,7 @@ export function CrossSection({
   showDims = true,
   showRib: _showRib = false,
   inlineStyles: _inlineStyles = false,
+  formatDim,
   perforations,
   width = 400,
   height = 500,
@@ -183,6 +195,8 @@ export function CrossSection({
   y,
   className,
 }: CrossSectionProps) {
+  const fmtDim = formatDim ?? ((mm: number) => `${Math.round(mm)}mm`);
+  const isSet = assembly.profiles.length > 1;
   const drawing = useMemo(() => {
     const bounds = computeBounds(assembly);
     const padding = 40;
@@ -236,6 +250,7 @@ export function CrossSection({
 
   // ---- Build all SVG elements grouped by stroke level ----
 
+  const fillElements: React.ReactElement[] = [];
   const outlineElements: React.ReactElement[] = [];
   const structuralElements: React.ReactElement[] = [];
   const constructionElements: React.ReactElement[] = [];
@@ -275,6 +290,32 @@ export function CrossSection({
   // 2–5. Render each profile
   assembly.profiles.forEach((profile, pi) => {
     const key = `p${pi}`;
+
+    // Set fill — semi-transparent closed shape from outer+floor+inner walls
+    if (isSet && profile.outerWall.length >= 2 && profile.innerWall.length >= 2) {
+      const fillColor = SET_FILL_VARS[pi % SET_FILL_VARS.length];
+      // Build a closed path: outer wall top→bottom, floor, inner wall bottom→top
+      const outerD = catmullRomPath(profile.outerWall, tx, ty);
+      const innerReversed = [...profile.innerWall].reverse();
+      const innerD = catmullRomPath(innerReversed, tx, ty);
+      // Connect outer end to inner start via floor, then close
+      const outerEnd = profile.outerWall[0];
+      const innerStart = innerReversed[0];
+      const connectDown = ` L${tx(outerEnd[0]).toFixed(1)} ${ty(outerEnd[1]).toFixed(1)}`;
+      // Floor connects outer bottom to inner bottom
+      const floorD = profile.floorLine.length >= 2
+        ? profile.floorLine.map((p, i) => `${i === 0 ? ' L' : ' L'}${tx(p[0]).toFixed(1)} ${ty(p[1]).toFixed(1)}`).join('')
+        : ` L${tx(innerStart[0]).toFixed(1)} ${ty(innerStart[1]).toFixed(1)}`;
+      const fillPath = outerD + connectDown + floorD + innerD.replace(/^M/, ' L') + ' Z';
+      fillElements.push(
+        <path
+          key={`${key}-fill`}
+          d={fillPath}
+          fill={fillColor}
+          stroke="none"
+        />,
+      );
+    }
 
     // Outer wall — outline weight
     if (profile.outerWall.length >= 2) {
@@ -413,6 +454,7 @@ export function CrossSection({
       tx,
       ty,
       annotationElements,
+      fmtDim,
     );
   }
 
@@ -428,7 +470,10 @@ export function CrossSection({
       role="img"
       aria-label="Pottery cross-section"
     >
-      {/* Construction layer (lowest) */}
+      {/* Fill layer (lowest — behind everything) */}
+      {isSet && <g data-layer="fill">{fillElements}</g>}
+
+      {/* Construction layer */}
       <g data-layer="construction">{constructionElements}</g>
 
       {/* Annotation layer */}
@@ -829,6 +874,7 @@ function renderDimensions(
   tx: (r: number) => number,
   ty: (h: number) => number,
   annotations: React.ReactElement[],
+  fmtDim: (mm: number) => string,
 ): void {
   const primary = assembly.profiles[0];
   if (!primary) return;
@@ -894,7 +940,7 @@ function renderDimensions(
         fontSize={FONT_SIZE}
         fill={INK}
       >
-        {`${Math.round(rimR * 2)}mm rim`}
+        {`${fmtDim(rimR * 2)} rim`}
       </text>,
     );
   }
@@ -929,7 +975,7 @@ function renderDimensions(
         fontSize={FONT_SIZE}
         fill={INK}
       >
-        {`${wallThickness.toFixed(1)}mm wall`}
+        {`${fmtDim(wallThickness)} wall`}
       </text>,
     );
   }
@@ -983,7 +1029,7 @@ function renderDimensions(
         fontSize={FONT_SIZE}
         fill={INK}
       >
-        {`${Math.round(wallH)}mm depth`}
+        {`${fmtDim(wallH)} depth`}
       </text>,
     );
   }
@@ -1028,7 +1074,7 @@ function renderDimensions(
         fontSize={FONT_SIZE}
         fill={INK}
       >
-        {`${Math.round(floorH)}mm floor`}
+        {`${fmtDim(floorH)} floor`}
       </text>,
     );
   }
@@ -1073,7 +1119,7 @@ function renderDimensions(
         fontSize={FONT_SIZE}
         fill={INK}
       >
-        {`${footH.toFixed(1)}mm foot`}
+        {`${fmtDim(footH)} foot`}
       </text>,
     );
   }
@@ -1129,7 +1175,7 @@ function renderDimensions(
         fontSize={FONT_SIZE}
         fill={INK}
       >
-        {`${Math.round(footR * 2)}mm foot`}
+        {`${fmtDim(footR * 2)} foot`}
       </text>,
     );
   }

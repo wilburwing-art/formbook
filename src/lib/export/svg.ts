@@ -18,6 +18,12 @@ const LIGHT_TOKENS: Record<string, string> = {
   '--text-muted': '#a8a29e',
   '--surface': '#ffffff',
   '--border': '#e7e5e4',
+  '--set-fill-1': 'rgba(192, 120, 90, 0.12)',
+  '--set-fill-2': 'rgba(120, 150, 100, 0.12)',
+  '--set-fill-3': 'rgba(180, 155, 80, 0.12)',
+  '--set-fill-4': 'rgba(140, 110, 160, 0.12)',
+  '--set-fill-5': 'rgba(100, 140, 160, 0.12)',
+  '--set-fill-6': 'rgba(170, 100, 110, 0.12)',
 };
 
 const DARK_TOKENS: Record<string, string> = {
@@ -39,6 +45,12 @@ const DARK_TOKENS: Record<string, string> = {
   '--text-muted': '#57534e',
   '--surface': '#1c1917',
   '--border': '#44403c',
+  '--set-fill-1': 'rgba(212, 137, 106, 0.18)',
+  '--set-fill-2': 'rgba(140, 170, 120, 0.18)',
+  '--set-fill-3': 'rgba(200, 175, 100, 0.18)',
+  '--set-fill-4': 'rgba(160, 130, 180, 0.18)',
+  '--set-fill-5': 'rgba(120, 160, 180, 0.18)',
+  '--set-fill-6': 'rgba(190, 120, 130, 0.18)',
 };
 
 /**
