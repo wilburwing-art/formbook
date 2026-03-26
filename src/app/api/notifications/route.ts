@@ -131,6 +131,42 @@ export async function POST(request: Request) {
       return NextResponse.json({ sent: 1 });
     }
 
+    if (type === 'inquiry') {
+      const { entry_id, entry_name, entry_owner_id, message, sender_name } = payload;
+      const entryUrl = `${baseUrl}/entry/${entry_id}`;
+
+      // Get entry owner's email
+      const { data: userData } = await supabase.auth.admin.getUserById(entry_owner_id);
+      if (!userData?.user?.email) return NextResponse.json({ sent: 0 });
+
+      await sendEmail({
+        to: userData.user.email,
+        subject: `Inquiry about "${entry_name}" on Formbook`,
+        html: `
+          <div style="font-family: 'IBM Plex Mono', monospace; color: #1c1917; max-width: 480px;">
+            <h2 style="font-family: Georgia, serif; font-size: 18px; font-weight: 400;">
+              ${entry_name}
+            </h2>
+            <p style="font-size: 13px; color: #57534e;">
+              ${sender_name} is interested in this piece:
+            </p>
+            <blockquote style="margin: 12px 0; padding: 12px 16px; border-left: 3px solid #d4896a; background: #fafaf9; font-size: 13px; color: #1c1917;">
+              ${message.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>')}
+            </blockquote>
+            <a href="${entryUrl}"
+               style="display: inline-block; margin-top: 12px; padding: 8px 16px; font-size: 12px; color: #fff; background: #1c1917; text-decoration: none; border-radius: 2px;">
+              View the piece
+            </a>
+            <p style="margin-top: 24px; font-size: 10px; color: #a8a29e;">
+              This inquiry was sent via Formbook. Reply directly to discuss further.
+            </p>
+          </div>
+        `,
+      });
+
+      return NextResponse.json({ sent: 1 });
+    }
+
     return NextResponse.json({ error: 'Unknown notification type' }, { status: 400 });
   } catch (err) {
     console.error('Notification error:', err);

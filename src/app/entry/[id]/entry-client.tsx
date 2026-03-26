@@ -18,6 +18,7 @@ interface EntryData {
   inspiration_url: string | null;
   fired_photo_path: string | null;
   fired_photos: string[] | null;
+  forked_from: string | null;
   author: { username: string; display_name: string } | null;
 }
 
@@ -31,6 +32,11 @@ export default function EntryClient({ id }: { id: string }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [bookmarked, setBookmarked] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [parentEntry, setParentEntry] = useState<{ id: string; name: string } | null>(null);
+  const [showInquiry, setShowInquiry] = useState(false);
+  const [inquiryMessage, setInquiryMessage] = useState('');
+  const [inquirySending, setInquirySending] = useState(false);
+  const [inquirySent, setInquirySent] = useState(false);
 
   useEffect(() => {
     async function load() {
@@ -46,7 +52,7 @@ export default function EntryClient({ id }: { id: string }) {
         .from('entries')
         .select(`
           id, user_id, name, design, composed_svg, updated_at, created_at,
-          inspiration_url, fired_photo_path, fired_photos,
+          inspiration_url, fired_photo_path, fired_photos, forked_from,
           profiles!entries_profile_id_fkey ( username, display_name )
         `)
         .eq('id', id)
@@ -75,6 +81,7 @@ export default function EntryClient({ id }: { id: string }) {
       }
 
       const profile = data.profiles as unknown as { username: string; display_name: string } | null;
+      const forkedFrom = (data as Record<string, unknown>).forked_from as string | null;
       setEntry({
         id: data.id,
         user_id: data.user_id,
@@ -86,8 +93,22 @@ export default function EntryClient({ id }: { id: string }) {
         inspiration_url: data.inspiration_url,
         fired_photo_path: data.fired_photo_path,
         fired_photos: (data as Record<string, unknown>).fired_photos as string[] | null,
+        forked_from: forkedFrom,
         author: profile ?? null,
       });
+
+      // Fetch parent entry name if forked
+      if (forkedFrom) {
+        const { data: parent } = await supabase
+          .from('entries')
+          .select('id, name')
+          .eq('id', forkedFrom)
+          .maybeSingle();
+        if (parent) {
+          setParentEntry({ id: parent.id, name: parent.name });
+        }
+      }
+
       setLoading(false);
     }
     load();
@@ -129,6 +150,38 @@ export default function EntryClient({ id }: { id: string }) {
       track('entry_shared', { entry_id: id });
       setTimeout(() => setCopied(false), 1500);
     });
+  }
+
+  async function handleSendInquiry() {
+    if (!entry || !inquiryMessage.trim()) return;
+    setInquirySending(true);
+
+    try {
+      const res = await fetch('/api/notifications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'inquiry',
+          payload: {
+            entry_id: entry.id,
+            entry_name: entry.name,
+            entry_owner_id: entry.user_id,
+            message: inquiryMessage.trim(),
+            sender_name: isAuthenticated ? 'A Formbook user' : 'Someone',
+          },
+        }),
+      });
+
+      if (res.ok) {
+        setInquirySent(true);
+        setInquiryMessage('');
+        track('entry_inquiry', { entry_id: id });
+      }
+    } catch {
+      // Best effort
+    } finally {
+      setInquirySending(false);
+    }
   }
 
   async function handleDownloadRib() {
@@ -265,6 +318,20 @@ export default function EntryClient({ id }: { id: string }) {
             {entry.name}
           </h1>
 
+          {parentEntry && (
+            <div>
+              <span className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
+                Forked from{' '}
+                <Link
+                  href={`/entry/${parentEntry.id}`}
+                  className="text-[var(--accent)] hover:underline"
+                >
+                  {parentEntry.name}
+                </Link>
+              </span>
+            </div>
+          )}
+
           {clayBody?.name && (
             <div>
               <span className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-muted)]">
@@ -377,6 +444,56 @@ export default function EntryClient({ id }: { id: string }) {
             >
               Use as Template
             </Link>
+
+            {/* Inquiry button — only show on entries by other users */}
+            {!isOwner && (
+              <>
+                {!showInquiry && !inquirySent && (
+                  <button
+                    onClick={() => setShowInquiry(true)}
+                    className="w-full px-3 py-2 text-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] bg-[var(--surface)] border border-[var(--accent)] rounded-sm hover:bg-[var(--accent)] hover:text-[var(--paper)] transition-colors cursor-pointer"
+                  >
+                    Inquire about this piece
+                  </button>
+                )}
+
+                {showInquiry && !inquirySent && (
+                  <div className="flex flex-col gap-2 p-3 border border-[var(--accent)] rounded-sm bg-[var(--surface)]">
+                    <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
+                      Send a message to the artist about this piece
+                    </span>
+                    <textarea
+                      value={inquiryMessage}
+                      onChange={(e) => setInquiryMessage(e.target.value)}
+                      placeholder="I'm interested in commissioning a piece like this..."
+                      rows={3}
+                      className="w-full px-2 py-1.5 text-xs font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm bg-[var(--paper)] text-[var(--text)] focus:outline-none focus:border-[var(--accent)] resize-none"
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        onClick={handleSendInquiry}
+                        disabled={inquirySending || !inquiryMessage.trim()}
+                        className="flex-1 px-3 py-1.5 text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--paper)] bg-[var(--accent)] rounded-sm hover:opacity-90 cursor-pointer disabled:opacity-50"
+                      >
+                        {inquirySending ? 'Sending...' : 'Send'}
+                      </button>
+                      <button
+                        onClick={() => { setShowInquiry(false); setInquiryMessage(''); }}
+                        className="px-3 py-1.5 text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {inquirySent && (
+                  <div className="px-3 py-2 text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] border border-[var(--accent)] rounded-sm text-center">
+                    Inquiry sent to the artist
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </aside>
       </div>
