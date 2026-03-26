@@ -16,7 +16,7 @@ import { generateRibSVG, type RibBowlGeometry, type RibDesignParams } from '@/li
 import { createClient } from '@/lib/supabase/client';
 import { serialize } from '@/lib/utils/design-serializer';
 
-type ActiveView = 'composed' | 'isometric' | 'elevation' | 'cross-section' | 'rim-detail' | 'foot-detail' | 'handle-detail';
+type ActiveView = 'composed' | 'isometric' | 'elevation' | 'cross-section' | 'rim-detail' | 'foot-detail' | 'lid-detail' | 'handle-detail';
 
 const SESSION_KEY = 'formbook-design-state';
 
@@ -253,7 +253,7 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
       wallThickness: design.vessel.wallThicknessMm,
     };
 
-    const svgString = generateRibSVG([bowl], params, 5);
+    const svgString = generateRibSVG([bowl], params, 50.8);
     const blob = new Blob([svgString], { type: 'image/svg+xml' });
     downloadBlob(blob, `${design.meta.name || 'rib'}-rib.svg`);
   }, [assembly, design, downloadBlob]);

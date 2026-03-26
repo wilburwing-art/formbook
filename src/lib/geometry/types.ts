@@ -210,6 +210,7 @@ export interface GlazeSelection {
   cone: string;
   surface: string;
   color: string;
+  notes: string;
 }
 
 // ---- Root design document -------------------------------------------------
@@ -228,7 +229,7 @@ export interface PotteryDesign {
   insert?: InsertComponent;
   setConfig?: SetConfig;
   clayBody: ClayBody;
-  glaze?: GlazeSelection;
+  glazes: GlazeSelection[];
   firingSchedule?: FiringScheduleSelection;
   firingNotes: string;
   _unknown?: Record<string, unknown>;
@@ -400,6 +401,12 @@ export interface IsoParams {
   showLid: boolean;
   /** Lid lift distance in mm (visual separation above the body). */
   lidLiftMm: number;
+  /** Foot drop distance in mm (exploded view separation below the body). */
+  footDropMm?: number;
+  /** Handle horizontal shift in mm (exploded view separation from the body). */
+  handleShiftMm?: number;
+  /** Spout horizontal shift in mm (exploded view separation from the body). */
+  spoutShiftMm?: number;
 }
 
 /**
@@ -467,6 +474,9 @@ export type DesignAction =
   | { type: 'REMOVE_COMPANION'; index: number }
   | { type: 'SET_COMPANION'; index: number; patch: Partial<CompanionComponent> }
   | { type: 'SET_PERFORATIONS'; perforations: PerforationConfig | null }
-  | { type: 'SET_GLAZE'; glazeKey: string | null }
+  | { type: 'ADD_GLAZE'; glazeKey: string }
+  | { type: 'REMOVE_GLAZE'; index: number }
+  | { type: 'SET_GLAZE_NOTES'; index: number; notes: string }
+  | { type: 'REORDER_GLAZES'; from: number; to: number }
   | { type: 'SET_FIRING_SCHEDULE'; scheduleKey: string | null }
   | { type: 'RESET' };

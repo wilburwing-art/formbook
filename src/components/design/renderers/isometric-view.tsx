@@ -178,6 +178,9 @@ export function IsometricView({
       scale,
       showLid: resolvedShowLid && assembly.lidGeometry !== undefined,
       lidLiftMm: lidLift,
+      footDropMm: footDrop,
+      handleShiftMm: handleShift,
+      spoutShiftMm: spoutShift,
     };
 
     const vesselData: IsoVesselData = {
@@ -191,7 +194,7 @@ export function IsometricView({
     };
 
     return projectIsometric(profile, isoParams, vesselData);
-  }, [profile, wallThickness, assembly, resolvedShowLid, width, height]);
+  }, [profile, wallThickness, assembly, resolvedShowLid, exploded, width, height]);
 
   // Collect all ellipses that exist
   const ellipses: IsoEllipse[] = useMemo(() => {

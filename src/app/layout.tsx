@@ -17,7 +17,18 @@ const fraunces = Fraunces({
 
 export const metadata: Metadata = {
   title: "Formbook",
-  description: "A potter's studio journal",
+  description: "A potter's studio journal — document, reproduce, and share your ceramic forms",
+  openGraph: {
+    title: "Formbook",
+    description: "A potter's studio journal — document, reproduce, and share your ceramic forms",
+    type: "website",
+    siteName: "Formbook",
+  },
+  twitter: {
+    card: "summary",
+    title: "Formbook",
+    description: "A potter's studio journal — document, reproduce, and share your ceramic forms",
+  },
 };
 
 export default function RootLayout({

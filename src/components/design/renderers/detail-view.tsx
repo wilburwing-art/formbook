@@ -9,7 +9,7 @@ import { rimGeometry, type RimTypeKey } from '@/lib/geometry/rim-types';
 // Props
 // ---------------------------------------------------------------------------
 
-type DetailRegion = 'rim' | 'foot' | 'handle';
+type DetailRegion = 'rim' | 'foot' | 'lid' | 'handle';
 
 interface DetailViewProps {
   assembly: AssemblyResult;
@@ -38,7 +38,7 @@ const STROKE = {
 const INK = 'var(--ink)';
 const INK_LIGHT = 'var(--ink-light)';
 const FONT_FAMILY = "'IBM Plex Mono', monospace";
-const FONT_SIZE = 9;
+const FONT_SIZE = 11;
 const PADDING = 40;
 
 // ---------------------------------------------------------------------------
@@ -119,6 +119,21 @@ export function DetailView({
         clipMaxH = wallMinH + wallH * 0.3;
         clipMinR = -2;
         clipMaxR = Math.max(...foot.outerPath.map(([r]) => r), ...outerWall.slice(0, 3).map(([r]) => r)) + 5;
+        break;
+      }
+      case 'lid': {
+        const lid = assembly.lidGeometry;
+        if (!lid) return null;
+        const lidHs = lid.outerPath.map(([, h]) => h);
+        const knobHs = lid.knobPath.map(([, h]) => h);
+        const allH = [...lidHs, ...knobHs];
+        const allR = [...lid.outerPath.map(([r]) => r), ...lid.knobPath.map(([r]) => r)];
+        clipMinH = Math.min(...allH) - 5;
+        clipMaxH = Math.max(...allH) + 5;
+        clipMinR = -2;
+        clipMaxR = Math.max(...allR) + 5;
+        // Include some vessel rim context
+        clipMinH = Math.min(clipMinH, wallMaxH - wallH * 0.15);
         break;
       }
       case 'handle': {
@@ -233,6 +248,41 @@ export function DetailView({
         }
         break;
       }
+      case 'lid': {
+        const lid = assembly.lidGeometry;
+        if (!lid) break;
+        if (lid.outerPath.length >= 2) {
+          const d = catmullRomPath(lid.outerPath, tx, ty);
+          elements.push(<path key="lid-outer" d={d} fill="none" stroke={INK} strokeWidth={STROKE.outline.width} />);
+        }
+        if (lid.knobPath.length >= 2) {
+          const d = catmullRomPath(lid.knobPath, tx, ty);
+          elements.push(<path key="lid-knob" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+        }
+        if (lid.seatPath.length >= 2) {
+          const d = catmullRomPath(lid.seatPath, tx, ty);
+          elements.push(<path key="lid-seat" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+        }
+        // Annotations
+        const lidHs = lid.outerPath.map(([, h]) => h);
+        const lidH = Math.max(...lidHs) - Math.min(...lidHs);
+        const lidR = Math.max(...lid.outerPath.map(([r]) => r));
+        if (lidH > 0) {
+          elements.push(
+            <text key="dim-lid-h" x={tx(lidR) + 8} y={ty(Math.min(...lidHs) + lidH / 2)}
+              fill={INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY} dominantBaseline="middle">
+              {fmt(lidH)} h
+            </text>,
+          );
+        }
+        elements.push(
+          <text key="dim-lid-d" x={tx(lidR / 2)} y={ty(Math.min(...lidHs)) + 16}
+            fill={INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY} textAnchor="middle">
+            {fmt(lidR * 2)} dia
+          </text>,
+        );
+        break;
+      }
       case 'handle': {
         const handle = assembly.handleGeometry;
         if (!handle) break;
@@ -257,7 +307,7 @@ export function DetailView({
     }
 
     // Region label
-    const labels: Record<DetailRegion, string> = { rim: 'RIM DETAIL', foot: 'FOOT DETAIL', handle: 'HANDLE DETAIL' };
+    const labels: Record<DetailRegion, string> = { rim: 'RIM DETAIL', foot: 'FOOT DETAIL', lid: 'LID DETAIL', handle: 'HANDLE DETAIL' };
     elements.push(
       <text key="label" x={width / 2} y={20} textAnchor="middle"
         fill={INK_LIGHT} fontSize={10} fontFamily={FONT_FAMILY} fontWeight={400} letterSpacing="0.05em">

@@ -150,7 +150,14 @@ export default function LibraryPage() {
     const q = search.toLowerCase();
     return items.filter((e) => {
       const clayName = (e.design as { clayBody?: { name?: string } })?.clayBody?.name ?? '';
-      return e.name.toLowerCase().includes(q) || clayName.toLowerCase().includes(q);
+      const glazeNames = ((e.design as { glazes?: { name: string }[] })?.glazes ?? [])
+        .map((g) => g.name.toLowerCase())
+        .join(' ');
+      return (
+        e.name.toLowerCase().includes(q) ||
+        clayName.toLowerCase().includes(q) ||
+        glazeNames.includes(q)
+      );
     });
   }
 

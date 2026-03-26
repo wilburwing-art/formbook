@@ -91,9 +91,7 @@ export function BodyPanel({ design, dispatch }: PanelProps) {
         onChange={(v) => patch('floorThicknessMm', v)}
       />
 
-      {vessel.profileKey === 'custom' && (
-        <CustomProfileEditor design={design} dispatch={dispatch} />
-      )}
+      <CustomProfileEditor design={design} dispatch={dispatch} />
 
       <Checkbox
         label="Perforated"

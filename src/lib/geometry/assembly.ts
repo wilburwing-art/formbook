@@ -49,10 +49,9 @@ function scaleProfileToDesign(
 function resolveOuterWall(design: PotteryDesign): ProfilePoint[] {
   const { vessel } = design;
 
-  if (vessel.profileKey === 'custom') {
-    if (!vessel.customPoints || vessel.customPoints.length === 0) {
-      throw new Error('Custom profile selected but no custom points provided');
-    }
+  // Use customPoints whenever available — this allows editing any profile's
+  // curve, not just the 'custom' profile.
+  if (vessel.customPoints && vessel.customPoints.length >= 3) {
     const profile = pointsToProfile(vessel.customPoints);
     const validation = validateCustomPoints(profile);
     if (!validation.valid) {
@@ -1400,7 +1399,7 @@ export function createDefaultDesign(): PotteryDesign {
   const clay = CLAY_BODIES[clayKey];
 
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     meta: {
       name: 'Untitled',
       createdAt: now,
@@ -1408,6 +1407,7 @@ export function createDefaultDesign(): PotteryDesign {
     },
     vessel: {
       profileKey: 'fargklar-real',
+      customPoints: profile.outer.map((p) => ({ x: p[0], y: p[1] })),
       heightMm: profile.outer[profile.outer.length - 1][1],
       rimDiameterMm: profile.rimDiameter,
       baseDiameterMm: profile.foot.outerRadius * 2,
@@ -1435,6 +1435,7 @@ export function createDefaultDesign(): PotteryDesign {
       firingTempC: 1220,
       description: clay.desc,
     },
+    glazes: [],
     firingNotes: '',
   };
 }

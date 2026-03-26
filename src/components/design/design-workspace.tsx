@@ -112,7 +112,8 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
 
 
   const profile = useMemo((): ProfilePoint[] => {
-    if (design.vessel.profileKey === 'custom' && design.vessel.customPoints) {
+    // Use customPoints whenever available — matches assembly's resolveOuterWall logic
+    if (design.vessel.customPoints && design.vessel.customPoints.length >= 3) {
       return design.vessel.customPoints.map((p): ProfilePoint => [p.x, p.y]);
     }
     const data = PROFILES[design.vessel.profileKey];
@@ -121,7 +122,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
   }, [design.vessel.profileKey, design.vessel.customPoints]);
 
   const validationWarning = useMemo((): string | undefined => {
-    if (design.vessel.profileKey !== 'custom' || !design.vessel.customPoints) return undefined;
+    if (!design.vessel.customPoints || design.vessel.customPoints.length < 3) return undefined;
     const pts: [number, number][] = design.vessel.customPoints.map((p) => [p.x, p.y]);
     const result = validateCustomPoints(pts);
     if (result.valid) return undefined;
@@ -148,20 +149,26 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
 
         {/* Viewport */}
         <div className="flex-1 flex flex-col min-w-0">
-          {/* Name + view switcher */}
-          <div className="flex items-center gap-3 px-4 py-2 border-b border-[var(--border)]" data-print-hide>
-            <input
-              type="text"
-              value={design.meta.name}
-              onChange={(e) => dispatch({ type: 'SET_NAME', name: e.target.value })}
-              placeholder="Untitled"
-              className="shrink-0 max-w-[200px] bg-transparent text-[13px] font-[family-name:var(--font-fraunces)] text-[var(--text)] border-b border-transparent hover:border-[var(--ink-faint)] focus:border-[var(--ink)] focus:outline-none transition-colors"
-            />
-            <div className="flex-1 flex justify-center">
-              <ViewSwitcher activeView={activeView} setActiveView={setActiveView} assembly={assembly} />
+          {/* Name + view switcher + toolbar */}
+          <div className="border-b border-[var(--border)]" data-print-hide>
+            {/* Row 1: name + view tabs (stable positions) */}
+            <div className="flex items-center gap-3 px-4 py-2">
+              <input
+                type="text"
+                value={design.meta.name}
+                onChange={(e) => dispatch({ type: 'SET_NAME', name: e.target.value })}
+                placeholder="Untitled"
+                className="shrink-0 max-w-[200px] bg-transparent text-[13px] font-[family-name:var(--font-fraunces)] text-[var(--text)] border-b border-transparent hover:border-[var(--ink-faint)] focus:border-[var(--ink)] focus:outline-none transition-colors"
+              />
+              <div className="flex-1 flex justify-center">
+                <ViewSwitcher activeView={activeView} setActiveView={setActiveView} assembly={assembly} />
+              </div>
+              <div className="shrink-0 hidden md:flex items-center gap-2">
+                <ToggleGroup options={UNIT_OPTIONS} value={units} onChange={setUnits} />
+              </div>
             </div>
-            <div className="shrink-0 hidden md:flex items-center gap-2">
-              <ToggleGroup options={UNIT_OPTIONS} value={units} onChange={setUnits} />
+            {/* Row 2: contextual toolbar (doesn't affect tab positions) */}
+            <div className="hidden md:flex items-center justify-end gap-2 px-4 pb-2">
               <button
                 onClick={() => setShowDims(!showDims)}
                 className={`text-[10px] px-2.5 py-1 font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm transition-colors cursor-pointer ${
@@ -172,30 +179,26 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
               >
                 Dims
               </button>
-              {(activeView === 'cross-section' || activeView === 'elevation') && (
-                <button
-                  onClick={() => setShowShrinkage(!showShrinkage)}
-                  className={`text-[10px] px-2.5 py-1 font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm transition-colors cursor-pointer ${
-                    showShrinkage
-                      ? 'bg-[var(--ink)] text-[var(--paper)]'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--border)]'
-                  }`}
-                >
-                  Shrink
-                </button>
-              )}
-              {activeView === 'isometric' && (
-                <button
-                  onClick={() => setExploded(!exploded)}
-                  className={`text-[10px] px-2.5 py-1 font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm transition-colors cursor-pointer ${
-                    exploded
-                      ? 'bg-[var(--ink)] text-[var(--paper)]'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--border)]'
-                  }`}
-                >
-                  Exploded
-                </button>
-              )}
+              <button
+                onClick={() => setShowShrinkage(!showShrinkage)}
+                className={`text-[10px] px-2.5 py-1 font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm transition-colors cursor-pointer ${
+                  showShrinkage
+                    ? 'bg-[var(--ink)] text-[var(--paper)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--border)]'
+                }`}
+              >
+                Shrink
+              </button>
+              <button
+                onClick={() => setExploded(!exploded)}
+                className={`text-[10px] px-2.5 py-1 font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm transition-colors cursor-pointer ${
+                  exploded
+                    ? 'bg-[var(--ink)] text-[var(--paper)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--border)]'
+                }`}
+              >
+                Exploded
+              </button>
               <div className="flex items-center gap-1 ml-1">
                 <button
                   onClick={() => setZoom((z) => Math.max(ZOOM_MIN, z - ZOOM_STEP))}
@@ -272,10 +275,10 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                   height={containerSize.height}
                 />
               )}
-              {(activeView === 'rim-detail' || activeView === 'foot-detail' || activeView === 'handle-detail') && (
+              {(activeView === 'rim-detail' || activeView === 'foot-detail' || activeView === 'lid-detail' || activeView === 'handle-detail') && (
                 <DetailView
                   assembly={assembly}
-                  region={activeView === 'rim-detail' ? 'rim' : activeView === 'foot-detail' ? 'foot' : 'handle'}
+                  region={activeView === 'rim-detail' ? 'rim' : activeView === 'foot-detail' ? 'foot' : activeView === 'lid-detail' ? 'lid' : 'handle'}
                   rimTypeKey={design.rim.typeKey}
                   wallThickness={design.vessel.wallThicknessMm}
                   rimLipHeight={design.rim.lipHeightMm}

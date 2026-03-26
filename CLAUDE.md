@@ -68,6 +68,31 @@ until v1.1.
 Do not scaffold or stub any v1.1 route or feature beyond the type comments noted above.
 Their absence is intentional.
 
+### Deferred to v1.2+
+
+Ideas and long-range features. No design work until v1.1 ships.
+
+- **"Inquire about this piece" button** — on public entries, lets a visitor express interest
+  in purchasing or commissioning the form from the potter. Needs a contact/inquiry flow, not
+  just a mailto link.
+- **Kiln space community forum** — rent-a-kiln / shared-studio matchmaking. Entirely separate
+  product surface; evaluate whether it belongs in Formbook or is its own thing.
+- **Multiple fired-result photos per entry** — v1.1 has a single fired photo attachment;
+  extend to a gallery (before/after, multiple angles, glaze tests on the same form).
+- **AI form generation from description** — "describe the bowl you want" → generates a
+  PotteryDesign + rib tool SVG. Could also feed into ordering a physical rib from a 3D
+  printer or commissioning the piece from a local potter.
+- **AI aesthetic matching from photos** — upload a photo of your dining room, garden, or
+  space; AI analyzes the aesthetic and recommends or generates ceramic forms that complement
+  it. Pipeline: photo → style analysis → Formbook technical drawings → rib tool / commission
+  flow. Combines the AI generation layer with the inquiry/commissioning feature above.
+- **Native app cross-platform testing** — shared test spec that each platform runner
+  interprets (React Native / Swift / Kotlin), with agents dispatched per platform in
+  parallel. Requires native projects to exist first. Architecture: a common YAML or JSON
+  test spec defines user flows and assertions; platform-specific runners (XCUITest for iOS,
+  Espresso for Android, Playwright for web) consume the spec and execute against their
+  respective builds. Parallel Claude Code agents each own one platform runner.
+
 ---
 
 ## Visual Design System

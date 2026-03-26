@@ -34,7 +34,7 @@ const STROKE = {
 const INK = 'var(--ink)';
 const INK_LIGHT = 'var(--ink-light)';
 const FONT_FAMILY = "'IBM Plex Mono', monospace";
-const FONT_SIZE = 9;
+const FONT_SIZE = 11;
 const PADDING = 50;
 
 // ---------------------------------------------------------------------------
@@ -70,9 +70,20 @@ export function ElevationView({
       if (h > maxH) maxH = h;
     }
 
+    // Include inner wall
+    for (const [r, h] of primary.innerWall) {
+      if (r > maxR) maxR = r;
+      if (h < minH) minH = h;
+      if (h > maxH) maxH = h;
+    }
+
     // Include foot
     const foot = assembly.footGeometry;
     for (const [r, h] of foot.outerPath) {
+      if (r > maxR) maxR = r;
+      if (h < minH) minH = h;
+    }
+    for (const [r, h] of foot.innerPath) {
       if (r > maxR) maxR = r;
       if (h < minH) minH = h;
     }
@@ -152,12 +163,54 @@ export function ElevationView({
       <path key="outline-l" d={leftD} fill="none" stroke={INK} strokeWidth={STROKE.outline.width} />,
     );
 
+    // Bottom connecting line between left and right outer wall base
+    const baseR = outerWall[0][0];
+    const baseH = outerWall[0][1];
+    outlineEls.push(
+      <line key="bottom-line" x1={txMirror(baseR)} y1={ty(baseH)} x2={tx(baseR)} y2={ty(baseH)}
+        stroke={INK} strokeWidth={STROKE.outline.width} />,
+    );
+
+    // Inner wall — right side (structural weight)
+    const innerWall = primary.innerWall;
+    if (innerWall.length >= 2) {
+      const innerR = catmullRomPath(innerWall, tx, ty);
+      structuralEls.push(
+        <path key="inner-r" d={innerR} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />,
+      );
+      const innerL = catmullRomPath(innerWall, txMirror, ty);
+      structuralEls.push(
+        <path key="inner-l" d={innerL} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />,
+      );
+    }
+
+    // Floor line (structural weight)
+    const floorLine = primary.floorLine;
+    if (floorLine.length >= 2) {
+      const floorR = catmullRomPath(floorLine, tx, ty);
+      structuralEls.push(
+        <path key="floor-r" d={floorR} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />,
+      );
+      const floorL = catmullRomPath(floorLine, txMirror, ty);
+      structuralEls.push(
+        <path key="floor-l" d={floorL} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />,
+      );
+    }
+
     // Foot ring — right
     if (foot.outerPath.length >= 2) {
       const d = catmullRomPath(foot.outerPath, tx, ty);
       structuralEls.push(<path key="foot-r" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
       const dL = catmullRomPath(foot.outerPath, txMirror, ty);
       structuralEls.push(<path key="foot-l" d={dL} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+    }
+
+    // Foot inner path
+    if (foot.innerPath.length >= 2) {
+      const d = catmullRomPath(foot.innerPath, tx, ty);
+      structuralEls.push(<path key="foot-inner-r" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+      const dL = catmullRomPath(foot.innerPath, txMirror, ty);
+      structuralEls.push(<path key="foot-inner-l" d={dL} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
     }
 
     // Lid
@@ -231,7 +284,6 @@ export function ElevationView({
     // Key dimension annotations
     const rimR = outerWall[outerWall.length - 1][0];
     const rimH = outerWall[outerWall.length - 1][1];
-    const baseR = outerWall[0][0];
 
     // Rim diameter
     annotationEls.push(

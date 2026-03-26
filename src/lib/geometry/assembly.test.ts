@@ -105,7 +105,7 @@ describe('composeAssembly', () => {
     expect(result.isFlat).toBe(true);
   });
 
-  it('custom profile with invalid points throws', () => {
+  it('custom profile with too few points falls back to built-in profile', () => {
     const design = makeDesign({
       vessel: {
         ...makeDesign().vessel,
@@ -113,10 +113,11 @@ describe('composeAssembly', () => {
         customPoints: [
           { x: 10, y: 0 },
           { x: 20, y: 10 },
-        ], // only 2 points
+        ], // only 2 points — falls back to the built-in 'custom' profile outer wall
       },
     });
-    expect(() => composeAssembly(design)).toThrow();
+    const result = composeAssembly(design);
+    expect(result.profiles.length).toBeGreaterThan(0);
   });
 
   it('companion produces companionGeometry with combined profile', () => {
@@ -458,7 +459,7 @@ describe('lid seat types', () => {
 describe('createDefaultDesign', () => {
   it('returns a valid PotteryDesign with current schemaVersion', () => {
     const design = createDefaultDesign();
-    expect(design.schemaVersion).toBe(3);
+    expect(design.schemaVersion).toBe(4);
     expect(design.meta.name).toBe('Untitled');
     expect(design.vessel.profileKey).toBe('fargklar-real');
     expect(design.foot).toBeDefined();

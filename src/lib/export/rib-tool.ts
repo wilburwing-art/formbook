@@ -94,6 +94,24 @@ export interface RibPolygon {
   height: number;
 }
 
+// ---- Manufacturing spec defaults ------------------------------------------
+
+export interface RibManufacturingSpec {
+  material: string;
+  bodyThicknessMm: number;
+  edgeThicknessMm: number;
+  edgeAngleDeg: number;
+  edgeNote: string;
+}
+
+export const DEFAULT_RIB_SPEC: RibManufacturingSpec = {
+  material: 'Solid beech wood',
+  bodyThicknessMm: 8,
+  edgeThicknessMm: 5.5,
+  edgeAngleDeg: 60,
+  edgeNote: 'Taper to blunt edge (not sharp)',
+};
+
 // ---- Internal helpers -----------------------------------------------------
 
 /**
@@ -126,12 +144,6 @@ function filletArc(
  *
  * All coordinates are in mm. The polygon is oriented with Y increasing
  * upward (height), and the rib's left edge at or near x=0.
- *
- * @param bowl - Resolved bowl geometry (walls, foot, floor).
- * @param params - Design-level parameters (wall thickness).
- * @param ribGap - Gap between the outer wall and the rib edge, in mm.
- * @param opts - Optional fillet and hole sizing.
- * @returns Full polygon data with bounding box and hole position.
  */
 export function generateRibPolygon(
   bowl: RibBowlGeometry,
@@ -157,20 +169,12 @@ export function generateRibPolygon(
   const outerWallH = Math.max(...outerWall.map(([, h]) => h));
   const totalH = Math.max(outerStepH + outerWallH, innerWallH);
 
-  // The outer wall base radius plus wall thickness gives the full
-  // exterior radius at the base. The foot delta positions the rib
-  // foot section relative to the actual foot ring.
   const wallBaseOuter = outerBaseR + params.wallThickness;
   const footDelta = wallBaseOuter - bowl.footOuter;
 
-  // Sweep at the rim determines how much the wall curves inward/outward
   const outerRimSweep = outerWall[outerWall.length - 1][0] - outerBaseR;
   const innerRimSweep = innerWall[innerWall.length - 1][0] - innerBaseR;
 
-  // Enforce minimum widths by raising the gap if necessary.
-  // Bottom width = gap + footDelta, so gap >= minBottom - footDelta.
-  // Top width = gap - outerRimSweep + innerRimSweep, so
-  //   gap >= minTop + outerRimSweep - innerRimSweep.
   const gap = Math.max(
     ribGap,
     minBottomMm - footDelta,
@@ -179,7 +183,6 @@ export function generateRibPolygon(
 
   const footX = gap + footDelta;
 
-  // Clamp fillet radius to avoid overshooting the foot height or gap width.
   const fr = Math.max(
     0.5,
     Math.min(filletRadius, bowl.footH * 0.4, gap * 0.1),
@@ -187,35 +190,27 @@ export function generateRibPolygon(
 
   const points: [number, number][] = [];
 
-  // Bottom-left origin
   points.push([0, 0]);
-
-  // Bottom edge up to the fillet start
   points.push([footX - fr, 0]);
 
-  // Bottom-right fillet arc (270° → 360°, quarter circle)
   const brArc = filletArc(footX - fr, fr, fr, 270, 360);
   for (let i = 1; i < brArc.length; i++) {
     points.push(brArc[i]);
   }
 
-  // Right edge: foot top, then step to outer wall base
   points.push([footX, bowl.footH]);
   points.push([gap, outerStepH]);
 
-  // Trace the outer wall inward (sweep from outer base radius)
   for (let i = 0; i < outerWall.length; i++) {
     const sweep = outerWall[i][0] - outerBaseR;
     points.push([gap - sweep, outerStepH + outerWall[i][1]]);
   }
 
-  // Trace the inner wall in reverse (top → bottom)
   for (let i = innerWall.length - 1; i >= 0; i--) {
     const sweep = innerWall[i][0] - innerBaseR;
     points.push([-sweep, innerWall[i][1]]);
   }
 
-  // Compute bounding box
   const allX = points.map(([x]) => x);
   const allY = points.map(([, y]) => y);
   const minX = Math.min(...allX);
@@ -223,7 +218,6 @@ export function generateRibPolygon(
   const minY = Math.min(...allY);
   const maxY = Math.max(...allY);
 
-  // Hole centered horizontally, placed at 55% of total vessel height
   const holeCx = (minX + maxX) / 2;
   const holeCy = totalH * 0.55;
 
@@ -257,30 +251,33 @@ interface LabeledRib {
  * outlines for one or more bowls. The output is at 1:1 mm scale, ready
  * for laser cutting or printing.
  *
- * Cut lines are red (#FF0000) at hairline weight (0.01mm) — the standard
- * convention for laser-cutter vector files. Engraved text is black.
+ * The SVG uses standard laser-cutter conventions:
+ * - Cut layer: red (#FF0000) hairline (0.01mm) paths
+ * - Engrave layer: blue (#0000FF) text for labels engraved into the wood
+ * - Guide layer: black (#000000) strokes for on-screen readability (not cut)
  *
- * @param bowls - Array of resolved bowl geometries (one rib per bowl).
- * @param params - Design-level parameters (name, wall thickness).
- * @param ribGap - Gap from the outer wall to the rib edge, in mm.
- * @returns A complete SVG document string.
+ * Manufacturing specs are included as text annotations so the laser
+ * cutting service knows exactly what to produce.
  */
 export function generateRibSVG(
   bowls: RibBowlGeometry[],
   params: RibDesignParams,
   ribGap: number,
+  spec: RibManufacturingSpec = DEFAULT_RIB_SPEC,
 ): string {
   const CUT = '#FF0000';
-  const ENGRAVE = '#000000';
+  const ENGRAVE = '#0000FF';
+  const GUIDE = '#1c1917';
   const HAIRLINE = '0.01';
+  const GUIDE_WEIGHT = '0.5';
 
   const ribs: LabeledRib[] = bowls.map((b, i) => ({
     poly: generateRibPolygon(b, params, ribGap),
-    label: `B${i + 1} \u00B7 ${b.rim.toFixed(0)}mm`,
+    label: `B${i + 1} \u00B7 ${b.rim.toFixed(0)}mm \u00F8`,
   }));
 
   // Lay out ribs left-to-right with spacing between them.
-  const spacing = 20;
+  const spacing = 25;
   let totalW = spacing;
   const positions: number[] = [];
 
@@ -289,41 +286,33 @@ export function generateRibSVG(
     totalW += r.poly.width + spacing;
   }
 
+  // Ensure minimum width for the spec block
+  totalW = Math.max(totalW, 200);
+
   const maxH = Math.max(...ribs.map((r) => r.poly.height));
-  const labelMargin = 25;
-  const svgH = maxH + labelMargin + 10;
+
+  // Layout: header (18) + gap (6) + ribs (maxH) + gap (8) + labels (12) + gap (10) + spec block (50) + margin (10)
+  const headerH = 20;
+  const ribTop = headerH + 8;
+  const labelY = ribTop + maxH + 14;
+  const specTop = labelY + 14;
+  const specH = 52;
+  const svgH = specTop + specH + 10;
 
   // Build SVG document
   let svg = `<?xml version="1.0" encoding="UTF-8"?>\n`;
   svg += `<svg xmlns="http://www.w3.org/2000/svg" version="1.1"`;
   svg += ` viewBox="0 0 ${totalW.toFixed(1)} ${svgH.toFixed(1)}"`;
   svg += ` width="${totalW.toFixed(1)}mm" height="${svgH.toFixed(1)}mm">\n`;
+  svg += `<desc>Rib tool template — send this file directly to a laser cutting service. Cut on red lines. Engrave on blue lines.</desc>\n`;
 
-  // Engrave layer: header text and per-rib labels
-  svg += `<g id="engrave" stroke="none" fill="${ENGRAVE}">\n`;
-  svg += `<text x="10" y="12" font-family="monospace" font-size="7">`;
-  svg += `${params.name} Rib Set \u2014 1:1mm \u2014 ${ribGap.toFixed(1)}mm gap`;
-  svg += `</text>\n`;
-
-  for (let i = 0; i < ribs.length; i++) {
-    const r = ribs[i];
-    const cx = positions[i] + (r.poly.minX + r.poly.maxX) / 2;
-    svg += `<text x="${cx.toFixed(1)}" y="${(svgH - 3).toFixed(1)}"`;
-    svg += ` text-anchor="middle" font-family="monospace" font-size="5">`;
-    svg += `${r.label}</text>\n`;
-  }
-
-  svg += `</g>\n`;
-
-  // Cut layer: rib outlines and hanging holes
-  svg += `<g id="cut" fill="none" stroke="${CUT}" stroke-width="${HAIRLINE}">\n`;
-
+  // --- Guide layer: visible outlines for on-screen viewing ---
+  svg += `<g id="guide" fill="none" stroke="${GUIDE}" stroke-width="${GUIDE_WEIGHT}" stroke-linejoin="round">\n`;
   for (let i = 0; i < ribs.length; i++) {
     const r = ribs[i];
     const xOff = positions[i];
-    const yOff = labelMargin - 5;
+    const yOff = ribTop;
 
-    // Build path data: flip Y (SVG Y-down) relative to maxH
     const d =
       r.poly.points
         .map(([px, py], j) => {
@@ -335,14 +324,89 @@ export function generateRibSVG(
 
     svg += `<path d="${d}"/>\n`;
 
-    // Hanging hole
     const hx = (r.poly.hole.cx + xOff).toFixed(2);
     const hy = (maxH - r.poly.hole.cy + yOff).toFixed(2);
     svg += `<circle cx="${hx}" cy="${hy}" r="${r.poly.hole.r.toFixed(2)}"/>\n`;
+  }
+  svg += `</g>\n`;
+
+  // --- Cut layer: hairline red paths for laser cutter ---
+  svg += `<g id="cut" fill="none" stroke="${CUT}" stroke-width="${HAIRLINE}" stroke-linejoin="round">\n`;
+  for (let i = 0; i < ribs.length; i++) {
+    const r = ribs[i];
+    const xOff = positions[i];
+    const yOff = ribTop;
+
+    const d =
+      r.poly.points
+        .map(([px, py], j) => {
+          const x = (px + xOff).toFixed(2);
+          const y = (maxH - py + yOff).toFixed(2);
+          return `${j === 0 ? 'M' : 'L'}${x},${y}`;
+        })
+        .join(' ') + ' Z';
+
+    svg += `<path d="${d}"/>\n`;
+
+    const hx = (r.poly.hole.cx + xOff).toFixed(2);
+    const hy = (maxH - r.poly.hole.cy + yOff).toFixed(2);
+    svg += `<circle cx="${hx}" cy="${hy}" r="${r.poly.hole.r.toFixed(2)}"/>\n`;
+  }
+  svg += `</g>\n`;
+
+  // --- Engrave layer: text to be laser-engraved into the wood ---
+  svg += `<g id="engrave" stroke="none" fill="${ENGRAVE}" font-family="'IBM Plex Mono', 'Courier New', monospace">\n`;
+
+  // Header: design name
+  svg += `<text x="${spacing}" y="${headerH - 4}" font-size="11" font-weight="600">`;
+  svg += escapeXml(params.name);
+  svg += `</text>\n`;
+
+  // Per-rib labels (bowl number + rim diameter)
+  for (let i = 0; i < ribs.length; i++) {
+    const r = ribs[i];
+    const cx = positions[i] + (r.poly.minX + r.poly.maxX) / 2;
+    svg += `<text x="${cx.toFixed(1)}" y="${labelY.toFixed(1)}"`;
+    svg += ` text-anchor="middle" font-size="8">`;
+    svg += escapeXml(r.label);
+    svg += `</text>\n`;
+  }
+
+  svg += `</g>\n`;
+
+  // --- Spec block: manufacturing specifications (black text, not engraved) ---
+  svg += `<g id="specs" stroke="none" fill="${GUIDE}" font-family="'IBM Plex Mono', 'Courier New', monospace" font-size="7">\n`;
+
+  // Divider line
+  svg += `<line x1="${spacing}" y1="${specTop}" x2="${totalW - spacing}" y2="${specTop}" stroke="${GUIDE}" stroke-width="0.3"/>\n`;
+
+  const specLines = [
+    `MANUFACTURING SPECIFICATIONS`,
+    `Material: ${spec.material}`,
+    `Body thickness: ${spec.bodyThicknessMm}mm`,
+    `Working edge: ${spec.edgeThicknessMm}mm tapering at ${spec.edgeAngleDeg}\u00B0 \u2014 ${spec.edgeNote}`,
+    `Scale: 1:1 (mm)  \u00B7  Gap: ${ribGap.toFixed(1)}mm  \u00B7  Hole: hanging hole, drill through`,
+    `Wall thickness (reference): ${params.wallThickness.toFixed(1)}mm`,
+  ];
+
+  for (let i = 0; i < specLines.length; i++) {
+    const y = specTop + 8 + i * 7.5;
+    const weight = i === 0 ? ' font-weight="600"' : '';
+    svg += `<text x="${spacing}" y="${y.toFixed(1)}"${weight}>`;
+    svg += escapeXml(specLines[i]);
+    svg += `</text>\n`;
   }
 
   svg += `</g>\n`;
   svg += `</svg>`;
 
   return svg;
+}
+
+function escapeXml(s: string): string {
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }

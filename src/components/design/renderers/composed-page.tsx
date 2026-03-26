@@ -41,13 +41,13 @@ const MARGIN_X = 32;
 const MARGIN_TOP = 28;
 
 /** Vertical position of the header baseline. */
-const HEADER_Y = MARGIN_TOP + 13;
+const HEADER_Y = MARGIN_TOP + 16;
 
 /** Top of the two upper plates. */
-const PLATES_TOP = HEADER_Y + 20;
+const PLATES_TOP = HEADER_Y + 22;
 
 /** Height of each upper plate. */
-const PLATE_H = 320;
+const PLATE_H = 370;
 
 /** Gap between the two upper plates. */
 const PLATE_GAP = 16;
@@ -62,13 +62,13 @@ const XSEC_W = PAGE_W - MARGIN_X * 2 - PLATE_GAP - ISO_W;
 const LOWER_PLATE_TOP = PLATES_TOP + PLATE_H + 16;
 
 /** Height of the lower plate. */
-const LOWER_PLATE_H = 180;
+const LOWER_PLATE_H = 170;
 
 /** Full width of the lower plate. */
 const LOWER_PLATE_W = PAGE_W - MARGIN_X * 2;
 
 /** Y position of the footer text block. */
-const FOOTER_Y = LOWER_PLATE_TOP + LOWER_PLATE_H + 24;
+const FOOTER_Y = LOWER_PLATE_TOP + LOWER_PLATE_H + 22;
 
 /** Default gap for rib generation, in mm. Matches throwform default (2 inches). */
 const RIB_GAP = 50.8;
@@ -171,21 +171,22 @@ function buildDimLines(design: PotteryDesign, volumes: VolumeResult, fmt: (mm: n
   const f = design.foot;
   const lines: DimLine[] = [];
   let y = 0;
+  const step = 16;
 
   lines.push({ label: 'Rim dia', value: fmt(v.rimDiameterMm), y });
-  y += 14;
+  y += step;
   lines.push({ label: 'Height', value: fmt(v.heightMm), y });
-  y += 14;
+  y += step;
   lines.push({ label: 'Base dia', value: fmt(v.baseDiameterMm), y });
-  y += 14;
+  y += step;
   lines.push({ label: 'Wall', value: fmt(v.wallThicknessMm), y });
-  y += 14;
+  y += step;
   lines.push({ label: 'Floor', value: fmt(v.floorThicknessMm), y });
-  y += 14;
+  y += step;
   lines.push({ label: 'Foot', value: `${fmt(f.heightMm)} (${f.style})`, y });
-  y += 14;
+  y += step;
   lines.push({ label: 'Interior', value: `${volumes.interiorMl.toFixed(0)} ml`, y });
-  y += 14;
+  y += step;
   lines.push({ label: 'Clay wt', value: `${volumes.clayWeightG.toFixed(0)} g`, y });
 
   return lines;
@@ -262,7 +263,7 @@ export function ComposedPage({
         x={MARGIN_X}
         y={HEADER_Y}
         fontFamily="'Fraunces', Georgia, serif"
-        fontSize={13}
+        fontSize={16}
         fontWeight={400}
         fill="var(--ink)"
       >
@@ -273,11 +274,11 @@ export function ComposedPage({
         y={HEADER_Y}
         textAnchor="end"
         fontFamily="'IBM Plex Mono', monospace"
-        fontSize={8}
+        fontSize={9}
         fontWeight={400}
         fill="var(--ink)"
       >
-        {design.clayBody.name}{design.glaze ? ` / ${design.glaze.name}` : ''}{design.firingSchedule ? ` / ${design.firingSchedule.name}` : ''}
+        {design.clayBody.name}{design.glazes.length > 0 ? ` / ${design.glazes.map(g => g.name).join(' + ')}` : ''}{design.firingSchedule ? ` / ${design.firingSchedule.name}` : ''}
       </text>
 
       {/* ---- Upper plates ---- */}
@@ -403,17 +404,17 @@ export function ComposedPage({
             x={dimBaseX}
             y={dimBaseY + dim.y}
             fontFamily="'IBM Plex Mono', monospace"
-            fontSize={8}
+            fontSize={10}
             fontWeight={400}
             fill="var(--ink-light)"
           >
             {dim.label}
           </text>
           <text
-            x={dimBaseX + 70}
+            x={dimBaseX + 75}
             y={dimBaseY + dim.y}
             fontFamily="'IBM Plex Mono', monospace"
-            fontSize={8}
+            fontSize={10}
             fontWeight={400}
             fill="var(--ink)"
           >
@@ -430,7 +431,7 @@ export function ComposedPage({
           x={MARGIN_X}
           y={FOOTER_Y}
           fontFamily="'IBM Plex Mono', monospace"
-          fontSize={8}
+          fontSize={9}
           fontWeight={400}
           fill="var(--ink)"
         >
@@ -444,9 +445,9 @@ export function ComposedPage({
       {design.inspirationUrl && (
         <text
           x={MARGIN_X}
-          y={FOOTER_Y + (design.firingNotes ? 12 : 0)}
+          y={FOOTER_Y + (design.firingNotes ? 14 : 0)}
           fontFamily="'IBM Plex Mono', monospace"
-          fontSize={7}
+          fontSize={8}
           fontWeight={400}
           fill="var(--ink-light)"
         >
@@ -459,29 +460,29 @@ export function ComposedPage({
       {/* Metadata row */}
       <text
         x={MARGIN_X}
-        y={FOOTER_Y + 16}
+        y={FOOTER_Y + 18}
         fontFamily="'IBM Plex Mono', monospace"
-        fontSize={8}
+        fontSize={9}
         fontWeight={400}
         fill="var(--ink-light)"
       >
         {createdDate}
       </text>
       <text
-        x={MARGIN_X + 140}
-        y={FOOTER_Y + 16}
+        x={MARGIN_X + 150}
+        y={FOOTER_Y + 18}
         fontFamily="'IBM Plex Mono', monospace"
-        fontSize={8}
+        fontSize={9}
         fontWeight={400}
         fill="var(--ink-light)"
       >
         Shrinkage {shrinkagePct}%
       </text>
       <text
-        x={MARGIN_X + 290}
-        y={FOOTER_Y + 16}
+        x={MARGIN_X + 310}
+        y={FOOTER_Y + 18}
         fontFamily="'IBM Plex Mono', monospace"
-        fontSize={8}
+        fontSize={9}
         fontWeight={400}
         fill="var(--ink-light)"
       >

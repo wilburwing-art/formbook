@@ -265,7 +265,7 @@ export function projectIsometric(
   params: IsoParams,
   vessel: IsoVesselData,
 ): IsoGeometry {
-  const { cx, cy, scale, angleDeg, showLid, lidLiftMm } = params;
+  const { cx, cy, scale, angleDeg, showLid, lidLiftMm, footDropMm = 0, handleShiftMm = 0, spoutShiftMm = 0 } = params;
   const trig = isoTrig(angleDeg);
   const bounds = emptyBounds();
 
@@ -395,6 +395,8 @@ export function projectIsometric(
 
   let footEllipse: IsoEllipse | undefined;
 
+  const footDropPx = footDropMm * scale;
+
   if (vessel.footGeometry) {
     const foot = vessel.footGeometry;
 
@@ -404,7 +406,7 @@ export function projectIsometric(
     if (foot.outerPath.length > 0) {
       const footBottomPt = foot.outerPath[0]; // bottom of foot
       const footR = footBottomPt[0] * scale;
-      const footY = footBottomPt[1] * scale;
+      const footY = footBottomPt[1] * scale - footDropPx;
 
       if (footR > 0) {
         const footRx = footR * trig.cosA;
@@ -421,13 +423,27 @@ export function projectIsometric(
       }
     }
 
+    // Foot silhouette paths (right and left) when exploded
+    if (foot.outerPath.length > 1 && footDropPx > 0) {
+      const footSilPts = foot.outerPath.map(([rMm, yMm]) => ({
+        r: rMm * scale,
+        y: yMm * scale - footDropPx,
+      }));
+      const footRight = footSilPts.map((p) => projectRight(p.r, p.y, cx, cy, trig));
+      const footLeft = footSilPts.map((p) => projectLeft(p.r, p.y, cx, cy, trig));
+      structural.push({ d: smoothPath(footRight), label: 'foot-outline-right' });
+      structural.push({ d: smoothPath(footLeft), label: 'foot-outline-left' });
+      for (const p of footRight) expandBounds(bounds, p.x, p.y);
+      for (const p of footLeft) expandBounds(bounds, p.x, p.y);
+    }
+
     // Inner foot ring ellipse (structural) — at the table level (bottom of foot)
     // Don't use scaleProfile: foot y-coordinates are negative (below vessel
     // base) and normalizing them to 0 would place them inside the vessel.
     if (foot.innerPath.length > 1) {
       const ifBottomPt = foot.innerPath[foot.innerPath.length - 1]; // lowest y
       const ifR = ifBottomPt[0] * scale;
-      const ifY = ifBottomPt[1] * scale;
+      const ifY = ifBottomPt[1] * scale - footDropPx;
       if (ifR > 0) {
         const ifRx = ifR * trig.cosA;
         const ifRy = ifR * trig.sinA;
@@ -445,7 +461,7 @@ export function projectIsometric(
     if (foot.style === 'pedestal' && foot.pedestalPath && foot.pedestalPath.length > 0) {
       const stemPts = foot.pedestalPath.map(([rMm, yMm]) => ({
         r: rMm * scale,
-        y: yMm * scale,
+        y: yMm * scale - footDropPx,
       }));
       const stemRight = stemPts.map((p) => projectRight(p.r, p.y, cx, cy, trig));
       const stemLeft = stemPts.map((p) => projectLeft(p.r, p.y, cx, cy, trig));
@@ -466,7 +482,7 @@ export function projectIsometric(
       if (foot.basePath && foot.basePath.length > 0) {
         const baseDiscPt = foot.basePath[0]; // first point has the base radius
         const bdR = baseDiscPt[0] * scale;
-        const bdY = baseDiscPt[1] * scale;
+        const bdY = baseDiscPt[1] * scale - footDropPx;
         if (bdR > 0) {
           const bdRx = bdR * trig.cosA;
           const bdRy = bdR * trig.sinA;
@@ -487,7 +503,7 @@ export function projectIsometric(
 
   if (vessel.handleGeometry) {
     const handle = vessel.handleGeometry;
-    const handlePaths = projectHandle(handle, pts, cx, cy, scale, trig, bounds);
+    const handlePaths = projectHandle(handle, pts, cx, cy, scale, trig, bounds, handleShiftMm);
     structural.push(...handlePaths.structural);
     construction.push(...handlePaths.construction);
   }
@@ -497,7 +513,7 @@ export function projectIsometric(
   // -----------------------------------------------------------------------
 
   if (vessel.spoutGeometry) {
-    const spoutPaths = projectSpout(vessel.spoutGeometry, cx, cy, scale, trig, bounds);
+    const spoutPaths = projectSpout(vessel.spoutGeometry, cx, cy, scale, trig, bounds, spoutShiftMm);
     structural.push(...spoutPaths.structural);
     construction.push(...spoutPaths.construction);
   }
@@ -646,9 +662,11 @@ function projectHandle(
   scale: number,
   trig: IsoTrig,
   bounds: Bounds,
+  shiftMm = 0,
 ): HandleProjectionResult {
   const structural: IsoPath[] = [];
   const constructionPaths: IsoPath[] = [];
+  const shiftPx = shiftMm * scale;
 
   // Find the vessel radius at the attachment heights by interpolating the profile.
   const topY = handle.attachTopMm * scale;
@@ -660,13 +678,13 @@ function projectHandle(
   // from the centerline (already including vessel radius offset in the
   // HandleGeometry). The y values are absolute heights in mm.
   const outerProjected = handle.outerPath.map((p) => {
-    const rPx = p.x * scale;
+    const rPx = p.x * scale + shiftPx;
     const yPx = p.y * scale;
     return projectRight(rPx, yPx, cx, cy, trig);
   });
 
   const innerProjected = handle.innerPath.map((p) => {
-    const rPx = p.x * scale;
+    const rPx = p.x * scale + shiftPx;
     const yPx = p.y * scale;
     return projectRight(rPx, yPx, cx, cy, trig);
   });
@@ -697,12 +715,12 @@ function projectHandle(
   // Bilateral lug handles: mirror to the left side
   if (handle.bilateral) {
     const outerLeft = handle.outerPath.map((p) => {
-      const rPx = p.x * scale;
+      const rPx = p.x * scale + shiftPx;
       const yPx = p.y * scale;
       return projectLeft(rPx, yPx, cx, cy, trig);
     });
     const innerLeft = handle.innerPath.map((p) => {
-      const rPx = p.x * scale;
+      const rPx = p.x * scale + shiftPx;
       const yPx = p.y * scale;
       return projectLeft(rPx, yPx, cx, cy, trig);
     });
@@ -902,18 +920,20 @@ function projectSpout(
   scale: number,
   trig: IsoTrig,
   bounds: Bounds,
+  shiftMm = 0,
 ): SpoutProjectionResult {
   const structural: IsoPath[] = [];
   const constructionPaths: IsoPath[] = [];
+  const shiftPx = shiftMm * scale;
 
   const outerProjected = spout.outerPath.map((p) => {
-    const rPx = p.x * scale;
+    const rPx = p.x * scale + shiftPx;
     const yPx = p.y * scale;
     return projectRight(rPx, yPx, cx, cy, trig);
   });
 
   const innerProjected = spout.innerPath.map((p) => {
-    const rPx = p.x * scale;
+    const rPx = p.x * scale + shiftPx;
     const yPx = p.y * scale;
     return projectRight(rPx, yPx, cx, cy, trig);
   });

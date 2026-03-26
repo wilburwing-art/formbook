@@ -178,24 +178,36 @@ export function CurveEditor({
     [points],
   );
 
+  // Convert rendered pixel coords to viewBox coords (they differ when SVG
+  // scales to fill its container via width="100%" + viewBox).
+  const toViewBox = useCallback(
+    (clientX: number, clientY: number) => {
+      const svg = svgRef.current;
+      if (!svg) return { vbX: 0, vbY: 0 };
+      const rect = svg.getBoundingClientRect();
+      const scaleX = rect.width > 0 ? width / rect.width : 1;
+      const scaleY = rect.height > 0 ? height / rect.height : 1;
+      return {
+        vbX: (clientX - rect.left) * scaleX,
+        vbY: (clientY - rect.top) * scaleY,
+      };
+    },
+    [width, height],
+  );
+
   const handlePointerMove = useCallback(
     (e: React.PointerEvent) => {
       if (!drag) return;
-      const svg = svgRef.current;
-      if (!svg) return;
+      const { vbX, vbY } = toViewBox(e.clientX, e.clientY);
 
-      const rect = svg.getBoundingClientRect();
-      const pxX = e.clientX - rect.left;
-      const pxY = e.clientY - rect.top;
-
-      const mmX = Math.max(0, transform.invX(pxX));
-      const mmY = Math.max(0, transform.invY(pxY));
+      const mmX = Math.max(0, transform.invX(vbX));
+      const mmY = Math.max(0, transform.invY(vbY));
 
       const next = [...points];
       next[drag.index] = { x: mmX, y: mmY };
       dispatchPoints(next);
     },
-    [drag, points, transform, dispatchPoints],
+    [drag, points, transform, dispatchPoints, toViewBox],
   );
 
   const handlePointerUp = useCallback(() => {
@@ -208,16 +220,14 @@ export function CurveEditor({
       const target = e.target as Element;
       if (target.closest('[data-profile-point]')) return;
 
-      const svg = svgRef.current;
-      if (!svg) return;
-      const rect = svg.getBoundingClientRect();
-      const mmX = Math.max(0, transform.invX(e.clientX - rect.left));
-      const mmY = Math.max(0, transform.invY(e.clientY - rect.top));
+      const { vbX, vbY } = toViewBox(e.clientX, e.clientY);
+      const mmX = Math.max(0, transform.invX(vbX));
+      const mmY = Math.max(0, transform.invY(vbY));
       const newPt: Point = { x: mmX, y: mmY };
       const next = enforceMonotonicY ? insertSorted(points, newPt) : [...points, newPt];
       dispatchPoints(next);
     },
-    [drag, transform, points, enforceMonotonicY, dispatchPoints],
+    [drag, transform, points, enforceMonotonicY, dispatchPoints, toViewBox],
   );
 
   const handlePointContextMenu = useCallback(
@@ -298,8 +308,7 @@ export function CurveEditor({
     <div className={className}>
       <svg
         ref={svgRef}
-        width={width}
-        height={height}
+        width="100%"
         viewBox={`0 0 ${width} ${height}`}
         style={{
           cursor: drag ? 'grabbing' : 'crosshair',
@@ -307,6 +316,7 @@ export function CurveEditor({
           background: 'var(--paper)',
           border: '1px solid var(--border)',
           borderRadius: '4px',
+          maxHeight: height,
         }}
         onClick={handleSvgClick}
         onPointerMove={handlePointerMove}

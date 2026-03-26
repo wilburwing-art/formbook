@@ -1,6 +1,6 @@
 import type { PotteryDesign } from '../geometry/types';
 
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 
 const KNOWN_KEYS = new Set<string>([
   'schemaVersion',
@@ -16,7 +16,7 @@ const KNOWN_KEYS = new Set<string>([
   'insert',
   'setConfig',
   'clayBody',
-  'glaze',
+  'glazes',
   'firingSchedule',
   'firingNotes',
   'companions',
@@ -58,6 +58,19 @@ const migrations: Record<number, (d: unknown) => unknown> = {
       lid.params = params;
     }
     obj.schemaVersion = 3;
+    return obj;
+  },
+  // v3 → v4: single glaze → glazes array with per-glaze notes
+  4: (d: unknown) => {
+    const obj = d as Record<string, unknown>;
+    if ('glaze' in obj && obj.glaze != null) {
+      const old = obj.glaze as Record<string, unknown>;
+      obj.glazes = [{ ...old, notes: (old.notes as string) ?? '' }];
+    } else {
+      obj.glazes = [];
+    }
+    delete obj.glaze;
+    obj.schemaVersion = 4;
     return obj;
   },
 };

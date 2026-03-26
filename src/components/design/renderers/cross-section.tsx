@@ -62,7 +62,7 @@ const STROKE = {
 
 const INK = 'var(--ink)';
 const FONT_FAMILY = "'IBM Plex Mono', monospace";
-const FONT_SIZE = 9;
+const FONT_SIZE = 11;
 
 // ---------------------------------------------------------------------------
 // Bounding box computation
@@ -310,7 +310,7 @@ export function CrossSection({
       y={ty(bounds.minH) + 25}
       textAnchor="middle"
       fontFamily={FONT_FAMILY}
-      fontSize={7}
+      fontSize={8}
       fill={INK}
       opacity={0.5}
     >
@@ -425,6 +425,71 @@ export function CrossSection({
     }
   });
 
+  // Nesting/stacking labels — label each profile at its rim
+  if (isSet) {
+    assembly.profiles.forEach((profile, pi) => {
+      const outerTop = profile.outerWall[profile.outerWall.length - 1];
+      if (!outerTop) return;
+      const labelX = tx(outerTop[0]) + 6;
+      const labelY = ty(outerTop[1] + profile.offsetY) - 4;
+      annotationElements.push(
+        <text
+          key={`set-label-${pi}`}
+          x={labelX}
+          y={labelY}
+          fontFamily={FONT_FAMILY}
+          fontSize={FONT_SIZE - 2}
+          fill="var(--ink-light)"
+        >
+          {profile.label}
+        </text>,
+      );
+    });
+
+    // Gap dimension between first two nested profiles (at mid-height)
+    if (assembly.profiles.length >= 2) {
+      const p0 = assembly.profiles[0];
+      const p1 = assembly.profiles[1];
+      const midIdx = Math.floor(p0.outerWall.length / 2);
+      const midH = p0.outerWall[midIdx]?.[1] ?? 0;
+      const r0 = p0.outerWall[midIdx]?.[0] ?? 0;
+      const r1 = p1.outerWall[midIdx]?.[0] ?? 0;
+      if (r1 > r0) {
+        const x0 = tx(r0);
+        const x1 = tx(r1);
+        const yMid = ty(midH);
+        // Gap dimension line
+        annotationElements.push(
+          <line
+            key="nest-gap-line"
+            x1={x0}
+            y1={yMid}
+            x2={x1}
+            y2={yMid}
+            stroke="var(--ink-light)"
+            strokeWidth={STROKE.annotation.width}
+            markerStart="url(#arrowL)"
+            markerEnd="url(#arrowR)"
+          />,
+        );
+        const gapMm = (r1 - r0);
+        annotationElements.push(
+          <text
+            key="nest-gap-label"
+            x={(x0 + x1) / 2}
+            y={yMid - 4}
+            textAnchor="middle"
+            fontFamily={FONT_FAMILY}
+            fontSize={FONT_SIZE - 2}
+            fill="var(--ink-light)"
+          >
+            {fmtDim(gapMm)} gap
+          </text>,
+        );
+      }
+    }
+  }
+
   // 6. Foot geometry — structural weight
   renderFoot(assembly.footGeometry, tx, ty, structuralElements, constructionElements);
 
@@ -527,6 +592,16 @@ export function CrossSection({
       role="img"
       aria-label="Pottery cross-section"
     >
+      {/* Arrow markers for dimension lines */}
+      <defs>
+        <marker id="arrowL" markerWidth="6" markerHeight="4" refX="0" refY="2" orient="auto">
+          <path d="M6,0 L0,2 L6,4" fill="none" stroke="var(--ink-light)" strokeWidth="0.5" />
+        </marker>
+        <marker id="arrowR" markerWidth="6" markerHeight="4" refX="6" refY="2" orient="auto">
+          <path d="M0,0 L6,2 L0,4" fill="none" stroke="var(--ink-light)" strokeWidth="0.5" />
+        </marker>
+      </defs>
+
       {/* Fill layer (lowest — behind everything) */}
       {isSet && <g data-layer="fill">{fillElements}</g>}
 

@@ -26,11 +26,18 @@ export function designReducer(
       const heightMm =
         maxOuterHeight + profile.foot.height + profile.floor.thickness;
 
+      // Seed customPoints from the profile's outer wall so the curve editor
+      // works for every profile, not just 'custom'.
+      const customPoints = profile.outer.map(
+        (p): { x: number; y: number } => ({ x: p[0], y: p[1] }),
+      );
+
       return {
         ...state,
         vessel: {
           ...state.vessel,
           profileKey: action.profileKey,
+          customPoints,
           rimDiameterMm: profile.rimDiameter,
           wallThicknessMm: profile.wallThickness,
           floorThicknessMm: profile.floor.thickness,
@@ -201,26 +208,62 @@ export function designReducer(
         meta: { ...state.meta, updatedAt: now() },
       };
 
-    case 'SET_GLAZE': {
-      if (action.glazeKey == null) {
-        return {
-          ...state,
-          glaze: undefined,
-          meta: { ...state.meta, updatedAt: now() },
-        };
-      }
+    case 'ADD_GLAZE': {
       const glaze = GLAZES[action.glazeKey];
       if (!glaze) return state;
       return {
         ...state,
-        glaze: {
-          key: action.glazeKey,
-          name: glaze.name,
-          brand: glaze.brand,
-          cone: glaze.cone,
-          surface: glaze.surface,
-          color: glaze.color,
-        },
+        glazes: [
+          ...state.glazes,
+          {
+            key: action.glazeKey,
+            name: glaze.name,
+            brand: glaze.brand,
+            cone: glaze.cone,
+            surface: glaze.surface,
+            color: glaze.color,
+            notes: '',
+          },
+        ],
+        meta: { ...state.meta, updatedAt: now() },
+      };
+    }
+
+    case 'REMOVE_GLAZE': {
+      if (action.index < 0 || action.index >= state.glazes.length) return state;
+      const glazes = state.glazes.filter((_, i) => i !== action.index);
+      return {
+        ...state,
+        glazes,
+        meta: { ...state.meta, updatedAt: now() },
+      };
+    }
+
+    case 'SET_GLAZE_NOTES': {
+      if (action.index < 0 || action.index >= state.glazes.length) return state;
+      const glazes = state.glazes.map((g, i) =>
+        i === action.index ? { ...g, notes: action.notes } : g,
+      );
+      return {
+        ...state,
+        glazes,
+        meta: { ...state.meta, updatedAt: now() },
+      };
+    }
+
+    case 'REORDER_GLAZES': {
+      const { from, to } = action;
+      if (
+        from < 0 || from >= state.glazes.length ||
+        to < 0 || to >= state.glazes.length ||
+        from === to
+      ) return state;
+      const glazes = [...state.glazes];
+      const [moved] = glazes.splice(from, 1);
+      glazes.splice(to, 0, moved);
+      return {
+        ...state,
+        glazes,
         meta: { ...state.meta, updatedAt: now() },
       };
     }
