@@ -171,7 +171,7 @@ export default function EntryClient({ id }: { id: string }) {
         <header className="px-4 py-3 border-b border-[var(--border)]" data-print-hide>
           <div className="h-4 w-20 bg-[var(--border)] rounded animate-pulse" />
         </header>
-        <div className="max-w-5xl mx-auto px-4 py-6 flex flex-col md:flex-row gap-6">
+        <div className="max-w-6xl mx-auto px-4 py-6 flex flex-col md:flex-row gap-6">
           <div className="flex-1 aspect-[3/4] bg-[var(--border)] rounded animate-pulse" />
           <div className="w-full md:w-72 space-y-4">
             <div className="h-6 w-40 bg-[var(--border)] rounded animate-pulse" />
@@ -215,7 +215,7 @@ export default function EntryClient({ id }: { id: string }) {
         >
           &larr; Back
         </button>
-        <div className="flex items-center gap-2 text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
+        <div className="flex items-center gap-2 text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
           {entry.author && (
             <Link
               href={`/profile/${entry.author.username}`}
@@ -228,12 +228,12 @@ export default function EntryClient({ id }: { id: string }) {
         </div>
       </header>
 
-      <div className="max-w-5xl mx-auto px-4 py-6 flex flex-col md:flex-row gap-6">
+      <div className="max-w-6xl mx-auto px-4 py-6 flex flex-col md:flex-row gap-6">
         {/* Composed SVG — main content */}
         <div className="flex-1 min-w-0">
           {entry.composed_svg ? (
             <div
-              className="w-full bg-[var(--paper-warm)] border border-[var(--border)] rounded-sm p-4"
+              className="w-full bg-[var(--paper-warm)] border border-[var(--border)] rounded-sm p-4 [&_svg]:w-full [&_svg]:h-auto"
               dangerouslySetInnerHTML={{ __html: entry.composed_svg }}
             />
           ) : (
@@ -246,17 +246,17 @@ export default function EntryClient({ id }: { id: string }) {
         </div>
 
         {/* Metadata sidebar */}
-        <aside className="w-full md:w-72 flex-shrink-0 space-y-5" data-print-hide>
-          <h1 className="font-[family-name:var(--font-fraunces)] text-lg text-[var(--text)]">
+        <aside className="w-full md:w-80 flex-shrink-0 space-y-5" data-print-hide>
+          <h1 className="font-[family-name:var(--font-fraunces)] text-xl text-[var(--text)]">
             {entry.name}
           </h1>
 
           {clayBody?.name && (
             <div>
-              <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-muted)]">
+              <span className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-muted)]">
                 Clay body
               </span>
-              <p className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)]">
+              <p className="text-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)]">
                 {clayBody.name}
                 {clayBody.shrinkage != null && (
                   <span className="text-[var(--text-muted)] ml-1">
@@ -269,10 +269,10 @@ export default function EntryClient({ id }: { id: string }) {
 
           {firingNotes && (
             <div>
-              <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-muted)]">
+              <span className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-muted)]">
                 Firing notes
               </span>
-              <p className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] whitespace-pre-wrap">
+              <p className="text-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] whitespace-pre-wrap">
                 {firingNotes}
               </p>
             </div>
@@ -280,14 +280,14 @@ export default function EntryClient({ id }: { id: string }) {
 
           {entry.inspiration_url && (
             <div>
-              <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-muted)]">
+              <span className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-muted)]">
                 Inspiration
               </span>
               <a
                 href={entry.inspiration_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] hover:underline truncate"
+                className="block text-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] hover:underline truncate"
               >
                 {entry.inspiration_url.replace(/^https?:\/\//, '').slice(0, 40)}
                 {entry.inspiration_url.replace(/^https?:\/\//, '').length > 40 ? '...' : ''}
@@ -297,19 +297,19 @@ export default function EntryClient({ id }: { id: string }) {
 
           {firedPhotoUrl && (
             <div>
-              <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-muted)]">
+              <span className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-muted)]">
                 Fired result
               </span>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={firedPhotoUrl}
                 alt="Fired result"
-                className="mt-1 w-full max-h-48 object-cover rounded-sm border border-[var(--border)]"
+                className="mt-1 w-full max-h-64 object-cover rounded-sm border border-[var(--border)]"
               />
             </div>
           )}
 
-          <div className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] space-y-0.5">
+          <div className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] space-y-0.5">
             <p>Created {new Date(entry.created_at).toLocaleDateString()}</p>
             {entry.updated_at !== entry.created_at && (
               <p>Updated {new Date(entry.updated_at).toLocaleDateString()}</p>
@@ -320,32 +320,32 @@ export default function EntryClient({ id }: { id: string }) {
             {isOwner && (
               <Link
                 href={`/design?id=${entry.id}`}
-                className="w-full px-3 py-1.5 text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--paper)] bg-[var(--ink)] border border-[var(--ink)] rounded-sm hover:opacity-90 text-center"
+                className="w-full px-3 py-2 text-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--paper)] bg-[var(--ink)] border border-[var(--ink)] rounded-sm hover:opacity-90 text-center"
               >
                 Edit
               </Link>
             )}
             <button
               onClick={handleToggleBookmark}
-              className="w-full px-3 py-1.5 text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm hover:border-[var(--accent)] cursor-pointer"
+              className="w-full px-3 py-2 text-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm hover:border-[var(--accent)] cursor-pointer"
             >
               {bookmarked ? 'Saved' : 'Save'}
             </button>
             <button
               onClick={handleShareLink}
-              className="w-full px-3 py-1.5 text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm hover:border-[var(--accent)] cursor-pointer"
+              className="w-full px-3 py-2 text-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm hover:border-[var(--accent)] cursor-pointer"
             >
               {copied ? 'Copied' : 'Share Link'}
             </button>
             <button
               onClick={handleDownloadRib}
-              className="w-full px-3 py-1.5 text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm hover:border-[var(--accent)] cursor-pointer"
+              className="w-full px-3 py-2 text-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm hover:border-[var(--accent)] cursor-pointer"
             >
               Download Rib
             </button>
             <Link
               href={`/design?template=${entry.id}`}
-              className="w-full px-3 py-1.5 text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm hover:border-[var(--accent)] text-center"
+              className="w-full px-3 py-2 text-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm hover:border-[var(--accent)] text-center"
             >
               Use as Template
             </Link>
