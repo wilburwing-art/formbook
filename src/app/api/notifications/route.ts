@@ -26,9 +26,14 @@ function createServiceClient() {
 export async function POST(request: Request) {
   const apiKey = request.headers.get('x-api-key');
   const expectedKey = process.env.NOTIFICATION_API_KEY;
+  const origin = request.headers.get('origin') ?? '';
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://formbook-nine.vercel.app';
 
-  // Require API key for webhook calls (optional for development)
-  if (expectedKey && apiKey !== expectedKey) {
+  // Allow: matching API key (external webhooks) OR same-origin (client-side calls)
+  const isSameOrigin = origin === siteUrl || origin === 'http://localhost:3000';
+  const hasValidKey = expectedKey && apiKey === expectedKey;
+
+  if (!isSameOrigin && !hasValidKey) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

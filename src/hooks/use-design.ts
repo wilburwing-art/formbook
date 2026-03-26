@@ -195,6 +195,7 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
         inspiration_url: design.inspirationUrl || null,
         fired_photo_path: design.firedPhotoUrl || null,
         fired_photos: design.firedPhotos?.length ? design.firedPhotos : [],
+        forked_from: design.forkedFrom || null,
         updated_at: new Date().toISOString(),
       };
 
@@ -278,8 +279,33 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
       .eq('id', design.id);
     if (!error) {
       setIsPublic(newValue);
+
+      // Notify subscribers when entry becomes public
+      if (newValue) {
+        const { data: { user } } = await supabase.auth.getUser();
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('display_name, username')
+          .eq('id', user?.id ?? '')
+          .single();
+
+        fetch('/api/notifications', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'new_entry',
+            payload: {
+              entry_id: design.id,
+              entry_name: design.meta.name,
+              artist_name: profile?.display_name || profile?.username || 'Anonymous',
+              artist_id: user?.id,
+              category: design.vessel.profileKey,
+            },
+          }),
+        }).catch(() => { /* notification delivery is best-effort */ });
+      }
     }
-  }, [isAuthenticated, design.id, isPublic]);
+  }, [isAuthenticated, design.id, design.meta.name, design.vessel.profileKey, isPublic]);
 
   // Load is_public state when entry is loaded
   useEffect(() => {
