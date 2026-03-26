@@ -30,55 +30,45 @@ no other platform tells.
 
 ## Scope
 
-### MVP (this build)
-- Auth (Supabase email/password, no OAuth in MVP)
+### MVP — Complete
+- Auth (Supabase email/password + Google/Apple OAuth)
 - Personal form library: save, name, tag, retrieve
 - Design workspace: profile editor + parameter panels + composed page view
 - Isometric pen-style SVG renderer (primary view)
 - Cross-section SVG renderer (companion technical plate)
 - Composed page export: isometric + cross-section + dimensions + rib silhouette on one sheet
-- Standalone rib tool SVG export
-- PNG screenshot export
+- Standalone rib tool SVG export with laser-cutter manufacturing specs
+- PNG screenshot export (resvg-js)
 - Print stylesheet (clean journal page)
 - URL-based template hydration: `?template=<entry_id>` opens a copy with `id` cleared
-- Responsive at 375 / 768 / 1280 px
-- Light/dark theme with persistence
+- Responsive at 375 / 768 / 1280 px (view switcher horizontal scroll on mobile)
+- Light/dark theme with sun/moon icon toggle and persistence
 
-### Deferred to v1.1
-- Social feed (`/feed`)
-- Public profiles (`/profile/[username]`)
-- Public form entries (`/entry/[id]`)
-- Making entries public + rib tool sharing
-- Inspiration source linking (attach a reference image to a journal entry)
-- Fired result photo attachment
-- Gap 2: Compound forms / companions (see note below)
-- Gap 4: Perforated body forms (see note below)
-
-**Gap 2 note:** Compound forms involve a second vessel profile joined to the first (e.g., a
-bottle with a distinct shoulder and neck). The current `PotteryDesign` type has no slot for a
-second `VesselComponent`. When this is designed for v1.1, it will require either a
-`companions?: CompanionComponent[]` field (already stubbed in comments) or a profile-segment
-model. The current architecture does not rule either out, but deliberately does not stub it.
-
-**Gap 4 note:** Perforated body forms (berry bowls, colanders) require a perforation pattern
-layer in the cross-section and isometric renderers. The current type has a commented
-`perforations?: PerforationConfig` stub on `VesselComponent`. No rendering logic is written
-until v1.1.
-
-Do not scaffold or stub any v1.1 route or feature beyond the type comments noted above.
-Their absence is intentional.
+### v1.1 Social Layer — Complete
+- Social feed (`/feed`) with public entry discovery
+- Public profiles (`/profile/[username]`) with bio and public entries
+- Public form entries (`/entry/[id]`) with server-side OG metadata
+- Making entries public + rib tool sharing + template use
+- Inspiration source linking (URL field on entries)
+- Fired result photos — single and multiple (gallery with horizontal scroll)
+- Bookmarking with "Saved" tab in library
+- Follow system (`follows` table)
+- Notification preferences (email/push toggles, category filters, saved search
+  alerts, digest frequency)
+- Email notifications via Resend (new entry, bookmark, digest templates)
+- Web push notifications (service worker + VAPID)
+- Vercel Analytics + custom event tracking (save, export, share, bookmark)
+- Landing page with feature sections and live composed page preview
+- Gap 2: Compound forms / companions (CompanionComponent[] implemented)
+- Gap 4: Perforated body forms (PerforationConfig implemented)
 
 ### Deferred to v1.2+
-
-Ideas and long-range features. No design work until v1.1 ships.
 
 - **"Inquire about this piece" button** — on public entries, lets a visitor express interest
   in purchasing or commissioning the form from the potter. Needs a contact/inquiry flow, not
   just a mailto link.
 - **Kiln space community forum** — rent-a-kiln / shared-studio matchmaking. Entirely separate
   product surface; evaluate whether it belongs in Formbook or is its own thing.
-- **Multiple fired-result photos per entry** — v1.1 has a single fired photo attachment;
-  extend to a gallery (before/after, multiple angles, glaze tests on the same form).
 - **AI form generation from description** — "describe the bowl you want" → generates a
   PotteryDesign + rib tool SVG. Could also feed into ordering a physical rib from a 3D
   printer or commissioning the piece from a local potter.
@@ -92,6 +82,68 @@ Ideas and long-range features. No design work until v1.1 ships.
   test spec defines user flows and assertions; platform-specific runners (XCUITest for iOS,
   Espresso for Android, Playwright for web) consume the spec and execute against their
   respective builds. Parallel Claude Code agents each own one platform runner.
+- **Studio geofence reminders** — push notifications triggered by arriving at or departing
+  the user's pottery studio. On arrival: prompt to log progress on in-progress pieces (pieces
+  drying, bisque-fired, waiting for glaze). On departure: prompt to record what was done in
+  the session (threw, trimmed, glazed, loaded kiln). Requires native app with location
+  permissions, a user-configured studio location, and background geofencing (iOS
+  CLCircularRegion / Android Geofence API). Web fallback: manual "I'm at the studio" toggle
+  with optional scheduled reminders.
+- **Searchable feed and library** — full-text and faceted search across the public feed
+  (v1.1) and personal library. Filter by form type, clay body, firing temp, glaze, tags,
+  date range. Search indexes on entry name, clay body name, firing notes, and tags.
+  Supabase full-text search (`tsvector` / `tsquery`) for the MVP search backend; evaluate
+  Typesense or Meilisearch if query complexity outgrows Postgres. The feed search is public;
+  the library search is scoped to `auth.uid()`.
+- **Siri / voice assistant integration** — hands-free piece status updates via iOS App
+  Intents (iOS 16+) and Android App Actions. Core use case: potter's hands are covered in
+  clay, says "Hey Siri, tell Formbook my cereal bowl is ready for bisque" and the app
+  updates the piece's stage in the background, confirms via Siri speech response. Requires:
+  App Intent definitions with parameters (piece name, target stage); entity resolution to
+  fuzzy-match spoken piece names against the user's inventory with disambiguation ("Did you
+  mean Blue Swirl Bowl or Cobalt Serving Bowl?"); Siri confirmation dialog for feedback.
+  Simpler MVP: Siri Shortcuts without full NL parsing — user sets up a shortcut like "Bisque
+  ready" that prompts them to pick from a list of in-progress pieces. Less magical, faster
+  to build, more reliable. Android equivalent via Google Assistant App Actions. Depends on
+  native app existing first.
+- **Piece lifecycle / stage tracking** — each library entry carries a current stage from an
+  ordered pipeline: `throwing` → `trimming` → `greenware` → `bone-dry` → `bisque-firing` →
+  `bisque` → `glazing` → `glaze-firing` → `finished`. Optional branches: `reclaim` (exits
+  the pipeline at any pre-firing stage) and `seconds` (exits after a firing that didn't meet
+  expectations). Users advance a piece by tapping the next stage; each transition is
+  timestamped so the entry accumulates a full timeline (e.g., "thrown Mar 12, trimmed Mar 13,
+  bisqued Mar 20"). Library and feed views can filter/sort by stage. The stage field is what
+  the Siri integration and geofence reminders act on — "mark cereal bowl as bisque" advances
+  the stage and logs the timestamp. Schema: `stage text not null default 'throwing'` and
+  `stage_history jsonb default '[]'` on the `entries` table.
+- **Sketchbook library layout** — an alternative library view that renders entry thumbnails
+  as an organic, densely packed page inspired by industrial design sketchbooks. No grid, no
+  columns. Thumbnails are placed via a bin-packing / tessellation algorithm that fills the
+  viewport like a puzzle: each composed-page SVG earns its spot through the negative space
+  left by its neighbors. Key properties:
+  - **Variable scale:** thumbnails render at different sizes based on entry recency, detail
+    level, or user pinning. A primary form gets a large isometric plate; a quick study gets
+    a palm-sized silhouette cluster.
+  - **Rotation:** entries are rotated to fit — 0°, 15°, -10°, 90° — mimicking the way a
+    designer turns the page to wedge a long elevation into a sliver of remaining space.
+    Orientation is algorithmically chosen to minimize wasted area.
+  - **Edge-to-edge density:** sketches bleed up to each other, separated only by stroke
+    weight difference or a hairline gap. Occasionally two thumbnails share a border like
+    countries on a map. The overall impression is density with rhythm — your eye doesn't
+    get stuck because variation in scale, tone, and orientation creates natural flow.
+  - **Shading / tonal variation:** entries at different lifecycle stages (greenware vs.
+    fired vs. glazed) could carry different visual treatments — lighter linework for
+    early-stage forms, bolder rendering for resolved pieces — so tonal contrast does
+    spatial work and prevents visual collision.
+  - **Annotation fragments:** scattered metadata (clay body, date, shorthand stage labels)
+    rendered at odd angles matching their parent thumbnail, in annotation-weight type.
+  - **Algorithm:** evaluate rectangle bin-packing (e.g., shelf-pack, potpack) with rotation
+    support as the layout engine. Fall back to a masonry layout if packing is too slow for
+    large libraries (>200 entries). The layout recomputes on resize.
+  - **Interaction:** click any thumbnail to open the entry. Hover lifts it slightly above
+    neighbors (z-index + subtle shadow) so it reads clearly without disrupting the pack.
+  This view sits alongside the existing grid view as a toggle. It is the library's
+  personality — the visual equivalent of flipping through a packed studio sketchbook.
 
 ---
 
@@ -138,9 +190,9 @@ Weight and dash pattern carry all the meaning.
 
 | Usage | Font | Size | Weight |
 |---|---|---|---|
-| Dimension values | IBM Plex Mono | 9px | 400 |
-| Form name | Fraunces | 13px | 400 |
-| Clay body / notes | IBM Plex Mono | 8px | 400 |
+| Dimension values | IBM Plex Mono | 11px | 400 |
+| Form name | Fraunces | 16px | 400 |
+| Clay body / notes | IBM Plex Mono | 9px | 400 |
 | Panel labels | IBM Plex Mono | 10px | 400 |
 
 Annotations in SVG outputs must be inlined as text elements with `font-family: 'IBM Plex Mono',
@@ -755,30 +807,82 @@ centerline path starts at top of form and ends at bottom.
 
 ---
 
-## Supabase Schema (MVP)
-
-Supabase is in MVP scope. Personal storage is not optional.
+## Supabase Schema
 
 ```sql
+-- Core entries table
 create table entries (
-  id          uuid primary key default gen_random_uuid(),
-  user_id     uuid references auth.users not null,
-  name        text not null default 'Untitled',
-  design      jsonb not null,
-  composed_svg text,               -- null allowed; see composed_svg lifecycle
-  created_at  timestamptz default now(),
-  updated_at  timestamptz default now()
+  id               uuid primary key default gen_random_uuid(),
+  user_id          uuid references auth.users not null,
+  name             text not null default 'Untitled',
+  design           jsonb not null,
+  composed_svg     text,
+  is_public        boolean default false,
+  inspiration_url  text,
+  fired_photo_path text,
+  fired_photos     text[] default '{}',
+  created_at       timestamptz default now(),
+  updated_at       timestamptz default now()
 );
 
-alter table entries enable row level security;
-create policy "owner access" on entries
-  for all using (auth.uid() = user_id);
+-- User profiles
+create table profiles (
+  id           uuid primary key references auth.users,
+  username     text unique not null,
+  display_name text not null default '',
+  bio          text not null default '',
+  created_at   timestamptz default now(),
+  updated_at   timestamptz default now()
+);
 
-create index on entries (user_id, updated_at desc);
+-- Bookmarks
+create table bookmarks (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid references auth.users not null,
+  entry_id   uuid references entries(id) on delete cascade not null,
+  created_at timestamptz default now(),
+  unique (user_id, entry_id)
+);
+
+-- Follows
+create table follows (
+  follower_id uuid references auth.users not null,
+  followed_id uuid references auth.users not null,
+  created_at  timestamptz default now(),
+  primary key (follower_id, followed_id)
+);
+
+-- Notification preferences (auto-created on signup)
+create table notification_preferences (
+  user_id              uuid primary key references auth.users on delete cascade,
+  email_enabled        boolean default true,
+  push_enabled         boolean default false,
+  notify_new_public    boolean default true,
+  notify_bookmarked    boolean default true,
+  notify_followed_artist boolean default true,
+  category_filters     text[] default '{}',
+  saved_searches       jsonb default '[]',
+  digest_frequency     text default 'instant',
+  created_at           timestamptz default now(),
+  updated_at           timestamptz default now()
+);
+
+-- Push subscriptions
+create table push_subscriptions (
+  id       uuid primary key default gen_random_uuid(),
+  user_id  uuid references auth.users not null,
+  endpoint text not null,
+  keys     jsonb not null,
+  created_at timestamptz default now(),
+  unique (user_id, endpoint)
+);
 ```
+
+All tables have RLS policies. Profiles auto-created via trigger on signup.
 
 `lib/supabase/client.ts` — browser client (anon key)
 `lib/supabase/server.ts` — server client (server components only)
+`lib/supabase/storage.ts` — file upload (single + multi-photo)
 
 ---
 
@@ -786,9 +890,10 @@ create index on entries (user_id, updated_at desc);
 
 ### Sign-in / sign-up
 
-`/app/auth/page.tsx` — email/password only. No OAuth in MVP. After successful auth, redirect
-to the URL stored in the `returnTo` query param if present and same-origin, otherwise redirect
-to `/library`.
+`/app/auth/page.tsx` — email/password + Google and Apple OAuth. After successful auth,
+redirect to the URL stored in the `returnTo` query param if present and same-origin,
+otherwise redirect to `/library`. OAuth callback at `/auth/callback/route.ts` exchanges
+the code for a session and redirects.
 
 ### Anonymous workspace
 
@@ -816,7 +921,7 @@ The `returnTo` param must be URL-encoded and validated as a same-origin path bef
 
 ## Execution Plan
 
-Phases 0–9 are complete. 76 tests passing, zero build errors.
+All phases complete. 268 unit tests + 181 E2E tests = 449 total. Zero build errors.
 
 | Phase | Summary | Status |
 |---|---|---|
@@ -830,6 +935,14 @@ Phases 0–9 are complete. 76 tests passing, zero build errors.
 | 7 | Workspace assembly (form-selector, stats-bar, export-bar, view-switcher, parameter-panel, design-workspace, composed-page export, screenshot, print) | Done |
 | 8 | Library and auth (auth page, library page, design page, landing page) | Done |
 | 9 | Polish (print, responsive QA, theme toggle, accessibility, empty states) | Done |
+| 10 | Bug fixes (curve editor propagation, rib tool SVG, font sizes, nesting view, OG metadata) | Done |
+| 11 | Playwright E2E (parallel 375/768/1280, smoke tests, performance, rib download verification) | Done |
+| 12 | v1.1 social (feed, profiles, entries, bookmarks, sharing — all pre-existing, verified) | Done |
+| 13 | Multi-photo (fired_photos array, gallery UI, upload in workspace Notes panel) | Done |
+| 14 | OAuth (Google + Apple sign-in with callback route) | Done |
+| 15 | Notifications (preferences schema, settings UI, Resend email, web push, follows table) | Done |
+| 16 | Analytics (Vercel Analytics + SpeedInsights, custom event tracking) | Done |
+| 17 | Landing page (hero, features, how-it-works, bottom CTA) | Done |
 
 ### Responsive bottom sheet (375px)
 
@@ -849,24 +962,66 @@ The parameter panel at 375px renders as a bottom sheet using the Vaul `Drawer` c
 ```
 formbook/
 ├── docs/
-│   └── reference/
-│       ├── sketch-01.png through sketch-05.png
-│       └── reference-frame.svg        # Visual contract — stroke hierarchy
+│   ├── reference/
+│   │   ├── sketch-01.png through sketch-05.png
+│   │   └── reference-frame.svg        # Visual contract — stroke hierarchy
+│   └── screenshots/                   # Design review screenshots (gitignored)
+├── e2e/                               # Playwright E2E tests (375/768/1280)
+│   ├── landing.spec.ts
+│   ├── design-workspace.spec.ts
+│   ├── auth.spec.ts
+│   ├── library.spec.ts
+│   ├── navigation.spec.ts
+│   ├── fixes-validation.spec.ts
+│   ├── mobile-tablet.spec.ts
+│   ├── checklist.spec.ts
+│   ├── smoke-test.spec.ts
+│   ├── curve-editor-e2e.spec.ts
+│   ├── rib-tool-download.spec.ts
+│   └── performance.spec.ts
+├── public/
+│   └── sw.js                          # Service worker for web push
+├── playwright.config.ts               # 3 viewport projects, Chromium
 ├── src/
 │   ├── app/
-│   │   ├── layout.tsx
-│   │   ├── page.tsx
+│   │   ├── layout.tsx                 # Analytics, SpeedInsights, OG metadata
+│   │   ├── page.tsx                   # Landing page with features
 │   │   ├── globals.css                # All CSS vars, font imports, both themes
+│   │   ├── api/
+│   │   │   └── notifications/
+│   │   │       └── route.ts           # Email/push notification dispatch
 │   │   ├── auth/
+│   │   │   ├── page.tsx               # Email/password + Google/Apple OAuth
+│   │   │   └── callback/
+│   │   │       └── route.ts           # OAuth callback handler
+│   │   ├── design/
+│   │   │   └── page.tsx
+│   │   ├── entry/
+│   │   │   └── [id]/
+│   │   │       ├── page.tsx           # Server component with generateMetadata
+│   │   │       └── entry-client.tsx   # Client component with gallery + actions
+│   │   ├── feed/
 │   │   │   └── page.tsx
 │   │   ├── library/
 │   │   │   └── page.tsx
-│   │   └── design/
-│   │       └── page.tsx
+│   │   ├── profile/
+│   │   │   └── [username]/
+│   │   │       └── page.tsx
+│   │   └── settings/
+│   │       └── page.tsx               # Profile + notification preferences
 │   ├── lib/
 │   │   ├── supabase/
 │   │   │   ├── client.ts
-│   │   │   └── server.ts
+│   │   │   ├── server.ts
+│   │   │   └── storage.ts            # File upload (single + multi-photo)
+│   │   ├── email/
+│   │   │   ├── send.ts               # Resend wrapper
+│   │   │   └── templates/
+│   │   │       ├── new-entry.ts
+│   │   │       ├── bookmark.ts
+│   │   │       └── digest.ts
+│   │   ├── push/
+│   │   │   └── register.ts           # Web push subscription management
 │   │   ├── geometry/
 │   │   │   ├── types.ts
 │   │   │   ├── profiles.ts
