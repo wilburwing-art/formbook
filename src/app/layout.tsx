@@ -15,7 +15,10 @@ const fraunces = Fraunces({
   weight: ["400", "600", "700"],
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://formbook-nine.vercel.app';
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "Formbook",
   description: "A potter's studio journal — document, reproduce, and share your ceramic forms",
   openGraph: {
@@ -23,6 +26,7 @@ export const metadata: Metadata = {
     description: "A potter's studio journal — document, reproduce, and share your ceramic forms",
     type: "website",
     siteName: "Formbook",
+    url: siteUrl,
   },
   twitter: {
     card: "summary",
