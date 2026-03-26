@@ -112,10 +112,10 @@ test.describe('Theme persistence', () => {
   test('dark theme toggle applies data-theme attribute', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
 
-    // Find and click dark mode toggle
-    const darkBtn = page.getByText('Dark', { exact: true });
-    if (await darkBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
-      await darkBtn.click();
+    // Find the theme toggle button (now an icon button with aria-label)
+    const themeBtn = page.getByRole('button', { name: /switch to dark theme/i });
+    if (await themeBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
+      await themeBtn.click();
       await page.waitForTimeout(500);
 
       // Check that the theme attribute changed
@@ -127,7 +127,7 @@ test.describe('Theme persistence', () => {
       expect(stored).toBe('dark');
 
       // Toggle back to light to leave clean state
-      const lightBtn = page.getByText('Light', { exact: true });
+      const lightBtn = page.getByRole('button', { name: /switch to light theme/i });
       if (await lightBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
         await lightBtn.click();
         await page.waitForTimeout(300);
