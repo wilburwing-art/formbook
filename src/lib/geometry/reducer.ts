@@ -168,6 +168,27 @@ export function designReducer(
         meta: { ...state.meta, updatedAt: now() },
       };
 
+    case 'ADD_FIRED_PHOTO': {
+      const photos = [...(state.firedPhotos ?? []), action.path];
+      return {
+        ...state,
+        firedPhotos: photos,
+        firedPhotoUrl: state.firedPhotoUrl ?? action.path,
+        meta: { ...state.meta, updatedAt: now() },
+      };
+    }
+
+    case 'REMOVE_FIRED_PHOTO': {
+      const photos = [...(state.firedPhotos ?? [])];
+      photos.splice(action.index, 1);
+      return {
+        ...state,
+        firedPhotos: photos.length > 0 ? photos : undefined,
+        firedPhotoUrl: photos[0] ?? undefined,
+        meta: { ...state.meta, updatedAt: now() },
+      };
+    }
+
     case 'ADD_COMPANION': {
       const companions = [...(state.companions ?? []), action.companion];
       return {

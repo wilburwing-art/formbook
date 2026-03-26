@@ -236,6 +236,7 @@ export interface PotteryDesign {
   companions?: CompanionComponent[];
   inspirationUrl?: string;
   firedPhotoUrl?: string;
+  firedPhotos?: string[];
 }
 
 // ---- Companion forms (v1.1) -----------------------------------------------
@@ -470,6 +471,8 @@ export type DesignAction =
   | { type: 'SET_ENTRY_ID'; id: string }
   | { type: 'SET_INSPIRATION_URL'; url: string }
   | { type: 'SET_FIRED_PHOTO_URL'; url: string }
+  | { type: 'ADD_FIRED_PHOTO'; path: string }
+  | { type: 'REMOVE_FIRED_PHOTO'; index: number }
   | { type: 'ADD_COMPANION'; companion: CompanionComponent }
   | { type: 'REMOVE_COMPANION'; index: number }
   | { type: 'SET_COMPANION'; index: number; patch: Partial<CompanionComponent> }

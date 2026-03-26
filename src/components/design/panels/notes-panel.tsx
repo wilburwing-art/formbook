@@ -16,8 +16,8 @@ export function NotesPanel({ design, dispatch }: PanelProps) {
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   const handlePhotoUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
 
     setUploadError(null);
     setUploading(true);
@@ -34,18 +34,50 @@ export function NotesPanel({ design, dispatch }: PanelProps) {
         return;
       }
 
-      const path = await uploadEntryFile(user.id, design.id, file, 'fired-photo');
-      dispatch({ type: 'SET_FIRED_PHOTO_URL', url: path });
+      const existingCount = design.firedPhotos?.length ?? 0;
+
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const ext = file.name.split('.').pop() ?? 'jpg';
+        const slot = `fired-photo` as const;
+        // Use index-based naming to avoid collisions
+        const index = existingCount + i;
+        const path = index === 0 && !design.firedPhotoUrl
+          ? await uploadEntryFile(user.id, design.id, file, slot)
+          : await (async () => {
+            const supabase = createClient();
+            const p = `${user.id}/${design.id}/fired-${index}.${ext}`;
+            const { error } = await supabase.storage
+              .from('entry-attachments')
+              .upload(p, file, { upsert: true });
+            if (error) throw error;
+            return p;
+          })();
+
+        dispatch({ type: 'ADD_FIRED_PHOTO', path });
+      }
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Upload failed');
     } finally {
       setUploading(false);
+      // Reset the input so the same file can be re-selected
+      e.target.value = '';
     }
-  }, [design.id, dispatch]);
+  }, [design.id, design.firedPhotoUrl, design.firedPhotos?.length, dispatch]);
 
-  const firedPhotoPublicUrl = design.firedPhotoUrl
-    ? getPublicUrl(design.firedPhotoUrl)
-    : null;
+  const handleRemovePhoto = useCallback((index: number) => {
+    dispatch({ type: 'REMOVE_FIRED_PHOTO', index });
+  }, [dispatch]);
+
+  // Build gallery URLs — prefer firedPhotos array, fall back to single
+  const photoUrls: { path: string; url: string }[] = [];
+  if (design.firedPhotos && design.firedPhotos.length > 0) {
+    for (const path of design.firedPhotos) {
+      photoUrls.push({ path, url: getPublicUrl(path) });
+    }
+  } else if (design.firedPhotoUrl) {
+    photoUrls.push({ path: design.firedPhotoUrl, url: getPublicUrl(design.firedPhotoUrl) });
+  }
 
   return (
     <section className="flex flex-col gap-3">
@@ -84,27 +116,46 @@ export function NotesPanel({ design, dispatch }: PanelProps) {
       </label>
       <div className="flex flex-col gap-1">
         <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
-          Fired result photo
+          Fired result photo{photoUrls.length > 1 ? 's' : ''}
         </span>
-        {firedPhotoPublicUrl && (
-          <img
-            src={firedPhotoPublicUrl}
-            alt="Fired result"
-            className="w-full max-h-40 object-cover rounded-sm border border-[var(--border)]"
-          />
+
+        {/* Photo gallery */}
+        {photoUrls.length > 0 && (
+          <div className="flex gap-1.5 overflow-x-auto scrollbar-hide pb-1">
+            {photoUrls.map((photo, i) => (
+              <div key={photo.path} className="relative shrink-0 group">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={photo.url}
+                  alt={`Fired result ${i + 1}`}
+                  className="w-20 h-20 object-cover rounded-sm border border-[var(--border)]"
+                />
+                <button
+                  onClick={() => handleRemovePhoto(i)}
+                  className="absolute -top-1 -right-1 w-4 h-4 bg-[var(--ink)] text-[var(--paper)] rounded-full text-[8px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                  aria-label={`Remove photo ${i + 1}`}
+                >
+                  x
+                </button>
+              </div>
+            ))}
+          </div>
         )}
-        <input
-          type="file"
-          accept="image/*"
-          onChange={handlePhotoUpload}
-          disabled={uploading}
-          className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]"
-        />
-        {uploading && (
-          <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
-            Uploading...
+
+        {/* Upload input — accepts multiple files */}
+        <label className="flex items-center gap-2 px-2 py-1.5 border border-dashed border-[var(--border)] rounded-sm cursor-pointer hover:border-[var(--accent)] transition-colors">
+          <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
+            {uploading ? 'Uploading...' : photoUrls.length > 0 ? '+ Add photos' : 'Upload photos'}
           </span>
-        )}
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={handlePhotoUpload}
+            disabled={uploading}
+            className="hidden"
+          />
+        </label>
         {uploadError && (
           <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-red-600 dark:text-red-400">
             {uploadError}
