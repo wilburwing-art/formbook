@@ -283,7 +283,7 @@ test.describe('Mobile navigation', () => {
     await expect(page.locator('h1')).toContainText('Formbook');
     // CTA buttons should be visible and tappable
     await expect(page.getByRole('link', { name: 'Get started' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'My library' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Browse forms' })).toBeVisible();
   });
 
   test('nav links work on mobile', async ({ page }) => {
