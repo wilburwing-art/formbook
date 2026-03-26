@@ -50,9 +50,19 @@ export function GlazePanel({ design, dispatch }: PanelProps) {
 
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)]">
-        Glazes
-      </h3>
+      <div className="flex items-center justify-between">
+        <h3 className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)]">
+          Glazes
+        </h3>
+        <a
+          href="https://claude.ai/public/artifacts/e28cca44-8e8d-4fdf-a3f7-d4bf55e5d0de"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] hover:underline"
+        >
+          Glaze reference
+        </a>
+      </div>
 
       {glazes.length === 0 && (
         <p className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
