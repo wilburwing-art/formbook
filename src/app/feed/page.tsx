@@ -1,14 +1,25 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { EntryCard, type EntryCardData } from '@/components/entry-card';
 import { useBookmarks } from '@/hooks/use-bookmarks';
+import { LIFECYCLE_STAGES, STAGE_LABELS, STAGE_COLORS, type LifecycleStage } from '@/lib/geometry/types';
+
+const CATEGORIES = [
+  'Bowls', 'Flat Forms', 'Drinking Vessels', 'Bakeware', 'Storage',
+  'Vases', 'Pitchers', 'Planters', 'Brewing', 'Accessories',
+  'Pet', 'Fermentation', 'Lighting', 'Decorative', 'Small Forms',
+];
 
 export default function FeedPage() {
-  const [entries, setEntries] = useState<EntryCardData[]>([]);
+  const [entries, setEntries] = useState<(EntryCardData & { lifecycle_stage?: string; category?: string; clay_name?: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const { isBookmarked, toggleBookmark, isAuthenticated } = useBookmarks();
+
+  const [search, setSearch] = useState('');
+  const [stageFilter, setStageFilter] = useState<string | null>(null);
+  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -17,24 +28,31 @@ export default function FeedPage() {
       const { data } = await supabase
         .from('entries')
         .select(`
-          id, name, design, composed_svg, fired_photo_path, updated_at,
+          id, name, design, composed_svg, fired_photo_path, updated_at, lifecycle_stage,
           profiles!entries_profile_id_fkey ( username, display_name )
         `)
         .eq('is_public', true)
         .order('updated_at', { ascending: false })
-        .limit(50);
+        .limit(100);
 
       if (data) {
         setEntries(
           data.map((row) => {
             const profile = row.profiles as unknown as { username: string; display_name: string } | null;
+            const design = row.design as Record<string, unknown>;
+            const vessel = design.vessel as Record<string, unknown> | undefined;
+            const clayBody = design.clayBody as Record<string, unknown> | undefined;
+
             return {
               id: row.id,
               name: row.name,
-              design: row.design as Record<string, unknown>,
+              design,
               composed_svg: row.composed_svg,
               fired_photo_path: row.fired_photo_path,
               updated_at: row.updated_at,
+              lifecycle_stage: (row as Record<string, unknown>).lifecycle_stage as string | undefined,
+              category: vessel?.profileKey as string | undefined,
+              clay_name: clayBody?.name as string | undefined,
               author: profile ? { username: profile.username, display_name: profile.display_name } : undefined,
             };
           }),
@@ -44,6 +62,39 @@ export default function FeedPage() {
     }
     load();
   }, []);
+
+  const filtered = useMemo(() => {
+    let result = entries;
+
+    if (search) {
+      const q = search.toLowerCase();
+      result = result.filter(e =>
+        e.name.toLowerCase().includes(q) ||
+        e.clay_name?.toLowerCase().includes(q) ||
+        e.author?.display_name?.toLowerCase().includes(q) ||
+        e.author?.username?.toLowerCase().includes(q)
+      );
+    }
+
+    if (stageFilter) {
+      result = result.filter(e => e.lifecycle_stage === stageFilter);
+    }
+
+    if (categoryFilter) {
+      // Match category from profileKey
+      result = result.filter(e => {
+        const key = e.category ?? '';
+        return key.toLowerCase().includes(categoryFilter.toLowerCase());
+      });
+    }
+
+    return result;
+  }, [entries, search, stageFilter, categoryFilter]);
+
+  const activeStages = useMemo(() => {
+    const stages = new Set(entries.map(e => e.lifecycle_stage).filter(Boolean));
+    return LIFECYCLE_STAGES.filter(s => stages.has(s));
+  }, [entries]);
 
   if (loading) {
     return (
@@ -68,21 +119,78 @@ export default function FeedPage() {
 
   return (
     <div className="min-h-screen bg-[var(--paper)]">
-      <header className="px-4 py-3 border-b border-[var(--border)]">
-        <h1 className="font-[family-name:var(--font-fraunces)] text-base text-[var(--text)]">
-          Feed
-        </h1>
+      <header className="px-4 py-3 border-b border-[var(--border)] space-y-3">
+        <div className="flex items-center justify-between">
+          <h1 className="font-[family-name:var(--font-fraunces)] text-base text-[var(--text)]">
+            Feed
+          </h1>
+          <span className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
+            {filtered.length} form{filtered.length !== 1 ? 's' : ''}
+          </span>
+        </div>
+
+        {/* Search */}
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search forms, artists, clay bodies..."
+          className="w-full px-3 py-1.5 text-xs font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm bg-[var(--surface)] text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
+        />
+
+        {/* Filters */}
+        <div className="flex flex-wrap gap-1.5">
+          {/* Stage filters */}
+          {activeStages.length > 1 && activeStages.map(stage => (
+            <button
+              key={stage}
+              onClick={() => setStageFilter(stageFilter === stage ? null : stage)}
+              className={`text-[8px] px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] border transition-colors cursor-pointer ${
+                stageFilter === stage
+                  ? 'text-white border-transparent'
+                  : 'text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--ink-light)]'
+              }`}
+              style={stageFilter === stage ? { backgroundColor: STAGE_COLORS[stage] } : undefined}
+            >
+              {STAGE_LABELS[stage]}
+            </button>
+          ))}
+
+          {/* Category filters */}
+          {CATEGORIES.map(cat => (
+            <button
+              key={cat}
+              onClick={() => setCategoryFilter(categoryFilter === cat ? null : cat)}
+              className={`text-[8px] px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] border transition-colors cursor-pointer ${
+                categoryFilter === cat
+                  ? 'bg-[var(--ink)] text-[var(--paper)] border-[var(--ink)]'
+                  : 'text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--ink-light)]'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+
+          {(stageFilter || categoryFilter || search) && (
+            <button
+              onClick={() => { setSearch(''); setStageFilter(null); setCategoryFilter(null); }}
+              className="text-[8px] px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] cursor-pointer hover:underline"
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
       </header>
 
-      {entries.length === 0 ? (
+      {filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20">
           <p className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
-            No public forms yet.
+            {entries.length === 0 ? 'No public forms yet.' : 'No forms match your filters.'}
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 px-4 py-4 pb-8">
-          {entries.map((entry) => (
+          {filtered.map((entry) => (
             <EntryCard
               key={entry.id}
               entry={entry}
