@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup } from '@/components/ui/toggle-group';
 import { EntryCard, type EntryCardData } from '@/components/entry-card';
+import { SketchbookView, type SketchbookEntry } from '@/components/sketchbook-view';
 import { getPublicUrl } from '@/lib/supabase/storage';
 
 interface LibraryEntry {
@@ -28,6 +29,7 @@ export default function LibraryPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [tab, setTab] = useState<Tab>('mine');
+  const [viewMode, setViewMode] = useState<'grid' | 'sketchbook'>('grid');
 
   useEffect(() => {
     async function load() {
@@ -195,6 +197,34 @@ export default function LibraryPage() {
           onChange={(e) => setSearch(e.target.value)}
           className="w-full max-w-xs px-2 py-1 text-xs font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm bg-[var(--surface)] text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
         />
+        {tab === 'mine' && (
+          <div className="flex gap-1 shrink-0">
+            <button
+              onClick={() => setViewMode('grid')}
+              className={`p-1.5 rounded-sm border transition-colors cursor-pointer ${viewMode === 'grid' ? 'bg-[var(--ink)] text-[var(--paper)] border-[var(--ink)]' : 'text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--ink)]'}`}
+              aria-label="Grid view"
+            >
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+                <rect x="0" y="0" width="5" height="5" rx="0.5" />
+                <rect x="7" y="0" width="5" height="5" rx="0.5" />
+                <rect x="0" y="7" width="5" height="5" rx="0.5" />
+                <rect x="7" y="7" width="5" height="5" rx="0.5" />
+              </svg>
+            </button>
+            <button
+              onClick={() => setViewMode('sketchbook')}
+              className={`p-1.5 rounded-sm border transition-colors cursor-pointer ${viewMode === 'sketchbook' ? 'bg-[var(--ink)] text-[var(--paper)] border-[var(--ink)]' : 'text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--ink)]'}`}
+              aria-label="Sketchbook view"
+            >
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+                <rect x="0" y="0" width="4" height="6" rx="0.5" transform="rotate(-5 2 3)" />
+                <rect x="5" y="1" width="5" height="4" rx="0.5" transform="rotate(3 7.5 3)" />
+                <rect x="1" y="7" width="6" height="4" rx="0.5" transform="rotate(2 4 9)" />
+                <rect x="8" y="6" width="3" height="5" rx="0.5" transform="rotate(-4 9.5 8.5)" />
+              </svg>
+            </button>
+          </div>
+        )}
       </div>
 
       {loadError && (
@@ -221,6 +251,18 @@ export default function LibraryPage() {
               </Button>
             )}
           </div>
+        ) : viewMode === 'sketchbook' ? (
+          <SketchbookView
+            entries={filteredMine.map((e): SketchbookEntry => ({
+              id: e.id,
+              name: e.name,
+              composed_svg: e.composed_svg,
+              lifecycle_stage: (e.design as Record<string, unknown>).lifecycleStage as string | undefined,
+              updated_at: e.updated_at,
+              clay_name: ((e.design as Record<string, unknown>).clayBody as Record<string, unknown> | undefined)?.name as string | undefined,
+            }))}
+            className="px-4 pb-8"
+          />
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 px-4 pb-8">
             {filteredMine.map((entry) => (
