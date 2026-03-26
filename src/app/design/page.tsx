@@ -49,6 +49,7 @@ function DesignContent() {
             const design = deserialize(JSON.stringify(data.design));
             if (templateId) {
               design.id = undefined;
+              design.forkedFrom = templateId;
             } else {
               design.id = loadId;
             }

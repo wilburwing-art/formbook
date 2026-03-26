@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { ToggleGroup } from '@/components/ui/toggle-group';
 import type { AssemblyResult } from '@/lib/geometry/types';
 
-type ActiveView = 'composed' | 'isometric' | 'elevation' | 'cross-section' | 'rim-detail' | 'foot-detail' | 'lid-detail' | 'handle-detail';
+type ActiveView = 'composed' | 'isometric' | 'elevation' | 'cross-section' | 'rendered' | 'rim-detail' | 'foot-detail' | 'lid-detail' | 'handle-detail';
 
 interface ViewSwitcherProps {
   activeView: ActiveView;
@@ -18,6 +18,7 @@ const BASE_OPTIONS: { value: ActiveView; label: string }[] = [
   { value: 'isometric', label: 'Isometric' },
   { value: 'elevation', label: 'Elevation' },
   { value: 'cross-section', label: 'Section' },
+  { value: 'rendered', label: 'Rendered' },
 ];
 
 export function ViewSwitcher({ activeView, setActiveView, assembly, className }: ViewSwitcherProps) {

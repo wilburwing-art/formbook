@@ -44,8 +44,92 @@ const CLAY_CATEGORIES: { label: string; options: { value: string; label: string 
     }));
 })();
 
+const inputClass =
+  'w-full px-2 py-1 text-[10px] font-[family-name:var(--font-ibm-plex-mono)] bg-[var(--surface)] border border-[var(--border)] rounded-sm text-[var(--text-primary)] outline-none';
+
+function CustomClayFields({ design, dispatch }: PanelProps) {
+  const { clayBody } = design;
+  return (
+    <div className="flex flex-col gap-2 mt-1">
+      <label className="flex flex-col gap-0.5">
+        <span className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">Name</span>
+        <input
+          type="text"
+          value={clayBody.name}
+          placeholder="e.g. Riverbank Red"
+          onChange={(e) => dispatch({ type: 'SET_CLAY_CUSTOM', patch: { name: e.target.value } })}
+          className={inputClass}
+        />
+      </label>
+      <label className="flex flex-col gap-0.5">
+        <span className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">Source / Origin</span>
+        <input
+          type="text"
+          value={clayBody.source ?? ''}
+          placeholder="e.g. Willow Creek, OR"
+          onChange={(e) => dispatch({ type: 'SET_CLAY_CUSTOM', patch: { source: e.target.value || undefined } })}
+          className={inputClass}
+        />
+      </label>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="flex flex-col gap-0.5">
+          <span className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">Shrinkage %</span>
+          <input
+            type="number"
+            min={0}
+            max={30}
+            step={0.1}
+            value={clayBody.shrinkage * 100}
+            onChange={(e) => {
+              const pct = parseFloat(e.target.value);
+              if (!isNaN(pct)) dispatch({ type: 'SET_CLAY_CUSTOM', patch: { shrinkage: pct / 100 } });
+            }}
+            className={inputClass}
+          />
+        </label>
+        <label className="flex flex-col gap-0.5">
+          <span className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">Density g/cm3</span>
+          <input
+            type="number"
+            min={0.5}
+            max={3}
+            step={0.01}
+            value={clayBody.density}
+            onChange={(e) => {
+              const d = parseFloat(e.target.value);
+              if (!isNaN(d)) dispatch({ type: 'SET_CLAY_CUSTOM', patch: { density: d } });
+            }}
+            className={inputClass}
+          />
+        </label>
+      </div>
+      <label className="flex flex-col gap-0.5">
+        <span className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">Cone</span>
+        <input
+          type="text"
+          value={clayBody.cone ?? ''}
+          placeholder="e.g. 6, 06-02"
+          onChange={(e) => dispatch({ type: 'SET_CLAY_CUSTOM', patch: { cone: e.target.value || undefined } })}
+          className={inputClass}
+        />
+      </label>
+      <label className="flex flex-col gap-0.5">
+        <span className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">Description</span>
+        <input
+          type="text"
+          value={clayBody.description}
+          placeholder="Notes about this clay"
+          onChange={(e) => dispatch({ type: 'SET_CLAY_CUSTOM', patch: { description: e.target.value } })}
+          className={inputClass}
+        />
+      </label>
+    </div>
+  );
+}
+
 export function ClayPanel({ design, dispatch }: PanelProps) {
   const { clayBody } = design;
+  const isCustom = clayBody.key === 'custom';
   const selected = CLAY_BODIES[clayBody.key];
 
   return (
@@ -68,7 +152,15 @@ export function ClayPanel({ design, dispatch }: PanelProps) {
           </optgroup>
         ))}
       </select>
-      {selected && (
+      {isCustom ? (
+        <>
+          <CustomClayFields design={design} dispatch={dispatch} />
+          <ShrinkageCard
+            clayBody={design.clayBody}
+            wetDiameterMm={design.vessel.rimDiameterMm}
+          />
+        </>
+      ) : selected ? (
         <>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] mt-1">
             <dt>Shrinkage</dt>
@@ -114,7 +206,7 @@ export function ClayPanel({ design, dispatch }: PanelProps) {
             wetDiameterMm={design.vessel.rimDiameterMm}
           />
         </>
-      )}
+      ) : null}
     </section>
   );
 }

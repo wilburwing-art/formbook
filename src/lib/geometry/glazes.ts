@@ -46,6 +46,12 @@ export interface GlazeData {
   isRecipe?: boolean;
   /** Recipe source URL or book reference. */
   recipeSource?: string;
+  /** Approximate hex swatch color for 3D preview rendering. */
+  hex?: string;
+  /** URL to manufacturer/brand product page. */
+  brandUrl?: string;
+  /** Search term for Glazy.org feed link. */
+  glazySearch?: string;
 }
 
 // ---- Category display labels -----------------------------------------------
@@ -81,6 +87,9 @@ const AMACO_PC: Record<string, GlazeData> = {
     layering: 'Top-tier layering glaze. Pairs with all PC, Celadon, and Shino glazes.',
     studioNotes: 'A top seller. The rutile creates crystalline blue effects. Protect kiln shelves.',
     category: 'amaco-potters-choice',
+    hex: '#4a7a9a',
+    brandUrl: 'https://shop.amaco.com/pc-20-blue-rutile/',
+    glazySearch: 'PC-20 Blue Rutile',
   },
   'pc-25': {
     name: 'Textured Turquoise',
@@ -96,6 +105,9 @@ const AMACO_PC: Record<string, GlazeData> = {
     layering: 'Combines well with PC-17 Honey Flux, PC-20 Blue Rutile, PC-31 Oatmeal.',
     studioNotes: 'Great for textured ware. Green-to-aqua shift with thickness gives natural variation.',
     category: 'amaco-potters-choice',
+    hex: '#5aaa9a',
+    brandUrl: 'https://shop.amaco.com/pc-25-textured-turquoise/',
+    glazySearch: 'PC-25 Textured Turquoise',
   },
   'pc-27': {
     name: 'Tourmaline',
@@ -111,6 +123,9 @@ const AMACO_PC: Record<string, GlazeData> = {
     layering: 'Reliable partner for layering experiments.',
     studioNotes: 'One of the more stable/predictable PC colors.',
     category: 'amaco-potters-choice',
+    hex: '#2a6a6a',
+    brandUrl: 'https://shop.amaco.com/pc-27-tourmaline/',
+    glazySearch: 'PC-27 Tourmaline',
   },
   'pc-28': {
     name: 'Frosted Turquoise',
@@ -126,6 +141,9 @@ const AMACO_PC: Record<string, GlazeData> = {
     layering: 'Susceptible to variation from iron fuming from nearby pots.',
     studioNotes: 'Position away from high-iron glazes if consistent color is important.',
     category: 'amaco-potters-choice',
+    hex: '#7a8ea0',
+    brandUrl: 'https://shop.amaco.com/pc-28-frosted-turquoise/',
+    glazySearch: 'PC-28 Frosted Turquoise',
   },
   'pc-30': {
     name: 'Temmoku',
@@ -141,6 +159,9 @@ const AMACO_PC: Record<string, GlazeData> = {
     layering: 'Excellent base layer beneath more fluid PC glazes. Fantastic liner glaze.',
     studioNotes: 'One of the most reliable and consistent PC glazes. A workhorse for functional ware.',
     category: 'amaco-potters-choice',
+    hex: '#3d2b1f',
+    brandUrl: 'https://shop.amaco.com/pc-30-temmoku/',
+    glazySearch: 'PC-30 Temmoku',
   },
   'pc-31': {
     name: 'Oatmeal',
@@ -156,6 +177,9 @@ const AMACO_PC: Record<string, GlazeData> = {
     layering: 'Try over PC-33 Iron Lustre for a popular combination.',
     studioNotes: 'Translucent quality and warm neutral tone make it one of the most versatile layering glazes.',
     category: 'amaco-potters-choice',
+    hex: '#d8cbb8',
+    brandUrl: 'https://shop.amaco.com/pc-31-oatmeal/',
+    glazySearch: 'PC-31 Oatmeal',
   },
   'pc-36': {
     name: 'Ironstone',
@@ -171,6 +195,9 @@ const AMACO_PC: Record<string, GlazeData> = {
     layering: 'Popular under PC-46 Lustrous Jade.',
     studioNotes: 'Bronze float over chocolate brown gives an earthy, sophisticated look.',
     category: 'amaco-potters-choice',
+    hex: '#5a3a2a',
+    brandUrl: 'https://shop.amaco.com/pc-36-ironstone/',
+    glazySearch: 'PC-36 Ironstone',
   },
   'pc-42': {
     name: 'Seaweed',
@@ -186,6 +213,9 @@ const AMACO_PC: Record<string, GlazeData> = {
     layering: 'Layers beautifully with a wide variety of PC glazes.',
     studioNotes: 'One of the more fluid PC glazes. Use cookies or kiln wash.',
     category: 'amaco-potters-choice',
+    hex: '#4a7a4e',
+    brandUrl: 'https://shop.amaco.com/pc-42-seaweed/',
+    glazySearch: 'PC-42 Seaweed',
   },
   'pc-46': {
     name: 'Lustrous Jade',
@@ -201,6 +231,9 @@ const AMACO_PC: Record<string, GlazeData> = {
     layering: 'Popular over PC-36 Ironstone.',
     studioNotes: 'CL seal applies to wet glaze handling, not the fired result.',
     category: 'amaco-potters-choice',
+    hex: '#5a8a5e',
+    brandUrl: 'https://shop.amaco.com/pc-46-lustrous-jade/',
+    glazySearch: 'PC-46 Lustrous Jade',
   },
   'pc-53': {
     name: 'Ancient Jasper',
@@ -216,6 +249,9 @@ const AMACO_PC: Record<string, GlazeData> = {
     layering: 'Layers with other PC glazes with striking results.',
     studioNotes: 'One of the most dramatic single-glaze effects. Black-to-green-to-red transition is unique.',
     category: 'amaco-potters-choice',
+    hex: '#6a5a3a',
+    brandUrl: 'https://shop.amaco.com/pc-53-ancient-jasper/',
+    glazySearch: 'PC-53 Ancient Jasper',
   },
   'pc-57': {
     name: 'Smokey Merlot',
@@ -231,6 +267,9 @@ const AMACO_PC: Record<string, GlazeData> = {
     layering: 'Stunning on smooth surfaces, over texture, and layered with other PC glazes.',
     studioNotes: 'The lilac float gives a distinctive two-tone quality.',
     category: 'amaco-potters-choice',
+    hex: '#6a3a5a',
+    brandUrl: 'https://shop.amaco.com/pc-57-smokey-merlot/',
+    glazySearch: 'PC-57 Smokey Merlot',
   },
 };
 
@@ -251,6 +290,9 @@ const AMACO_CELADON: Record<string, GlazeData> = {
     layering: '100% mixable with all Celadon colors. Looks great under PC glazes.',
     studioNotes: 'A workhorse black. Ideal for carved and textured work.',
     category: 'amaco-celadon',
+    hex: '#1a1a1a',
+    brandUrl: 'https://shop.amaco.com/c-1-obsidian/',
+    glazySearch: 'AMACO C-1 Obsidian',
   },
   'c-27': {
     name: 'Storm',
@@ -266,6 +308,9 @@ const AMACO_CELADON: Record<string, GlazeData> = {
     layering: '100% mixable with other Celadon glazes. Excellent under PC glazes.',
     studioNotes: 'CL label applies to wet handling only.',
     category: 'amaco-celadon',
+    hex: '#6a7a8a',
+    brandUrl: 'https://shop.amaco.com/c-27-storm/',
+    glazySearch: 'AMACO C-27 Storm',
   },
 };
 
@@ -286,6 +331,9 @@ const AMACO_SM: Record<string, GlazeData> = {
     layering: '100% mixable with other SM glazes (except Orange and Red).',
     studioNotes: 'Satin feel is distinct from both gloss and traditional matte. Flattering on carved surfaces.',
     category: 'amaco-satin-matte',
+    hex: '#7abab0',
+    brandUrl: 'https://shop.amaco.com/sm-24-seafoam/',
+    glazySearch: 'SM-24 Seafoam',
   },
   'sm-30': {
     name: 'Satin Black',
@@ -300,6 +348,9 @@ const AMACO_SM: Record<string, GlazeData> = {
     foodSafe: 'Yes',
     layering: 'Use to shade other SM colors darker. 100% mixable within SM series.',
     category: 'amaco-satin-matte',
+    hex: '#2a2a2a',
+    brandUrl: 'https://shop.amaco.com/sm-30-black/',
+    glazySearch: 'SM-30 Satin Matte Black',
   },
 };
 
@@ -320,6 +371,9 @@ const AMACO_SHINO: Record<string, GlazeData> = {
     layering: '100% mixable within Shino line. Layers beautifully with PC glazes.',
     studioNotes: 'Variation with thickness is what makes shinos special. Textured surfaces enhance the effect.',
     category: 'amaco-shino',
+    hex: '#d4a574',
+    brandUrl: 'https://shop.amaco.com/sh-11-chai/',
+    glazySearch: 'AMACO Shino Chai',
   },
   'sh-31': {
     name: 'Cacao Gloss',
@@ -335,6 +389,9 @@ const AMACO_SHINO: Record<string, GlazeData> = {
     layering: '100% mixable within Shino line. Layers with PC glazes.',
     studioNotes: 'A darker, richer shino. Chocolate-to-rust transition gives a warm surface.',
     category: 'amaco-shino',
+    hex: '#5a3020',
+    brandUrl: 'https://shop.amaco.com/sh-31-cacao/',
+    glazySearch: 'AMACO Shino Cacao',
   },
 };
 
@@ -355,6 +412,9 @@ const AMACO_TP: Record<string, GlazeData> = {
     layering: '100% intermixable with all TP and TC glazes.',
     studioNotes: 'LOW FIRE ONLY. Cannot be fired with Cone 5\u20136 glazes.',
     category: 'amaco-teachers-palette',
+    hex: '#8a2040',
+    brandUrl: 'https://shop.amaco.com/tp-52-raspberry/',
+    glazySearch: 'AMACO TP-52 Raspberry',
   },
 };
 
@@ -375,6 +435,8 @@ const MAYCO: Record<string, GlazeData> = {
     layering: 'Good base or liner. Stability makes it safe under more active glazes.',
     studioNotes: 'Zero movement at Cone 5/6 makes this one of the most dependable matte blacks.',
     category: 'mayco-stoneware',
+    hex: '#1a1a1a',
+    glazySearch: 'Mayco SW-140 Black Matte',
   },
   'sw-101': {
     name: 'Stoned Denim',
@@ -390,6 +452,8 @@ const MAYCO: Record<string, GlazeData> = {
     layering: 'Popular as a base under SW-131 Birch.',
     studioNotes: 'Less active than AMACO PC blues, making it more predictable for production.',
     category: 'mayco-stoneware',
+    hex: '#4a6a8a',
+    glazySearch: 'Mayco SW-101 Stoned Denim',
   },
   'sw-119': {
     name: 'Cinnabar',
@@ -405,6 +469,8 @@ const MAYCO: Record<string, GlazeData> = {
     layering: 'Frequently shown as a base glaze under Mayco Flux glazes.',
     studioNotes: 'A popular iron red that performs across a wide firing range.',
     category: 'mayco-stoneware',
+    hex: '#8b3a2a',
+    glazySearch: 'Mayco SW-119 Cinnabar',
   },
   'sw-131': {
     name: 'Birch',
@@ -420,6 +486,8 @@ const MAYCO: Record<string, GlazeData> = {
     layering: 'Works well over SW-101 Stoned Denim.',
     studioNotes: 'A versatile neutral. Good for functional ware where a warm, natural look is desired.',
     category: 'mayco-stoneware',
+    hex: '#c4a880',
+    glazySearch: 'Mayco SW-131 Birch',
   },
   'sw-401': {
     name: 'Light Flux',
@@ -435,6 +503,8 @@ const MAYCO: Record<string, GlazeData> = {
     layering: 'Apply over or under any SW glaze to create unique reactions.',
     studioNotes: 'A utility glaze, not a color. Transforms companion glazes by increasing movement.',
     category: 'mayco-stoneware',
+    hex: '#d8d0c0',
+    glazySearch: 'Mayco SW-401 Light Flux',
   },
 };
 
@@ -454,6 +524,8 @@ const COYOTE: Record<string, GlazeData> = {
     layering: 'Designed for Texas Two-Step Overcoats: Sea Mist, Midnight Sun, Blue Lagoon, Desert Sand, Ironwood.',
     studioNotes: 'Replicates Cone 10 oilspot effects at Cone 6. Try wax resist after first layer.',
     category: 'coyote',
+    hex: '#1a1a20',
+    glazySearch: 'Coyote Black Licorice MBG-140',
   },
   'archies-base': {
     name: 'Archie\'s Base',
@@ -468,6 +540,8 @@ const COYOTE: Record<string, GlazeData> = {
     layering: 'Flows and interacts dramatically. Strongly affected by slow-cooling.',
     studioNotes: 'Challenging but rewarding. Low-expansion; can shiver on high-expansion clay bodies. Always test fit.',
     category: 'coyote',
+    hex: '#e0c8b8',
+    glazySearch: 'Coyote Archies Base',
   },
   'mbg-023': {
     name: 'Midnight Blue',
@@ -482,6 +556,8 @@ const COYOTE: Record<string, GlazeData> = {
     layering: 'Works well with other Coyote glazes.',
     studioNotes: 'A solid, dependable blue from Coyote\u2019s standard gloss line.',
     category: 'coyote',
+    hex: '#1e3460',
+    glazySearch: 'Coyote Midnight Blue MBG-023',
   },
   'mbg-010': {
     name: 'Shino',
@@ -496,6 +572,8 @@ const COYOTE: Record<string, GlazeData> = {
     layering: 'Works alone or layered with other Coyote glazes.',
     studioNotes: 'Coyote\u2019s take on the classic shino effect. Reliable.',
     category: 'coyote',
+    hex: '#c8944a',
+    glazySearch: 'Coyote Shino MBG-010',
   },
 };
 
@@ -515,6 +593,9 @@ const LAGUNA_GLAZES: Record<string, GlazeData> = {
     foodSafe: 'Non-toxic (ASTM C-1023/D-4236)',
     studioNotes: 'A historically prized glaze effect now accessible commercially.',
     category: 'laguna',
+    hex: '#8b3a2a',
+    brandUrl: 'https://www.lagunaclay.com/products/ms-222-sang-de-boeuf-glaze_pt',
+    glazySearch: 'Sang de Boeuf',
   },
   'ms-37': {
     name: 'Turkish Amber',
@@ -527,6 +608,9 @@ const LAGUNA_GLAZES: Record<string, GlazeData> = {
     foodSafe: 'Non-toxic (ASTM standards)',
     studioNotes: 'Versatile warm tone.',
     category: 'laguna',
+    hex: '#b8864a',
+    brandUrl: 'https://www.lagunaclay.com/products/ms-37-turkish-amber-glaze',
+    glazySearch: 'Laguna Turkish Amber',
   },
   'wc-107': {
     name: 'Antique Jade',
@@ -540,6 +624,9 @@ const LAGUNA_GLAZES: Record<string, GlazeData> = {
     foodSafe: 'Non-toxic (ASTM C-1023/D-4236)',
     studioNotes: 'Semi-opaque quality allows clay body interaction, adding depth to the jade coloring.',
     category: 'laguna',
+    hex: '#6a8a6e',
+    brandUrl: 'https://www.lagunaclay.com/products/wc-107-antique-jade-5-glaze-dry',
+    glazySearch: 'Laguna Antique Jade',
   },
   'ms-65': {
     name: 'Moroccan Sand',
@@ -553,6 +640,8 @@ const LAGUNA_GLAZES: Record<string, GlazeData> = {
     foodSafe: 'Non-toxic (ASTM standards)',
     studioNotes: 'Popular for its distinctive textured surface.',
     category: 'laguna',
+    hex: '#b8a880',
+    glazySearch: 'Laguna Moroccan Sand',
   },
 };
 
@@ -571,6 +660,8 @@ const CLAYSCAPES: Record<string, GlazeData> = {
     layering: 'Semi-translucency makes it good for layering.',
     studioNotes: 'On red clay: warm olive green with yellow and blue hints.',
     category: 'clayscapes',
+    hex: '#7a9a5a',
+    glazySearch: 'Clayscapes Spearmint',
   },
   'clayscapes-arctic-blue': {
     name: 'Arctic Blue',
@@ -583,6 +674,8 @@ const CLAYSCAPES: Record<string, GlazeData> = {
     layering: 'Layers well with Cream and Starry Night.',
     studioNotes: 'A popular Clayscapes signature color.',
     category: 'clayscapes',
+    hex: '#4aa0d0',
+    glazySearch: 'Clayscapes Arctic Blue',
   },
   'clayscapes-starry-night': {
     name: 'Starry Night',
@@ -595,6 +688,8 @@ const CLAYSCAPES: Record<string, GlazeData> = {
     layering: 'Often used as a base in layering.',
     studioNotes: 'One of the more dramatic Clayscapes colors.',
     category: 'clayscapes',
+    hex: '#1a2030',
+    glazySearch: 'Clayscapes Starry Night',
   },
   'clayscapes-cream': {
     name: 'Cream',
@@ -607,6 +702,8 @@ const CLAYSCAPES: Record<string, GlazeData> = {
     layering: 'Excellent base glaze. Pairs with virtually any Clayscapes color.',
     studioNotes: 'A versatile neutral. Popular for functional dinnerware.',
     category: 'clayscapes',
+    hex: '#e8e0d0',
+    glazySearch: 'Clayscapes Cream',
   },
 };
 
@@ -624,6 +721,8 @@ const SPECTRUM: Record<string, GlazeData> = {
     foodSafe: 'Check product labeling',
     studioNotes: 'The physical texture is the defining feature. Consider appropriateness for intended use.',
     category: 'spectrum',
+    hex: '#3a3a3a',
+    glazySearch: 'Spectrum 1176 Texture Charcoal',
   },
   'spectrum-1505': {
     name: 'Ancient Copper',
@@ -636,6 +735,8 @@ const SPECTRUM: Record<string, GlazeData> = {
     foodSafe: 'Check product labeling',
     studioNotes: 'Metallic quality gives a distinctive look for decorative work.',
     category: 'spectrum',
+    hex: '#8a6a4a',
+    glazySearch: 'Spectrum 1505 Ancient Copper',
   },
 };
 
@@ -654,6 +755,8 @@ const CUSTOM_RECIPES: Record<string, GlazeData> = {
     recipeSource: 'glazy.org/recipes/351071',
     isRecipe: true,
     category: 'custom-recipe',
+    hex: '#4a3020',
+    glazySearch: 'Gold Tenmoku',
   },
   'isas-bomb-blue': {
     name: 'Isa\'s Bomb Blue',
@@ -667,6 +770,8 @@ const CUSTOM_RECIPES: Record<string, GlazeData> = {
     recipeSource: 'glazy.org/recipes/319098',
     isRecipe: true,
     category: 'custom-recipe',
+    hex: '#2a4a8a',
+    glazySearch: "Isa's Bomb Blue",
   },
   'campana-grey': {
     name: 'Campana Grey',
@@ -680,6 +785,8 @@ const CUSTOM_RECIPES: Record<string, GlazeData> = {
     recipeSource: 'ceramicartsnetwork.org/ceramic-recipes',
     isRecipe: true,
     category: 'custom-recipe',
+    hex: '#7a8a90',
+    glazySearch: 'Campana Grey',
   },
   'blue-celadon': {
     name: 'Blue Celadon',
@@ -693,6 +800,8 @@ const CUSTOM_RECIPES: Record<string, GlazeData> = {
     recipeSource: 'ceramicartsnetwork.org/ceramic-recipes',
     isRecipe: true,
     category: 'custom-recipe',
+    hex: '#8faa7e',
+    glazySearch: 'Blue Celadon cone 6',
   },
   'floating-blue': {
     name: 'Floating Blue',
@@ -705,6 +814,8 @@ const CUSTOM_RECIPES: Record<string, GlazeData> = {
     recipeSource: 'digitalfire.com or glazy.org',
     isRecipe: true,
     category: 'custom-recipe',
+    hex: '#4a7aaa',
+    glazySearch: 'Floating Blue cone 6',
   },
   'silky-black': {
     name: 'Silky Black',
@@ -717,6 +828,8 @@ const CUSTOM_RECIPES: Record<string, GlazeData> = {
     recipeSource: 'Gabriel Kline\u2019s Amazing Glaze Recipes and Combinations',
     isRecipe: true,
     category: 'custom-recipe',
+    hex: '#1a1a1a',
+    glazySearch: 'Silky Black cone 6',
   },
   'val-cushings-fake-ash': {
     name: 'Val Cushing\'s Fake Ash',
@@ -729,6 +842,8 @@ const CUSTOM_RECIPES: Record<string, GlazeData> = {
     recipeSource: 'glazy.org (search "Cushing Fake Ash")',
     isRecipe: true,
     category: 'custom-recipe',
+    hex: '#9a9480',
+    glazySearch: 'Cushing Fake Ash',
   },
   'coleman-tenmoku': {
     name: 'Coleman Tenmoku',
@@ -741,6 +856,8 @@ const CUSTOM_RECIPES: Record<string, GlazeData> = {
     recipeSource: 'glazy.org (search "Coleman Tenmoku")',
     isRecipe: true,
     category: 'custom-recipe',
+    hex: '#2a1a10',
+    glazySearch: 'Coleman Tenmoku',
   },
   'pinnell-celadon': {
     name: 'Pinnell Celadon',
@@ -754,6 +871,8 @@ const CUSTOM_RECIPES: Record<string, GlazeData> = {
     recipeSource: 'John Britt\u2019s "Celadons at Six" on ceramicartsnetwork.org',
     isRecipe: true,
     category: 'custom-recipe',
+    hex: '#8aaa8e',
+    glazySearch: 'Pinnell Celadon',
   },
 };
 

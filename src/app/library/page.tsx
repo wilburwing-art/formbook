@@ -41,7 +41,7 @@ export default function LibraryPage() {
 
       const { data, error } = await supabase
         .from('entries')
-        .select('id, name, design, composed_svg, fired_photo_path, updated_at')
+        .select('id, name, design, composed_svg, fired_photo_path, forked_from, updated_at')
         .eq('user_id', user.id)
         .order('updated_at', { ascending: false });
 

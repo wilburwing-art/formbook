@@ -16,6 +16,8 @@ import { CrossSection } from './renderers/cross-section';
 import { IsometricView } from './renderers/isometric-view';
 import { ElevationView } from './renderers/elevation-view';
 import { DetailView } from './renderers/detail-view';
+import { BowlRendered } from './renderers/bowl-rendered';
+import { GLAZES, type GlazeData } from '@/lib/geometry/glazes';
 
 const UNIT_OPTIONS: { value: 'mm' | 'in'; label: string }[] = [
   { value: 'mm', label: 'mm' },
@@ -96,6 +98,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
   const [zoom, setZoom] = useState(1);
   const [exploded, setExploded] = useState(false);
   const [showShrinkage, setShowShrinkage] = useState(false);
+  const [selectedGlazeKey, setSelectedGlazeKey] = useState<string | null>(null);
 
   // Ctrl+scroll wheel zoom
   useEffect(() => {
@@ -275,6 +278,115 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                   height={containerSize.height}
                 />
               )}
+              {activeView === 'rendered' && (() => {
+                // Resolve which glaze to preview
+                const glazeKeys = design.glazes.length > 0
+                  ? design.glazes.map((g) => g.key)
+                  : Object.keys(GLAZES).slice(0, 8);
+                const activeKey = selectedGlazeKey && (GLAZES[selectedGlazeKey] || design.glazes.some((g) => g.key === selectedGlazeKey))
+                  ? selectedGlazeKey
+                  : glazeKeys[0];
+                const activeGlaze: GlazeData | undefined = GLAZES[activeKey];
+                const glazeHex = activeGlaze?.hex || '#8faa7e';
+
+                return (
+                  <div className="flex flex-col items-center gap-3" style={{ maxWidth: containerSize.width }}>
+                    <BowlRendered
+                      assembly={assembly}
+                      profile={profile}
+                      wallThickness={design.vessel.wallThicknessMm}
+                      glazeHex={glazeHex}
+                      width={containerSize.width}
+                      height={containerSize.height}
+                    />
+                    {/* Glaze swatch picker */}
+                    <div className="flex items-center gap-1.5 flex-wrap justify-center">
+                      <span className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] mr-1">glaze</span>
+                      {glazeKeys.map((key) => {
+                        const g = GLAZES[key];
+                        if (!g) return null;
+                        const isActive = key === activeKey;
+                        return (
+                          <button
+                            key={key}
+                            onClick={() => setSelectedGlazeKey(key)}
+                            title={g.code ? `${g.code} ${g.name}` : g.name}
+                            className="rounded-full cursor-pointer p-0 border-2 transition-shadow"
+                            style={{
+                              width: 16,
+                              height: 16,
+                              background: g.hex || '#888',
+                              borderColor: isActive ? 'var(--ink)' : 'var(--border)',
+                              boxShadow: isActive ? '0 0 0 1.5px var(--paper)' : 'none',
+                            }}
+                          />
+                        );
+                      })}
+                    </div>
+                    {/* Glaze detail card */}
+                    {activeGlaze && (
+                      <div className="w-full max-w-[500px] border border-[var(--border)] rounded-sm p-2.5 bg-[var(--surface)]">
+                        <div className="flex items-center gap-2 mb-1.5">
+                          <div
+                            className="w-2.5 h-2.5 rounded-full shrink-0 border border-[var(--border)]"
+                            style={{ background: activeGlaze.hex || '#888' }}
+                          />
+                          <span className="text-[11px] font-[family-name:var(--font-fraunces)] font-semibold text-[var(--text)]">
+                            {activeGlaze.name}
+                          </span>
+                          {activeGlaze.code && (
+                            <span className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] bg-[var(--border-light)] rounded px-1 py-0.5">
+                              {activeGlaze.code}
+                            </span>
+                          )}
+                          <span className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] ml-auto">
+                            {activeGlaze.surface}
+                          </span>
+                        </div>
+                        <p className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] leading-snug mb-1">
+                          {activeGlaze.color}
+                        </p>
+                        <div className="flex gap-2 flex-wrap text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
+                          <span>{activeGlaze.brand}{activeGlaze.series ? ` ${activeGlaze.series}` : ''}</span>
+                          <span>{'\u2206'}{activeGlaze.cone}</span>
+                          {activeGlaze.foodSafe && (
+                            <span className={activeGlaze.foodSafe === 'Yes' ? 'text-green-600' : 'text-[var(--text-muted)]'}>
+                              {activeGlaze.foodSafe.toLowerCase().startsWith('yes') ? 'food safe' : activeGlaze.foodSafe}
+                            </span>
+                          )}
+                        </div>
+                        {activeGlaze.studioNotes && (
+                          <p className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] mt-1 leading-snug">
+                            {activeGlaze.studioNotes}
+                          </p>
+                        )}
+                        <div className="flex gap-1.5 mt-2">
+                          {activeGlaze.brandUrl && (
+                            <a
+                              href={activeGlaze.brandUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] no-underline px-1.5 py-0.5 rounded border border-[var(--accent)]/20 bg-[var(--accent)]/5 hover:bg-[var(--accent)]/10 transition-colors"
+                            >
+                              brand page ↗
+                            </a>
+                          )}
+                          {activeGlaze.glazySearch && (
+                            <a
+                              href={`https://glazy.org/search?search=${encodeURIComponent(activeGlaze.glazySearch)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-blue-600 no-underline px-1.5 py-0.5 rounded border border-blue-600/20 bg-blue-600/5 hover:bg-blue-600/10 transition-colors"
+                            >
+                              glazy feed ↗
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
               {(activeView === 'rim-detail' || activeView === 'foot-detail' || activeView === 'lid-detail' || activeView === 'handle-detail') && (
                 <DetailView
                   assembly={assembly}

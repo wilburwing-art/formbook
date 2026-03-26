@@ -1,0 +1,287 @@
+'use client';
+
+import { useState } from 'react';
+import type { AssemblyResult, ProfilePoint } from '@/lib/geometry/types';
+import { shadeColor } from '@/lib/utils/color';
+
+interface BowlRenderedProps {
+  assembly: AssemblyResult;
+  profile: ProfilePoint[];
+  wallThickness: number;
+  glazeHex: string;
+  width?: number;
+  height?: number;
+}
+
+export function BowlRendered({
+  assembly,
+  profile,
+  wallThickness,
+  glazeHex,
+  width: containerW = 500,
+  height: containerH = 400,
+}: BowlRenderedProps) {
+  const [rot, setRot] = useState({ yaw: 30, pitch: -25 });
+  const [dragging, setDragging] = useState<{
+    x: number;
+    y: number;
+    yaw: number;
+    pitch: number;
+  } | null>(null);
+
+  const w = Math.min(containerW, 500);
+  const h = Math.min(containerH, 400);
+
+  const outer = profile;
+  if (outer.length < 2) return null;
+
+  const foot = assembly.footGeometry;
+  const footH = foot.outerPath.length > 0
+    ? Math.max(...foot.outerPath.map((p) => p[1])) - Math.min(...foot.outerPath.map((p) => p[1]))
+    : 0;
+  const footOR = foot.outerPath.length > 0
+    ? Math.max(...foot.outerPath.map((p) => p[0]))
+    : outer[0][0] + wallThickness;
+  const floorT = assembly.profiles[0]
+    ? (assembly.profiles[0].floorLine.length > 0
+      ? Math.max(...assembly.profiles[0].floorLine.map((p) => p[1])) - Math.min(...assembly.profiles[0].floorLine.map((p) => p[1]))
+      : 3)
+    : 3;
+
+  const maxH = outer[outer.length - 1][1] + footH + floorT;
+  const maxR = Math.max(...outer.map((q) => q[0])) + wallThickness;
+  const sc = Math.min((w - 40) / (maxR * 2), (h - 40) / maxH) * 0.8;
+  const cx = w / 2;
+  const cy = h - 30;
+
+  const cosY = Math.cos((rot.yaw * Math.PI) / 180);
+  const sinY = Math.sin((rot.yaw * Math.PI) / 180);
+  const cosP = Math.cos((rot.pitch * Math.PI) / 180);
+  const sinP = Math.sin((rot.pitch * Math.PI) / 180);
+
+  const project = (r: number, height: number, angle: number): [number, number, number] => {
+    const rad = (angle * Math.PI) / 180;
+    const x3 = r * Math.cos(rad);
+    const z3 = r * Math.sin(rad);
+    const y3 = height;
+    const rx = x3 * cosY - z3 * sinY;
+    const rz = x3 * sinY + z3 * cosY;
+    const ry = y3 * cosP - rz * sinP;
+    const rz2 = y3 * sinP + rz * cosP;
+    return [cx + rx * sc, cy - ry * sc, rz2];
+  };
+
+  const onDown = (e: React.MouseEvent | React.TouchEvent) => {
+    const ev = 'touches' in e ? e.touches[0] : e;
+    setDragging({ x: ev.clientX, y: ev.clientY, yaw: rot.yaw, pitch: rot.pitch });
+  };
+  const onMove = (e: React.MouseEvent | React.TouchEvent) => {
+    if (!dragging) return;
+    e.preventDefault();
+    const ev = 'touches' in e ? e.touches[0] : e;
+    setRot({
+      yaw: dragging.yaw + (ev.clientX - dragging.x) * 0.5,
+      pitch: Math.max(-80, Math.min(-5, dragging.pitch + (ev.clientY - dragging.y) * 0.3)),
+    });
+  };
+  const onUp = () => setDragging(null);
+
+  // Light direction: upper-left-front, normalized
+  const lx = -0.5, ly = 0.7, lz = -0.5;
+  const lLen = Math.sqrt(lx * lx + ly * ly + lz * lz);
+  const lightDir: [number, number, number] = [lx / lLen, ly / lLen, lz / lLen];
+
+  const slices = 32;
+  const step = 360 / slices;
+  const elements: { z: number; el: React.ReactElement }[] = [];
+
+  const baseColor = glazeHex;
+  const highlight = shadeColor(baseColor, 25);
+  const midLight = shadeColor(baseColor, 10);
+  const midShadow = shadeColor(baseColor, -10);
+  const shadow = shadeColor(baseColor, -25);
+  const deepShadow = shadeColor(baseColor, -35);
+  const edgeColor = shadeColor(baseColor, -45);
+
+  // Outer wall strips
+  for (let i = 0; i < slices; i++) {
+    const a1 = i * step;
+    const a2 = (i + 1) * step;
+    const aMid = (a1 + a2) / 2;
+    const aMidRad = (aMid * Math.PI) / 180;
+
+    const nx = Math.cos(aMidRad), nz = Math.sin(aMidRad), ny = 0.15;
+    const nLen = Math.sqrt(nx * nx + ny * ny + nz * nz);
+    const rnx = (nx / nLen) * cosY - (nz / nLen) * sinY;
+    const rny = ny / nLen;
+    const rnz = (nx / nLen) * sinY + (nz / nLen) * cosY;
+    const dot = rnx * lightDir[0] + rny * lightDir[1] + rnz * lightDir[2];
+    const lit = Math.max(0, Math.min(1, (dot + 1) / 2));
+
+    let fillColor: string;
+    if (lit > 0.8) fillColor = highlight;
+    else if (lit > 0.6) fillColor = midLight;
+    else if (lit > 0.4) fillColor = baseColor;
+    else if (lit > 0.25) fillColor = midShadow;
+    else if (lit > 0.12) fillColor = shadow;
+    else fillColor = deepShadow;
+
+    const leftPts = outer.map(([r, ht]) => project(r + wallThickness, ht + footH + floorT, a1));
+    const rightPts = outer.map(([r, ht]) => project(r + wallThickness, ht + footH + floorT, a2));
+    const polyPts = [...leftPts, ...rightPts.slice().reverse()];
+    const pathD = polyPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
+    const avgZ = polyPts.reduce((s, pt) => s + pt[2], 0) / polyPts.length;
+
+    elements.push({
+      z: avgZ,
+      el: <path key={`s${i}`} d={pathD} fill={fillColor} stroke={edgeColor} strokeWidth={0.3} opacity={0.92} />,
+    });
+
+    // Hatching on shadow-side strips
+    if (lit < 0.3) {
+      const hatchLines: string[] = [];
+      const numHatch = lit < 0.15 ? 5 : 3;
+      for (let hi = 1; hi <= numHatch; hi++) {
+        const t = hi / (numHatch + 1);
+        const hIdx = Math.min(outer.length - 1, Math.floor(t * outer.length));
+        const hIdx2 = Math.min(outer.length - 1, Math.max(0, hIdx + Math.floor(outer.length * 0.3)));
+        const p1 = leftPts[hIdx];
+        const p2 = rightPts[hIdx2];
+        if (p1 && p2) {
+          hatchLines.push(`M${p1[0].toFixed(1)} ${p1[1].toFixed(1)}L${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`);
+        }
+      }
+      if (hatchLines.length > 0) {
+        elements.push({
+          z: avgZ - 0.01,
+          el: <path key={`h${i}`} d={hatchLines.join(' ')} fill="none" stroke={edgeColor} strokeWidth={0.5} opacity={0.35} />,
+        });
+      }
+    }
+  }
+
+  // Foot cylinder strips
+  for (let i = 0; i < slices; i++) {
+    const a1 = i * step, a2 = (i + 1) * step;
+    const aMidRad = ((a1 + a2) / 2 * Math.PI) / 180;
+    const nx = Math.cos(aMidRad), nz = Math.sin(aMidRad);
+    const rnx = nx * cosY - nz * sinY;
+    const dotFoot = rnx * lightDir[0] + (nx * sinY + nz * cosY) * lightDir[2];
+    const litFoot = Math.max(0, Math.min(1, (dotFoot + 1) / 2));
+
+    let fillColor: string;
+    if (litFoot > 0.6) fillColor = shadeColor(baseColor, -5);
+    else if (litFoot > 0.3) fillColor = shadeColor(baseColor, -15);
+    else fillColor = shadeColor(baseColor, -30);
+
+    const bl = project(footOR, 0, a1);
+    const br = project(footOR, 0, a2);
+    const tl = project(footOR, footH, a1);
+    const tr = project(footOR, footH, a2);
+    const quadPts = [bl, tl, tr, br];
+    const pathD = quadPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
+    const avgZ = quadPts.reduce((s, pt) => s + pt[2], 0) / 4;
+
+    elements.push({
+      z: avgZ,
+      el: <path key={`f${i}`} d={pathD} fill={fillColor} stroke={edgeColor} strokeWidth={0.2} opacity={0.85} />,
+    });
+  }
+
+  // Interior strips (visible when tilted)
+  const interiorColor = shadeColor(baseColor, 15);
+  const interiorShadow = shadeColor(baseColor, 5);
+  for (let i = 0; i < slices; i++) {
+    const a1 = i * step, a2 = (i + 1) * step;
+    const aMidRad = ((a1 + a2) / 2 * Math.PI) / 180;
+    const nx = -Math.cos(aMidRad), nz = -Math.sin(aMidRad);
+    const rnx = nx * cosY - nz * sinY;
+    const dotInner = rnx * lightDir[0] + 0.3 * lightDir[1] + (nx * sinY + nz * cosY) * lightDir[2];
+    const litInner = Math.max(0, Math.min(1, (dotInner + 1) / 2));
+
+    const leftPts = outer.map(([r, ht]) => project(r, ht + footH + floorT, a1));
+    const rightPts = outer.map(([r, ht]) => project(r, ht + footH + floorT, a2));
+    const polyPts = [...leftPts, ...rightPts.slice().reverse()];
+    const pathD = polyPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
+    const avgZ = polyPts.reduce((s, pt) => s + pt[2], 0) / polyPts.length;
+
+    elements.push({
+      z: avgZ,
+      el: <path key={`in${i}`} d={pathD} fill={litInner > 0.5 ? interiorColor : interiorShadow} stroke={edgeColor} strokeWidth={0.15} opacity={0.7} />,
+    });
+  }
+
+  // Rim ring highlight
+  const rimR = outer[outer.length - 1][0];
+  const rimH = outer[outer.length - 1][1] + footH + floorT;
+  const rimPtsOuter: [number, number, number][] = [];
+  const rimPtsInner: [number, number, number][] = [];
+  for (let a = 0; a <= 360; a += 5) {
+    rimPtsOuter.push(project(rimR + wallThickness, rimH, a));
+    rimPtsInner.push(project(rimR, rimH, a));
+  }
+  const rimOuterD = rimPtsOuter.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
+  const rimInnerD = rimPtsInner.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
+  elements.push({
+    z: -300,
+    el: (
+      <g key="rim-top">
+        <path d={rimOuterD + ' ' + rimInnerD} fill={highlight} fillRule="evenodd" stroke={edgeColor} strokeWidth={0.6} opacity={0.85} />
+      </g>
+    ),
+  });
+
+  // Bottom disc
+  const bottomPts: [number, number, number][] = [];
+  for (let a = 0; a <= 360; a += 10) bottomPts.push(project(footOR, 0, a));
+  elements.push({
+    z: 300,
+    el: (
+      <path
+        key="bottom"
+        d={bottomPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z'}
+        fill={deepShadow}
+        stroke={edgeColor}
+        strokeWidth={0.3}
+        opacity={0.6}
+      />
+    ),
+  });
+
+  // Sort back-to-front
+  elements.sort((a, b) => b.z - a.z);
+
+  return (
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      style={{
+        width: '100%',
+        maxWidth: w,
+        cursor: dragging ? 'grabbing' : 'grab',
+        userSelect: 'none',
+        touchAction: 'none',
+      }}
+      className="bg-[var(--paper-warm)] rounded-sm"
+      onMouseDown={onDown}
+      onMouseMove={onMove}
+      onMouseUp={onUp}
+      onMouseLeave={onUp}
+      onTouchStart={onDown}
+      onTouchMove={onMove}
+      onTouchEnd={onUp}
+    >
+      {elements.map((e) => e.el)}
+      <text
+        x={w - 8}
+        y={h - 8}
+        textAnchor="end"
+        fontSize="7"
+        fill="var(--text-muted)"
+        fontFamily="var(--font-ibm-plex-mono)"
+        opacity={0.5}
+      >
+        drag to rotate
+      </text>
+    </svg>
+  );
+}

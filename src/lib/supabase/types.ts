@@ -16,6 +16,7 @@ export interface EntryRow {
   is_public: boolean;
   inspiration_url: string | null;
   fired_photo_path: string | null;
+  forked_from: string | null;
   created_at: string;
   updated_at: string;
 }
