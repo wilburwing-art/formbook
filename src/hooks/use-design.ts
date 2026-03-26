@@ -2,6 +2,7 @@
 
 import { useReducer, useMemo, useState, useCallback, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { track } from '@vercel/analytics';
 import type {
   PotteryDesign,
   DesignAction,
@@ -214,6 +215,7 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
 
       lastSavedVersion.current = design.meta.updatedAt;
       setLastSaved(new Date());
+      track('entry_created', { name: design.meta.name });
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Save failed');
     } finally {
@@ -226,6 +228,7 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
     if (!svgString) return;
     const blob = new Blob([svgString], { type: 'image/svg+xml' });
     downloadBlob(blob, `${design.meta.name || 'formbook'}.svg`);
+    track('entry_exported_svg');
   }, [design.meta.name, getComposedSvgString, downloadBlob]);
 
   const exportComposedPng = useCallback(async () => {
@@ -234,6 +237,7 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
     const { svgToPng } = await import('@/lib/export/screenshot');
     const pngBlob = await svgToPng(svgString);
     downloadBlob(pngBlob, `${design.meta.name || 'formbook'}.png`);
+    track('entry_exported_png');
   }, [design.meta.name, getComposedSvgString, downloadBlob]);
 
   const exportRibTool = useCallback(() => {
@@ -257,6 +261,7 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
     const svgString = generateRibSVG([bowl], params, 50.8);
     const blob = new Blob([svgString], { type: 'image/svg+xml' });
     downloadBlob(blob, `${design.meta.name || 'rib'}-rib.svg`);
+    track('entry_exported_rib');
   }, [assembly, design, downloadBlob]);
 
   const exportPrint = useCallback(() => {

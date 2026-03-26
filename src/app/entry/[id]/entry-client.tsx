@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { track } from '@vercel/analytics';
 import { createClient } from '@/lib/supabase/client';
 import { getPublicUrl } from '@/lib/supabase/storage';
 
@@ -117,6 +118,7 @@ export default function EntryClient({ id }: { id: string }) {
         .from('bookmarks')
         .insert({ user_id: user.id, entry_id: id });
       if (error) setBookmarked(false);
+      else track('entry_bookmarked', { entry_id: id });
     }
   }
 
@@ -124,6 +126,7 @@ export default function EntryClient({ id }: { id: string }) {
     const url = `${window.location.origin}/entry/${id}`;
     navigator.clipboard.writeText(url).then(() => {
       setCopied(true);
+      track('entry_shared', { entry_id: id });
       setTimeout(() => setCopied(false), 1500);
     });
   }

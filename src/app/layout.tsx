@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Fraunces } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Nav } from "@/components/nav";
 import "./globals.css";
 
@@ -48,6 +50,8 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <Nav />
         <div className="flex-1 flex flex-col">{children}</div>
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );
