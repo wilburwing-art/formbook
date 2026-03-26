@@ -1,9 +1,45 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
+
+const CATEGORIES = [
+  'Bowls', 'Flat Forms', 'Drinking Vessels', 'Bakeware', 'Storage',
+  'Vases', 'Pitchers', 'Planters', 'Brewing', 'Accessories',
+  'Pet', 'Fermentation', 'Lighting', 'Decorative', 'Smoking',
+  'Small Forms', 'Garden', 'Custom',
+];
+
+const DIGEST_OPTIONS = [
+  { value: 'instant', label: 'Instant' },
+  { value: 'daily', label: 'Daily digest' },
+  { value: 'weekly', label: 'Weekly digest' },
+  { value: 'never', label: 'Never' },
+];
+
+interface NotifPrefs {
+  email_enabled: boolean;
+  push_enabled: boolean;
+  notify_new_public: boolean;
+  notify_bookmarked: boolean;
+  notify_followed_artist: boolean;
+  category_filters: string[];
+  saved_searches: { query: string; notify: boolean }[];
+  digest_frequency: string;
+}
+
+const DEFAULT_PREFS: NotifPrefs = {
+  email_enabled: true,
+  push_enabled: false,
+  notify_new_public: true,
+  notify_bookmarked: true,
+  notify_followed_artist: true,
+  category_filters: [],
+  saved_searches: [],
+  digest_frequency: 'instant',
+};
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -15,6 +51,9 @@ export default function SettingsPage() {
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [bio, setBio] = useState('');
+
+  const [prefs, setPrefs] = useState<NotifPrefs>(DEFAULT_PREFS);
+  const [newSearch, setNewSearch] = useState('');
 
   useEffect(() => {
     async function load() {
@@ -37,10 +76,65 @@ export default function SettingsPage() {
         setDisplayName(profile.display_name);
         setBio(profile.bio);
       }
+
+      const { data: notifPrefs } = await supabase
+        .from('notification_preferences')
+        .select('*')
+        .eq('user_id', user.id)
+        .single();
+
+      if (notifPrefs) {
+        setPrefs({
+          email_enabled: notifPrefs.email_enabled,
+          push_enabled: notifPrefs.push_enabled,
+          notify_new_public: notifPrefs.notify_new_public,
+          notify_bookmarked: notifPrefs.notify_bookmarked,
+          notify_followed_artist: notifPrefs.notify_followed_artist,
+          category_filters: notifPrefs.category_filters ?? [],
+          saved_searches: (notifPrefs.saved_searches as { query: string; notify: boolean }[]) ?? [],
+          digest_frequency: notifPrefs.digest_frequency,
+        });
+      }
+
       setLoading(false);
     }
     load();
   }, [router]);
+
+  const toggleCategory = useCallback((cat: string) => {
+    setPrefs(prev => {
+      const filters = prev.category_filters.includes(cat)
+        ? prev.category_filters.filter(c => c !== cat)
+        : [...prev.category_filters, cat];
+      return { ...prev, category_filters: filters };
+    });
+  }, []);
+
+  const addSavedSearch = useCallback(() => {
+    const q = newSearch.trim();
+    if (!q) return;
+    setPrefs(prev => ({
+      ...prev,
+      saved_searches: [...prev.saved_searches, { query: q, notify: true }],
+    }));
+    setNewSearch('');
+  }, [newSearch]);
+
+  const removeSavedSearch = useCallback((index: number) => {
+    setPrefs(prev => ({
+      ...prev,
+      saved_searches: prev.saved_searches.filter((_, i) => i !== index),
+    }));
+  }, []);
+
+  const toggleSearchNotify = useCallback((index: number) => {
+    setPrefs(prev => ({
+      ...prev,
+      saved_searches: prev.saved_searches.map((s, i) =>
+        i === index ? { ...s, notify: !s.notify } : s
+      ),
+    }));
+  }, []);
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -56,7 +150,8 @@ export default function SettingsPage() {
       return;
     }
 
-    const { error: updateError } = await supabase
+    // Save profile
+    const { error: profileError } = await supabase
       .from('profiles')
       .update({
         username: username.trim().toLowerCase(),
@@ -66,12 +161,27 @@ export default function SettingsPage() {
       })
       .eq('id', user.id);
 
-    if (updateError) {
-      if (updateError.code === '23505') {
+    if (profileError) {
+      if (profileError.code === '23505') {
         setError('Username already taken');
       } else {
-        setError(updateError.message);
+        setError(profileError.message);
       }
+      setSaving(false);
+      return;
+    }
+
+    // Save notification preferences
+    const { error: prefsError } = await supabase
+      .from('notification_preferences')
+      .upsert({
+        user_id: user.id,
+        ...prefs,
+        updated_at: new Date().toISOString(),
+      });
+
+    if (prefsError) {
+      setError(prefsError.message);
     } else {
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
@@ -87,53 +197,156 @@ export default function SettingsPage() {
     );
   }
 
+  const inputClass = "px-3 py-2 text-xs font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm bg-[var(--surface)] text-[var(--text)] focus:outline-none focus:border-[var(--accent)]";
+  const labelClass = "text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]";
+  const sectionClass = "text-[11px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-muted)] tracking-wide";
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--paper)]">
-      <div className="w-full max-w-sm p-6">
-        <h1 className="text-center font-[family-name:var(--font-fraunces)] text-xl text-[var(--text)] mb-6">
+    <div className="min-h-screen bg-[var(--paper)]">
+      <div className="max-w-lg mx-auto px-4 py-8">
+        <h1 className="text-center font-[family-name:var(--font-fraunces)] text-xl text-[var(--text)] mb-8">
           Settings
         </h1>
 
-        <form onSubmit={handleSave} className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1">
-            <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
-              Username
-            </span>
-            <input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-              pattern="[a-z0-9_-]+"
-              title="Lowercase letters, numbers, underscores, hyphens"
-              className="px-3 py-2 text-xs font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm bg-[var(--surface)] text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
-            />
-          </label>
+        <form onSubmit={handleSave} className="flex flex-col gap-8">
+          {/* ---- Profile ---- */}
+          <section className="flex flex-col gap-3">
+            <h2 className={sectionClass}>Profile</h2>
+            <label className="flex flex-col gap-1">
+              <span className={labelClass}>Username</span>
+              <input type="text" value={username} onChange={(e) => setUsername(e.target.value)}
+                required pattern="[a-z0-9_-]+" title="Lowercase letters, numbers, underscores, hyphens"
+                className={inputClass} />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className={labelClass}>Display name</span>
+              <input type="text" value={displayName} onChange={(e) => setDisplayName(e.target.value)}
+                className={inputClass} />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className={labelClass}>Bio</span>
+              <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={3}
+                className={`${inputClass} resize-none`} />
+            </label>
+          </section>
 
-          <label className="flex flex-col gap-1">
-            <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
-              Display name
-            </span>
-            <input
-              type="text"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              className="px-3 py-2 text-xs font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm bg-[var(--surface)] text-[var(--text)] focus:outline-none focus:border-[var(--accent)]"
-            />
-          </label>
+          {/* ---- Notifications ---- */}
+          <section className="flex flex-col gap-4">
+            <h2 className={sectionClass}>Notifications</h2>
 
-          <label className="flex flex-col gap-1">
-            <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
-              Bio
-            </span>
-            <textarea
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              rows={3}
-              className="px-3 py-2 text-xs font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm bg-[var(--surface)] text-[var(--text)] focus:outline-none focus:border-[var(--accent)] resize-none"
-            />
-          </label>
+            {/* Global toggles */}
+            <div className="flex flex-col gap-2">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={prefs.email_enabled}
+                  onChange={() => setPrefs(p => ({ ...p, email_enabled: !p.email_enabled }))}
+                  className="accent-[var(--accent)]" />
+                <span className={labelClass}>Email notifications</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={prefs.push_enabled}
+                  onChange={() => setPrefs(p => ({ ...p, push_enabled: !p.push_enabled }))}
+                  className="accent-[var(--accent)]" />
+                <span className={labelClass}>Push notifications</span>
+              </label>
+            </div>
 
+            {/* Trigger types */}
+            {(prefs.email_enabled || prefs.push_enabled) && (
+              <div className="flex flex-col gap-2 pl-1 border-l-2 border-[var(--border)] ml-1">
+                <span className={`${labelClass} mb-1`}>Notify me when...</span>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={prefs.notify_new_public}
+                    onChange={() => setPrefs(p => ({ ...p, notify_new_public: !p.notify_new_public }))}
+                    className="accent-[var(--accent)]" />
+                  <span className={labelClass}>A new form is posted publicly</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={prefs.notify_bookmarked}
+                    onChange={() => setPrefs(p => ({ ...p, notify_bookmarked: !p.notify_bookmarked }))}
+                    className="accent-[var(--accent)]" />
+                  <span className={labelClass}>Someone saves my form</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" checked={prefs.notify_followed_artist}
+                    onChange={() => setPrefs(p => ({ ...p, notify_followed_artist: !p.notify_followed_artist }))}
+                    className="accent-[var(--accent)]" />
+                  <span className={labelClass}>An artist I follow posts</span>
+                </label>
+              </div>
+            )}
+
+            {/* Digest frequency */}
+            {(prefs.email_enabled || prefs.push_enabled) && (
+              <label className="flex flex-col gap-1">
+                <span className={labelClass}>Digest frequency</span>
+                <select value={prefs.digest_frequency}
+                  onChange={(e) => setPrefs(p => ({ ...p, digest_frequency: e.target.value }))}
+                  className={inputClass}>
+                  {DIGEST_OPTIONS.map(opt => (
+                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+
+            {/* Category filters */}
+            {(prefs.email_enabled || prefs.push_enabled) && prefs.notify_new_public && (
+              <div className="flex flex-col gap-2">
+                <span className={labelClass}>
+                  Only notify for these categories
+                  <span className="text-[var(--text-muted)] ml-1">(none selected = all)</span>
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {CATEGORIES.map(cat => {
+                    const active = prefs.category_filters.includes(cat);
+                    return (
+                      <button key={cat} type="button" onClick={() => toggleCategory(cat)}
+                        className={`text-[9px] px-2 py-1 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] border transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[var(--ink)] text-[var(--paper)] border-[var(--ink)]'
+                            : 'text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--ink)]'
+                        }`}>
+                        {cat}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Saved searches */}
+            {(prefs.email_enabled || prefs.push_enabled) && (
+              <div className="flex flex-col gap-2">
+                <span className={labelClass}>Saved search alerts</span>
+                {prefs.saved_searches.map((s, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <input type="checkbox" checked={s.notify}
+                      onChange={() => toggleSearchNotify(i)}
+                      className="accent-[var(--accent)]" />
+                    <span className="flex-1 text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)]">
+                      {s.query}
+                    </span>
+                    <button type="button" onClick={() => removeSavedSearch(i)}
+                      className="text-[9px] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer">
+                      x
+                    </button>
+                  </div>
+                ))}
+                <div className="flex gap-2">
+                  <input type="text" value={newSearch} onChange={(e) => setNewSearch(e.target.value)}
+                    placeholder="e.g. ramen bowl, teapot..."
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSavedSearch(); } }}
+                    className={`flex-1 ${inputClass}`} />
+                  <button type="button" onClick={addSavedSearch}
+                    className="text-[10px] px-2 py-1 font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm text-[var(--text-secondary)] hover:bg-[var(--border)] cursor-pointer">
+                    Add
+                  </button>
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* ---- Save ---- */}
           {error && (
             <p className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)]">
               {error}
