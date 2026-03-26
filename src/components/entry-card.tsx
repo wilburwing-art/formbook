@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getPublicUrl } from '@/lib/supabase/storage';
+import { STAGE_LABELS, STAGE_COLORS, type LifecycleStage } from '@/lib/geometry/types';
 
 export interface EntryCardData {
   id: string;
@@ -11,6 +12,7 @@ export interface EntryCardData {
   fired_photo_path: string | null;
   updated_at: string;
   design: Record<string, unknown>;
+  lifecycle_stage?: string;
   author?: { username: string; display_name: string };
 }
 
@@ -95,9 +97,19 @@ export function EntryCard({
         </div>
       </button>
       <div className="px-2 py-1.5 border-t border-[var(--border)]">
-        <p className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] truncate">
-          {entry.name}
-        </p>
+        <div className="flex items-center gap-1.5">
+          <p className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] truncate flex-1">
+            {entry.name}
+          </p>
+          {entry.lifecycle_stage && entry.lifecycle_stage !== 'throwing' && (
+            <span
+              className="shrink-0 text-[7px] px-1 py-0.5 rounded-sm text-white font-[family-name:var(--font-ibm-plex-mono)]"
+              style={{ backgroundColor: STAGE_COLORS[entry.lifecycle_stage as LifecycleStage] ?? '#a8a29e' }}
+            >
+              {STAGE_LABELS[entry.lifecycle_stage as LifecycleStage] ?? entry.lifecycle_stage}
+            </span>
+          )}
+        </div>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             {showAuthor && entry.author && (

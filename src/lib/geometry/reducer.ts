@@ -124,6 +124,17 @@ export function designReducer(
     }
 
     case 'SET_CLAY': {
+      if (action.clayKey === 'custom') {
+        // Switching to custom — preserve any existing custom values
+        return {
+          ...state,
+          clayBody: {
+            ...state.clayBody,
+            key: 'custom',
+          },
+          meta: { ...state.meta, updatedAt: now() },
+        };
+      }
       const clay = CLAY_BODIES[action.clayKey];
       if (!clay) return state;
 
@@ -136,6 +147,18 @@ export function designReducer(
           density: clay.density,
           firingTempC: 0,
           description: clay.desc,
+        },
+        meta: { ...state.meta, updatedAt: now() },
+      };
+    }
+
+    case 'SET_CLAY_CUSTOM': {
+      return {
+        ...state,
+        clayBody: {
+          ...state.clayBody,
+          ...action.patch,
+          key: 'custom',
         },
         meta: { ...state.meta, updatedAt: now() },
       };
@@ -313,6 +336,13 @@ export function designReducer(
       };
     }
 
+    case 'SET_FORKED_FROM':
+      return {
+        ...state,
+        forkedFrom: action.id,
+        meta: { ...state.meta, updatedAt: now() },
+      };
+
     case 'LOAD_ENTRY': {
       const { id: _cleared, ...rest } = action.design;
       return { ...rest, id: undefined };
@@ -320,6 +350,20 @@ export function designReducer(
 
     case 'SET_ENTRY_ID':
       return { ...state, id: action.id };
+
+    case 'SET_LIFECYCLE_STAGE': {
+      const event = {
+        stage: action.stage,
+        timestamp: now(),
+        ...(action.notes ? { notes: action.notes } : {}),
+      };
+      return {
+        ...state,
+        lifecycleStage: action.stage,
+        lifecycleHistory: [...(state.lifecycleHistory ?? []), event],
+        meta: { ...state.meta, updatedAt: now() },
+      };
+    }
 
     case 'RESET':
       return createDefaultDesign();

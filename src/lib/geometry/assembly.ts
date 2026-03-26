@@ -1437,5 +1437,7 @@ export function createDefaultDesign(): PotteryDesign {
     },
     glazes: [],
     firingNotes: '',
+    lifecycleStage: 'throwing',
+    lifecycleHistory: [],
   };
 }

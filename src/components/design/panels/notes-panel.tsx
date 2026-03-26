@@ -4,7 +4,8 @@ import { useState, useCallback } from 'react';
 import { Textarea } from '@/components/ui/textarea';
 import { uploadEntryFile, getPublicUrl } from '@/lib/supabase/storage';
 import { createClient } from '@/lib/supabase/client';
-import type { PotteryDesign, DesignAction } from '@/lib/geometry/types';
+import type { PotteryDesign, DesignAction, LifecycleStage } from '@/lib/geometry/types';
+import { LIFECYCLE_PIPELINE, STAGE_LABELS, STAGE_COLORS } from '@/lib/geometry/types';
 
 interface PanelProps {
   design: PotteryDesign;
@@ -84,6 +85,34 @@ export function NotesPanel({ design, dispatch }: PanelProps) {
       <h3 className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)]">
         Notes
       </h3>
+
+      {/* Lifecycle stage selector */}
+      <div className="flex flex-col gap-1">
+        <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
+          Stage
+        </span>
+        <div className="flex flex-wrap gap-1">
+          {[...LIFECYCLE_PIPELINE, 'reclaim' as LifecycleStage, 'seconds' as LifecycleStage].map((stage) => {
+            const active = design.lifecycleStage === stage;
+            return (
+              <button
+                key={stage}
+                type="button"
+                onClick={() => dispatch({ type: 'SET_LIFECYCLE_STAGE', stage })}
+                className={`text-[8px] px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] border transition-colors cursor-pointer ${
+                  active
+                    ? 'text-white border-transparent'
+                    : 'text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--ink-light)]'
+                }`}
+                style={active ? { backgroundColor: STAGE_COLORS[stage] } : undefined}
+              >
+                {STAGE_LABELS[stage]}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <label className="flex flex-col gap-1">
         <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
           Form name

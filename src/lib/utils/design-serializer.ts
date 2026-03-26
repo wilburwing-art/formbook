@@ -22,6 +22,10 @@ const KNOWN_KEYS = new Set<string>([
   'companions',
   'inspirationUrl',
   'firedPhotoUrl',
+  'firedPhotos',
+  'forkedFrom',
+  'lifecycleStage',
+  'lifecycleHistory',
   '_unknown',
 ]);
 

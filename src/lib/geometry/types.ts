@@ -188,6 +188,8 @@ export interface ClayBody {
   density: number;                  // g/cm3
   firingTempC: number;
   description: string;
+  source?: string;                  // origin location for foraged/wild clay
+  cone?: string;                    // firing cone (e.g. "6", "06–02")
 }
 
 // ---- Firing schedule selection ---------------------------------------------
@@ -213,6 +215,55 @@ export interface GlazeSelection {
   notes: string;
 }
 
+// ---- Lifecycle tracking ---------------------------------------------------
+
+export const LIFECYCLE_STAGES = [
+  'throwing', 'trimming', 'greenware', 'bone-dry',
+  'bisque-firing', 'bisque', 'glazing', 'glaze-firing',
+  'finished', 'reclaim', 'seconds',
+] as const;
+
+export type LifecycleStage = typeof LIFECYCLE_STAGES[number];
+
+export const LIFECYCLE_PIPELINE: LifecycleStage[] = [
+  'throwing', 'trimming', 'greenware', 'bone-dry',
+  'bisque-firing', 'bisque', 'glazing', 'glaze-firing', 'finished',
+];
+
+export interface LifecycleEvent {
+  stage: LifecycleStage;
+  timestamp: string;
+  notes?: string;
+}
+
+export const STAGE_LABELS: Record<LifecycleStage, string> = {
+  'throwing': 'Throwing',
+  'trimming': 'Trimming',
+  'greenware': 'Greenware',
+  'bone-dry': 'Bone Dry',
+  'bisque-firing': 'Bisque Firing',
+  'bisque': 'Bisque',
+  'glazing': 'Glazing',
+  'glaze-firing': 'Glaze Firing',
+  'finished': 'Finished',
+  'reclaim': 'Reclaimed',
+  'seconds': 'Seconds',
+};
+
+export const STAGE_COLORS: Record<LifecycleStage, string> = {
+  'throwing': '#a8a29e',
+  'trimming': '#a8a29e',
+  'greenware': '#a3c9a8',
+  'bone-dry': '#d4c5a9',
+  'bisque-firing': '#e8a87c',
+  'bisque': '#c9956b',
+  'glazing': '#7fb3d3',
+  'glaze-firing': '#e8a87c',
+  'finished': '#6b8f71',
+  'reclaim': '#78716c',
+  'seconds': '#78716c',
+};
+
 // ---- Root design document -------------------------------------------------
 
 export interface PotteryDesign {
@@ -232,11 +283,14 @@ export interface PotteryDesign {
   glazes: GlazeSelection[];
   firingSchedule?: FiringScheduleSelection;
   firingNotes: string;
+  forkedFrom?: string;               // entry ID this was forked from
   _unknown?: Record<string, unknown>;
   companions?: CompanionComponent[];
   inspirationUrl?: string;
   firedPhotoUrl?: string;
   firedPhotos?: string[];
+  lifecycleStage: LifecycleStage;
+  lifecycleHistory: LifecycleEvent[];
 }
 
 // ---- Companion forms (v1.1) -----------------------------------------------
@@ -465,6 +519,8 @@ export type DesignAction =
   | { type: 'SET_INSERT'; insert: InsertComponent | null }
   | { type: 'SET_CONFIG'; patch: Partial<SetConfig> }
   | { type: 'SET_CLAY'; clayKey: string }
+  | { type: 'SET_CLAY_CUSTOM'; patch: Partial<ClayBody> }
+  | { type: 'SET_FORKED_FROM'; id: string }
   | { type: 'SET_NOTES'; notes: string }
   | { type: 'SET_NAME'; name: string }
   | { type: 'LOAD_ENTRY'; design: PotteryDesign }
@@ -482,4 +538,5 @@ export type DesignAction =
   | { type: 'SET_GLAZE_NOTES'; index: number; notes: string }
   | { type: 'REORDER_GLAZES'; from: number; to: number }
   | { type: 'SET_FIRING_SCHEDULE'; scheduleKey: string | null }
+  | { type: 'SET_LIFECYCLE_STAGE'; stage: LifecycleStage; notes?: string }
   | { type: 'RESET' };

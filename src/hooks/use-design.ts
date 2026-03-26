@@ -17,7 +17,7 @@ import { generateRibSVG, type RibBowlGeometry, type RibDesignParams } from '@/li
 import { createClient } from '@/lib/supabase/client';
 import { serialize } from '@/lib/utils/design-serializer';
 
-type ActiveView = 'composed' | 'isometric' | 'elevation' | 'cross-section' | 'rim-detail' | 'foot-detail' | 'lid-detail' | 'handle-detail';
+type ActiveView = 'composed' | 'isometric' | 'elevation' | 'cross-section' | 'rendered' | 'rim-detail' | 'foot-detail' | 'lid-detail' | 'handle-detail';
 
 const SESSION_KEY = 'formbook-design-state';
 
@@ -196,6 +196,8 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
         fired_photo_path: design.firedPhotoUrl || null,
         fired_photos: design.firedPhotos?.length ? design.firedPhotos : [],
         forked_from: design.forkedFrom || null,
+        lifecycle_stage: design.lifecycleStage ?? 'throwing',
+        lifecycle_history: design.lifecycleHistory ?? [],
         updated_at: new Date().toISOString(),
       };
 
