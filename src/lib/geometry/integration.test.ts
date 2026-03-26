@@ -19,7 +19,7 @@ describe('integration: full pipeline', () => {
     const modified = applyActions(design, [
       { type: 'SET_PROFILE', profileKey: 'mug' },
       { type: 'SET_BODY', patch: { heightMm: 120, rimDiameterMm: 100, wallThicknessMm: 6 } },
-      { type: 'SET_LID', lid: { style: 'flat', params: { heightMm: 8, overlapMm: 5, knobHeightMm: 15, knobDiameterMm: 20 } } },
+      { type: 'SET_LID', lid: { style: 'flat', params: { heightMm: 8, overlapMm: 5, knobHeightMm: 15, knobDiameterMm: 20, seatType: 'cap' } } },
       { type: 'SET_HANDLE', handle: { style: 'pulled', attachTop: 0.8, attachBottom: 0.3, loopParams: { projectionMm: 30, widthMm: 25, thicknessMm: 8 } } },
       { type: 'SET_NAME', name: 'Integration Test Mug' },
       { type: 'SET_NOTES', notes: 'Cone 6 oxidation' },
