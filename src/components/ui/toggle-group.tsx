@@ -15,13 +15,13 @@ export function ToggleGroup<T extends string>({
 }: ToggleGroupProps<T>) {
   return (
     <div
-      className={`inline-flex border border-[var(--border)] rounded-sm overflow-hidden ${className}`}
+      className={`inline-flex border border-[var(--border)] rounded-sm overflow-x-auto scrollbar-hide ${className}`}
     >
       {options.map((opt) => (
         <button
           key={opt.value}
           onClick={() => onChange(opt.value)}
-          className={`text-[10px] px-2.5 py-1 font-[family-name:var(--font-ibm-plex-mono)] transition-colors cursor-pointer ${
+          className={`shrink-0 text-[10px] px-2.5 py-1 font-[family-name:var(--font-ibm-plex-mono)] transition-colors cursor-pointer ${
             opt.value === value
               ? 'bg-[var(--ink)] text-[var(--paper)]'
               : 'text-[var(--text-secondary)] hover:bg-[var(--border)]'
