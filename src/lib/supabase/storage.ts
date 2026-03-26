@@ -18,6 +18,28 @@ export async function uploadEntryFile(
   return path;
 }
 
+export async function uploadEntryPhotos(
+  userId: string,
+  entryId: string,
+  files: File[],
+): Promise<string[]> {
+  const paths: string[] = [];
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    const ext = file.name.split('.').pop() ?? 'jpg';
+    const path = `${userId}/${entryId}/fired-${i}.${ext}`;
+    const supabase = createClient();
+
+    const { error } = await supabase.storage
+      .from('entry-attachments')
+      .upload(path, file, { upsert: true });
+
+    if (error) throw error;
+    paths.push(path);
+  }
+  return paths;
+}
+
 export function getPublicUrl(path: string): string {
   const supabase = createClient();
   const { data } = supabase.storage

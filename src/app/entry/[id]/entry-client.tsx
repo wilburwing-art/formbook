@@ -16,6 +16,7 @@ interface EntryData {
   created_at: string;
   inspiration_url: string | null;
   fired_photo_path: string | null;
+  fired_photos: string[] | null;
   author: { username: string; display_name: string } | null;
 }
 
@@ -44,7 +45,7 @@ export default function EntryClient({ id }: { id: string }) {
         .from('entries')
         .select(`
           id, user_id, name, design, composed_svg, updated_at, created_at,
-          inspiration_url, fired_photo_path,
+          inspiration_url, fired_photo_path, fired_photos,
           profiles!entries_profile_id_fkey ( username, display_name )
         `)
         .eq('id', id)
@@ -83,6 +84,7 @@ export default function EntryClient({ id }: { id: string }) {
         created_at: data.created_at,
         inspiration_url: data.inspiration_url,
         fired_photo_path: data.fired_photo_path,
+        fired_photos: (data as Record<string, unknown>).fired_photos as string[] | null,
         author: profile ?? null,
       });
       setLoading(false);
@@ -201,7 +203,16 @@ export default function EntryClient({ id }: { id: string }) {
 
   const clayBody = design.clayBody;
   const firingNotes = design.firingNotes;
-  const firedPhotoUrl = entry.fired_photo_path ? getPublicUrl(entry.fired_photo_path) : null;
+
+  // Build photo URLs — prefer fired_photos array, fall back to single fired_photo_path
+  const photoUrls: string[] = [];
+  if (entry.fired_photos && entry.fired_photos.length > 0) {
+    for (const path of entry.fired_photos) {
+      photoUrls.push(getPublicUrl(path));
+    }
+  } else if (entry.fired_photo_path) {
+    photoUrls.push(getPublicUrl(entry.fired_photo_path));
+  }
 
   return (
     <div className="min-h-screen bg-[var(--paper)]">
@@ -295,17 +306,31 @@ export default function EntryClient({ id }: { id: string }) {
             </div>
           )}
 
-          {firedPhotoUrl && (
+          {photoUrls.length > 0 && (
             <div>
               <span className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-muted)]">
-                Fired result
+                Fired result{photoUrls.length > 1 ? 's' : ''}
               </span>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={firedPhotoUrl}
-                alt="Fired result"
-                className="mt-1 w-full max-h-64 object-cover rounded-sm border border-[var(--border)]"
-              />
+              {photoUrls.length === 1 ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={photoUrls[0]}
+                  alt="Fired result"
+                  className="mt-1 w-full max-h-64 object-cover rounded-sm border border-[var(--border)]"
+                />
+              ) : (
+                <div className="mt-1 flex gap-2 overflow-x-auto scrollbar-hide pb-1">
+                  {photoUrls.map((url, i) => (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      key={i}
+                      src={url}
+                      alt={`Fired result ${i + 1}`}
+                      className="shrink-0 w-40 h-40 object-cover rounded-sm border border-[var(--border)]"
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
