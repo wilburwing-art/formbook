@@ -278,7 +278,7 @@ export default function EntryClient({ id }: { id: string }) {
       >
         <button
           onClick={() => router.back()}
-          className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+          className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)] underline cursor-pointer"
         >
           &larr; Back
         </button>
@@ -286,7 +286,7 @@ export default function EntryClient({ id }: { id: string }) {
           {entry.author && (
             <Link
               href={`/profile/${entry.author.username}`}
-              className="text-[var(--accent)] hover:underline"
+              className="text-[var(--accent)] underline"
             >
               {entry.author.display_name || entry.author.username}
             </Link>
@@ -324,7 +324,7 @@ export default function EntryClient({ id }: { id: string }) {
                 Forked from{' '}
                 <Link
                   href={`/entry/${parentEntry.id}`}
-                  className="text-[var(--accent)] hover:underline"
+                  className="text-[var(--accent)] underline"
                 >
                   {parentEntry.name}
                 </Link>
@@ -368,7 +368,7 @@ export default function EntryClient({ id }: { id: string }) {
                 href={entry.inspiration_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block text-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] hover:underline truncate"
+                className="block text-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] underline truncate"
               >
                 {entry.inspiration_url.replace(/^https?:\/\//, '').slice(0, 40)}
                 {entry.inspiration_url.replace(/^https?:\/\//, '').length > 40 ? '...' : ''}
@@ -479,7 +479,7 @@ export default function EntryClient({ id }: { id: string }) {
                       </button>
                       <button
                         onClick={() => { setShowInquiry(false); setInquiryMessage(''); }}
-                        className="px-3 py-1.5 text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+                        className="px-3 py-1.5 text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)] underline cursor-pointer"
                       >
                         Cancel
                       </button>

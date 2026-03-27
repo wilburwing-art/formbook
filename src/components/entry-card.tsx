@@ -115,7 +115,7 @@ export function EntryCard({
             {showAuthor && entry.author && (
               <button
                 onClick={() => router.push(`/profile/${entry.author!.username}`)}
-                className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] hover:underline cursor-pointer"
+                className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] underline cursor-pointer"
               >
                 {entry.author.display_name || entry.author.username}
               </button>

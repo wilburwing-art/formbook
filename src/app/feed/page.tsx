@@ -174,7 +174,7 @@ export default function FeedPage() {
           {(stageFilter || categoryFilter || search) && (
             <button
               onClick={() => { setSearch(''); setStageFilter(null); setCategoryFilter(null); }}
-              className="text-[11px] px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] cursor-pointer hover:underline"
+              className="text-[11px] px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] cursor-pointer underline"
             >
               Clear filters
             </button>

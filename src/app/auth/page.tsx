@@ -146,7 +146,7 @@ function AuthForm() {
 
         <button
           onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}
-          className="mt-4 w-full text-center text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+          className="mt-4 w-full text-center text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)] underline cursor-pointer"
         >
           {mode === 'signin' ? 'Need an account? Sign up' : 'Have an account? Sign in'}
         </button>

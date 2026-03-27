@@ -125,7 +125,7 @@ export function GlazePanel({ design, dispatch }: PanelProps) {
           href="https://glazy.org"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] hover:underline"
+          className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] underline"
         >
           Glazy.org
         </a>
@@ -226,7 +226,7 @@ export function GlazePanel({ design, dispatch }: PanelProps) {
                       href={data.brandUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] hover:underline"
+                      className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] underline"
                     >
                       product page ↗
                     </a>
@@ -236,7 +236,7 @@ export function GlazePanel({ design, dispatch }: PanelProps) {
                       href={`https://glazy.org/search?search=${encodeURIComponent(data.glazySearch)}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] hover:underline"
+                      className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] underline"
                     >
                       glazy feed ↗
                     </a>

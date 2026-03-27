@@ -46,7 +46,7 @@ function scaleProfileToDesign(
   return raw.map(([r, h]): ProfilePoint => [r * scaleR, h * scaleY]);
 }
 
-function resolveOuterWall(design: PotteryDesign): ProfilePoint[] {
+export function resolveOuterWall(design: PotteryDesign): ProfilePoint[] {
   const { vessel } = design;
 
   // Use customPoints whenever available — this allows editing any profile's

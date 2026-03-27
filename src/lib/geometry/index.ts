@@ -55,6 +55,6 @@ export { applyInnerFillet, catmullRomResample, genInner, catmullRomPath } from '
 export { projectIsometric } from './isometric';
 export type { IsoVesselData } from './isometric';
 
-export { composeAssembly, createDefaultDesign } from './assembly';
+export { composeAssembly, createDefaultDesign, resolveOuterWall } from './assembly';
 
 export { designReducer } from './reducer';

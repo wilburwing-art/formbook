@@ -5,6 +5,7 @@ import { Drawer } from 'vaul';
 import { useDesign } from '@/hooks/use-design';
 import type { ProfilePoint, PotteryDesign } from '@/lib/geometry/types';
 import { PROFILES, validateCustomPoints } from '@/lib/geometry/profiles';
+import { resolveOuterWall } from '@/lib/geometry/assembly';
 import { ToggleGroup } from '@/components/ui/toggle-group';
 import { UnitFormatContext } from '@/components/ui/slider';
 import { DETAIL_VIEWS } from '@/lib/views';
@@ -120,14 +121,12 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
 
 
   const profile = useMemo((): ProfilePoint[] => {
-    // Use customPoints whenever available — matches assembly's resolveOuterWall logic
-    if (design.vessel.customPoints && design.vessel.customPoints.length >= 3) {
-      return design.vessel.customPoints.map((p): ProfilePoint => [p.x, p.y]);
+    try {
+      return resolveOuterWall(design);
+    } catch {
+      return [];
     }
-    const data = PROFILES[design.vessel.profileKey];
-    if (!data) return [];
-    return data.outer.map((p): ProfilePoint => [p[0], p[1]]);
-  }, [design.vessel.profileKey, design.vessel.customPoints]);
+  }, [design]);
 
   const validationWarning = useMemo((): string | undefined => {
     if (!design.vessel.customPoints || design.vessel.customPoints.length < 3) return undefined;
