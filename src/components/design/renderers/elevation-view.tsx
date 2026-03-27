@@ -213,6 +213,47 @@ export function ElevationView({
       structuralEls.push(<path key="foot-inner-l" d={dL} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
     }
 
+    // Rim cap — connects outer wall top to inner wall top on each side
+    if (outerWall.length > 0 && innerWall.length > 0) {
+      const outerTop = outerWall[outerWall.length - 1];
+      const innerTop = innerWall[innerWall.length - 1];
+
+      // Right side rim cap
+      structuralEls.push(
+        <line key="rim-cap-r"
+          x1={tx(innerTop[0])} y1={ty(innerTop[1])}
+          x2={tx(outerTop[0])} y2={ty(outerTop[1])}
+          stroke={INK} strokeWidth={STROKE.structural.width}
+        />,
+      );
+      // Left side rim cap
+      structuralEls.push(
+        <line key="rim-cap-l"
+          x1={txMirror(innerTop[0])} y1={ty(innerTop[1])}
+          x2={txMirror(outerTop[0])} y2={ty(outerTop[1])}
+          stroke={INK} strokeWidth={STROKE.structural.width}
+        />,
+      );
+
+      // Rim top line connecting left outer to right outer (outline weight)
+      outlineEls.push(
+        <line key="rim-top"
+          x1={txMirror(outerTop[0])} y1={ty(outerTop[1])}
+          x2={tx(outerTop[0])} y2={ty(outerTop[1])}
+          stroke={INK} strokeWidth={STROKE.outline.width}
+        />,
+      );
+
+      // Inner rim line connecting left inner to right inner (structural weight)
+      structuralEls.push(
+        <line key="rim-inner-top"
+          x1={txMirror(innerTop[0])} y1={ty(innerTop[1])}
+          x2={tx(innerTop[0])} y2={ty(innerTop[1])}
+          stroke={INK} strokeWidth={STROKE.structural.width}
+        />,
+      );
+    }
+
     // Lid
     if (lid) {
       if (lid.outerPath.length >= 2) {
