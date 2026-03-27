@@ -79,7 +79,7 @@ test.describe('Curve editor affects illustrations', () => {
     await waitForWorkspace(page);
 
     // Switch to Isometric
-    await page.getByText('Isometric', { exact: true }).click();
+    await page.getByText('3/4', { exact: true }).click();
     await page.waitForTimeout(300);
     const isoSvg = page.locator('svg:visible').first();
     const isoContent = await isoSvg.innerHTML();
@@ -91,7 +91,7 @@ test.describe('Curve editor affects illustrations', () => {
     await expect(sectionSvg).toBeVisible();
 
     // Switch back to Isometric — should still render the same
-    await page.getByText('Isometric', { exact: true }).click();
+    await page.getByText('3/4', { exact: true }).click();
     await page.waitForTimeout(300);
     const isoContent2 = await page.locator('svg:visible').first().innerHTML();
     expect(isoContent2).toEqual(isoContent);
@@ -271,12 +271,21 @@ test.describe('Cross-validation: view consistency', () => {
     await page.waitForTimeout(200);
 
     // Cycle through all core views — each should render an SVG without crashing
-    // Use .first() because some labels (Rim, Foot) also appear as panel tabs
-    for (const view of ['Composed', 'Isometric', 'Elevation', 'Section', 'Rim', 'Foot']) {
+    for (const view of ['Composed', '3/4', 'Profile', 'Section']) {
       await page.getByText(view, { exact: true }).first().click();
       await page.waitForTimeout(400);
       const svg = page.locator('svg:visible').first();
       await expect(svg).toBeVisible({ timeout: 5000 });
+    }
+
+    // Detail views: click Detail first to reveal subcategory row, then Rim and Foot
+    await page.getByText('Detail', { exact: true }).click();
+    await page.waitForTimeout(400);
+    await expect(page.locator('svg:visible').first()).toBeVisible({ timeout: 5000 });
+    for (const sub of ['Rim', 'Foot']) {
+      await page.getByText(sub, { exact: true }).first().click();
+      await page.waitForTimeout(400);
+      await expect(page.locator('svg:visible').first()).toBeVisible({ timeout: 5000 });
     }
   });
 
@@ -299,12 +308,14 @@ test.describe('Cross-validation: view consistency', () => {
         await page.waitForTimeout(500);
       }
 
-      // Lid tab should now appear in view switcher
+      // Lid tab should now appear in detail subcategory row
+      await page.getByText('Detail', { exact: true }).click();
+      await page.waitForTimeout(300);
       const lidTab = page.getByText('Lid', { exact: true }).last();
       await expect(lidTab).toBeVisible({ timeout: 3000 });
 
-      // Switch to Isometric — should render with lid
-      await page.getByText('Isometric', { exact: true }).click();
+      // Switch to 3/4 — should render with lid
+      await page.getByText('3/4', { exact: true }).click();
       await page.waitForTimeout(300);
       await expect(page.locator('svg:visible').first()).toBeVisible();
 
@@ -339,12 +350,14 @@ test.describe('Cross-validation: view consistency', () => {
         await page.waitForTimeout(500);
       }
 
-      // Handle tab should now appear
+      // Handle tab should now appear in detail subcategory row
+      await page.getByText('Detail', { exact: true }).click();
+      await page.waitForTimeout(300);
       const handleTab = page.getByText('Handle', { exact: true }).last();
       await expect(handleTab).toBeVisible({ timeout: 3000 });
 
       // Cycle through key views — all should render
-      for (const view of ['Isometric', 'Section', 'Composed']) {
+      for (const view of ['3/4', 'Section', 'Composed']) {
         await page.getByText(view, { exact: true }).click();
         await page.waitForTimeout(300);
         await expect(page.locator('svg:visible').first()).toBeVisible();

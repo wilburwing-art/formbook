@@ -9,7 +9,7 @@ import { rimGeometry, type RimTypeKey } from '@/lib/geometry/rim-types';
 // Props
 // ---------------------------------------------------------------------------
 
-type DetailRegion = 'rim' | 'foot' | 'lid' | 'handle';
+type DetailRegion = 'rim' | 'foot' | 'lid' | 'handle' | 'spout';
 
 interface DetailViewProps {
   assembly: AssemblyResult;
@@ -143,6 +143,19 @@ export function DetailView({
         clipMaxH = handle.attachTopMm + 5;
         clipMinR = -2;
         clipMaxR = Math.max(...handle.outerPath.map((p) => p.x)) + 5;
+        break;
+      }
+      case 'spout': {
+        const spout = assembly.spoutGeometry;
+        if (!spout) return null;
+        const spoutHs = spout.outerPath.map((p) => p.y);
+        const spoutRs = spout.outerPath.map((p) => p.x);
+        clipMinH = Math.min(...spoutHs) - 5;
+        clipMaxH = Math.max(...spoutHs) + 5;
+        clipMinR = -2;
+        clipMaxR = Math.max(...spoutRs) + 5;
+        // Include some vessel wall context around attachment height
+        clipMinH = Math.min(clipMinH, spout.attachHeightMm - wallH * 0.1);
         break;
       }
     }
@@ -304,10 +317,31 @@ export function DetailView({
         );
         break;
       }
+      case 'spout': {
+        const spout = assembly.spoutGeometry;
+        if (!spout) break;
+        if (spout.outerPath.length >= 2) {
+          const d = pointCatmullRomPath(spout.outerPath, tx, ty);
+          elements.push(<path key="s-outer" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+        }
+        if (spout.innerPath.length >= 2) {
+          const d = pointCatmullRomPath(spout.innerPath, tx, ty);
+          elements.push(<path key="s-inner" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+        }
+        // Annotations
+        elements.push(
+          <text key="dim-angle" x={tx(Math.max(...spout.outerPath.map((p) => p.x))) + 8}
+            y={ty(spout.attachHeightMm)}
+            fill={INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY} dominantBaseline="middle">
+            {spout.angleDeg.toFixed(0)}{'\u00b0'}
+          </text>,
+        );
+        break;
+      }
     }
 
     // Region label
-    const labels: Record<DetailRegion, string> = { rim: 'RIM DETAIL', foot: 'FOOT DETAIL', lid: 'LID DETAIL', handle: 'HANDLE DETAIL' };
+    const labels: Record<DetailRegion, string> = { rim: 'RIM DETAIL', foot: 'FOOT DETAIL', lid: 'LID DETAIL', handle: 'HANDLE DETAIL', spout: 'SPOUT DETAIL' };
     elements.push(
       <text key="label" x={width / 2} y={20} textAnchor="middle"
         fill={INK_LIGHT} fontSize={10} fontFamily={FONT_FAMILY} fontWeight={400} letterSpacing="0.05em">

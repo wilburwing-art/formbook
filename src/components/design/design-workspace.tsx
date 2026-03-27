@@ -7,6 +7,7 @@ import type { ProfilePoint, PotteryDesign } from '@/lib/geometry/types';
 import { PROFILES, validateCustomPoints } from '@/lib/geometry/profiles';
 import { ToggleGroup } from '@/components/ui/toggle-group';
 import { UnitFormatContext } from '@/components/ui/slider';
+import { DETAIL_VIEWS } from '@/lib/views';
 import { ViewSwitcher } from './view-switcher';
 import { StatsBar } from './stats-bar';
 import { ExportBar } from './export-bar';
@@ -16,6 +17,10 @@ import { CrossSection } from './renderers/cross-section';
 import { IsometricView } from './renderers/isometric-view';
 import { ElevationView } from './renderers/elevation-view';
 import { DetailView } from './renderers/detail-view';
+import { RibSilhouette } from './renderers/rib-silhouette';
+import { PlanView } from './renderers/plan-view';
+import { SurfaceView } from './renderers/surface-view';
+import { ComparativeView } from './renderers/comparative-view';
 import { BowlRendered } from './renderers/bowl-rendered';
 import { GLAZES, type GlazeData } from '@/lib/geometry/glazes';
 
@@ -161,7 +166,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                 value={design.meta.name}
                 onChange={(e) => dispatch({ type: 'SET_NAME', name: e.target.value })}
                 placeholder="Untitled"
-                className="shrink-0 max-w-[200px] bg-transparent text-[13px] font-[family-name:var(--font-fraunces)] text-[var(--text)] border-b border-transparent hover:border-[var(--ink-faint)] focus:border-[var(--ink)] focus:outline-none transition-colors"
+                className="shrink-0 max-w-[200px] bg-transparent text-base font-[family-name:var(--font-fraunces)] text-[var(--text)] border-b border-transparent hover:border-[var(--ink-faint)] focus:border-[var(--ink)] focus:outline-none transition-colors"
               />
               <div className="flex-1 flex justify-center">
                 <ViewSwitcher activeView={activeView} setActiveView={setActiveView} assembly={assembly} />
@@ -174,7 +179,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
             <div className="hidden md:flex items-center justify-end gap-2 px-4 pb-2">
               <button
                 onClick={() => setShowDims(!showDims)}
-                className={`text-[10px] px-2.5 py-1 font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm transition-colors cursor-pointer ${
+                className={`text-[13px] px-3 py-1.5 font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm transition-colors cursor-pointer ${
                   showDims
                     ? 'bg-[var(--ink)] text-[var(--paper)]'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--border)]'
@@ -184,7 +189,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
               </button>
               <button
                 onClick={() => setShowShrinkage(!showShrinkage)}
-                className={`text-[10px] px-2.5 py-1 font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm transition-colors cursor-pointer ${
+                className={`text-[13px] px-3 py-1.5 font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm transition-colors cursor-pointer ${
                   showShrinkage
                     ? 'bg-[var(--ink)] text-[var(--paper)]'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--border)]'
@@ -194,7 +199,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
               </button>
               <button
                 onClick={() => setExploded(!exploded)}
-                className={`text-[10px] px-2.5 py-1 font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm transition-colors cursor-pointer ${
+                className={`text-[13px] px-3 py-1.5 font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm transition-colors cursor-pointer ${
                   exploded
                     ? 'bg-[var(--ink)] text-[var(--paper)]'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--border)]'
@@ -205,19 +210,19 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
               <div className="flex items-center gap-1 ml-1">
                 <button
                   onClick={() => setZoom((z) => Math.max(ZOOM_MIN, z - ZOOM_STEP))}
-                  className="text-[10px] w-6 h-6 flex items-center justify-center font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm text-[var(--text-secondary)] hover:bg-[var(--border)] cursor-pointer"
+                  className="text-[13px] w-7 h-7 flex items-center justify-center font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm text-[var(--text-secondary)] hover:bg-[var(--border)] cursor-pointer"
                 >
                   −
                 </button>
                 <button
                   onClick={() => setZoom(1)}
-                  className="text-[9px] px-1.5 h-6 flex items-center justify-center font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm text-[var(--text-secondary)] hover:bg-[var(--border)] cursor-pointer min-w-[40px]"
+                  className="text-xs px-2 h-7 flex items-center justify-center font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm text-[var(--text-secondary)] hover:bg-[var(--border)] cursor-pointer min-w-[44px]"
                 >
                   {Math.round(zoom * 100)}%
                 </button>
                 <button
                   onClick={() => setZoom((z) => Math.min(ZOOM_MAX, z + ZOOM_STEP))}
-                  className="text-[10px] w-6 h-6 flex items-center justify-center font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm text-[var(--text-secondary)] hover:bg-[var(--border)] cursor-pointer"
+                  className="text-[13px] w-7 h-7 flex items-center justify-center font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm text-[var(--text-secondary)] hover:bg-[var(--border)] cursor-pointer"
                 >
                   +
                 </button>
@@ -238,7 +243,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                   onPlateClick={setActiveView}
                 />
               )}
-              {activeView === 'cross-section' && (
+              {activeView === 'section' && (
                 <CrossSection
                   assembly={assembly}
                   rimTypeKey={design.rim.typeKey}
@@ -254,7 +259,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                   height={containerSize.height}
                 />
               )}
-              {activeView === 'isometric' && (
+              {activeView === 'three-quarter' && (
                 <IsometricView
                   assembly={assembly}
                   profile={profile}
@@ -266,13 +271,16 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                   height={containerSize.height}
                 />
               )}
-              {activeView === 'elevation' && (
+              {activeView === 'profile' && (
                 <ElevationView
                   assembly={assembly}
                   profile={profile}
                   wallThickness={design.vessel.wallThicknessMm}
                   showShrinkage={showShrinkage}
                   shrinkage={design.clayBody.shrinkage}
+                  showDims={showDims}
+                  design={design}
+                  volumes={volumes}
                   formatDim={fmt}
                   width={containerSize.width}
                   height={containerSize.height}
@@ -301,7 +309,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                     />
                     {/* Glaze swatch picker */}
                     <div className="flex items-center gap-1.5 flex-wrap justify-center">
-                      <span className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] mr-1">glaze</span>
+                      <span className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] mr-1">glaze</span>
                       {glazeKeys.map((key) => {
                         const g = GLAZES[key];
                         if (!g) return null;
@@ -331,22 +339,22 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                             className="w-2.5 h-2.5 rounded-full shrink-0 border border-[var(--border)]"
                             style={{ background: activeGlaze.hex || '#888' }}
                           />
-                          <span className="text-[11px] font-[family-name:var(--font-fraunces)] font-semibold text-[var(--text)]">
+                          <span className="text-sm font-[family-name:var(--font-fraunces)] font-semibold text-[var(--text)]">
                             {activeGlaze.name}
                           </span>
                           {activeGlaze.code && (
-                            <span className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] bg-[var(--border-light)] rounded px-1 py-0.5">
+                            <span className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] bg-[var(--border-light)] rounded px-1 py-0.5">
                               {activeGlaze.code}
                             </span>
                           )}
-                          <span className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] ml-auto">
+                          <span className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] ml-auto">
                             {activeGlaze.surface}
                           </span>
                         </div>
-                        <p className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] leading-snug mb-1">
+                        <p className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] leading-snug mb-1">
                           {activeGlaze.color}
                         </p>
-                        <div className="flex gap-2 flex-wrap text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
+                        <div className="flex gap-2 flex-wrap text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
                           <span>{activeGlaze.brand}{activeGlaze.series ? ` ${activeGlaze.series}` : ''}</span>
                           <span>{'\u2206'}{activeGlaze.cone}</span>
                           {activeGlaze.foodSafe && (
@@ -356,7 +364,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                           )}
                         </div>
                         {activeGlaze.studioNotes && (
-                          <p className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] mt-1 leading-snug">
+                          <p className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] mt-1 leading-snug">
                             {activeGlaze.studioNotes}
                           </p>
                         )}
@@ -366,7 +374,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                               href={activeGlaze.brandUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] no-underline px-1.5 py-0.5 rounded border border-[var(--accent)]/20 bg-[var(--accent)]/5 hover:bg-[var(--accent)]/10 transition-colors"
+                              className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] no-underline px-1.5 py-0.5 rounded border border-[var(--accent)]/20 bg-[var(--accent)]/5 hover:bg-[var(--accent)]/10 transition-colors"
                             >
                               brand page ↗
                             </a>
@@ -376,7 +384,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                               href={`https://glazy.org/search?search=${encodeURIComponent(activeGlaze.glazySearch)}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-blue-600 no-underline px-1.5 py-0.5 rounded border border-blue-600/20 bg-blue-600/5 hover:bg-blue-600/10 transition-colors"
+                              className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-blue-600 no-underline px-1.5 py-0.5 rounded border border-blue-600/20 bg-blue-600/5 hover:bg-blue-600/10 transition-colors"
                             >
                               glazy feed ↗
                             </a>
@@ -387,14 +395,56 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                   </div>
                 );
               })()}
-              {(activeView === 'rim-detail' || activeView === 'foot-detail' || activeView === 'lid-detail' || activeView === 'handle-detail') && (
+              {DETAIL_VIEWS.includes(activeView) && (
                 <DetailView
                   assembly={assembly}
-                  region={activeView === 'rim-detail' ? 'rim' : activeView === 'foot-detail' ? 'foot' : activeView === 'lid-detail' ? 'lid' : 'handle'}
+                  region={activeView === 'rim-detail' ? 'rim' : activeView === 'foot-detail' ? 'foot' : activeView === 'lid-detail' ? 'lid' : activeView === 'spout-detail' ? 'spout' : 'handle'}
                   rimTypeKey={design.rim.typeKey}
                   wallThickness={design.vessel.wallThicknessMm}
                   rimLipHeight={design.rim.lipHeightMm}
                   rimOverhang={design.rim.overHangMm}
+                  formatDim={fmt}
+                  width={containerSize.width}
+                  height={containerSize.height}
+                />
+              )}
+              {activeView === 'rib' && assembly.profiles[0] && (
+                <RibSilhouette
+                  outerWall={assembly.profiles[0].outerWall}
+                  innerWall={assembly.profiles[0].innerWall}
+                  footHeight={assembly.footGeometry.outerPath[0]?.[1] ?? 0}
+                  floorThickness={design.vessel.floorThicknessMm}
+                  footOuterRadius={design.foot.diameterMm / 2}
+                  rimDiameter={design.vessel.rimDiameterMm}
+                  wallThickness={design.vessel.wallThicknessMm}
+                  formName={design.meta.name}
+                  width={containerSize.width}
+                  height={containerSize.height}
+                />
+              )}
+              {activeView === 'plan' && (
+                <PlanView
+                  assembly={assembly}
+                  design={design}
+                  formatDim={fmt}
+                  width={containerSize.width}
+                  height={containerSize.height}
+                />
+              )}
+              {activeView === 'surface' && (
+                <SurfaceView
+                  assembly={assembly}
+                  design={design}
+                  formatDim={fmt}
+                  width={containerSize.width}
+                  height={containerSize.height}
+                />
+              )}
+              {activeView === 'comparative' && (
+                <ComparativeView
+                  assembly={assembly}
+                  design={design}
+                  profile={profile}
                   formatDim={fmt}
                   width={containerSize.width}
                   height={containerSize.height}
@@ -406,7 +456,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
       </div>
 
       {/* Export bar — desktop only (mobile gets it in the bottom sheet trigger) */}
-      <div className="hidden md:block">
+      <div className="hidden md:block sticky bottom-0 z-10 bg-[var(--surface)]">
         <ExportBar
           onSave={saveEntry}
           onExportSvg={exportComposedSvg}
@@ -440,12 +490,12 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
           hasSavedEntry={!!design.id}
         />
         <Drawer.Root>
-          <Drawer.Trigger className="w-full flex items-center justify-center gap-2 py-2 border-t border-[var(--border)] cursor-pointer">
-            <span className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] uppercase tracking-wide">
+          <Drawer.Trigger className="w-full flex items-center justify-center gap-2 py-3 border-t border-[var(--border)] bg-[var(--paper-warm)] cursor-pointer active:bg-[var(--border)]">
+            <span className="text-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] uppercase tracking-widest font-medium">
               Parameters
             </span>
-            <svg width="10" height="6" viewBox="0 0 10 6" className="text-[var(--text-muted)]">
-              <path d="M1 5L5 1L9 5" stroke="currentColor" strokeWidth="1.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            <svg width="12" height="7" viewBox="0 0 12 7" className="text-[var(--text-secondary)]">
+              <path d="M1 6L6 1L11 6" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </Drawer.Trigger>
           <Drawer.Portal>

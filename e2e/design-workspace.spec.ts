@@ -18,12 +18,12 @@ test.describe('Design workspace', () => {
   test('view switcher tabs are visible and clickable', async ({ page }) => {
     await expect(page.locator('input[placeholder="Untitled"]')).toBeVisible({ timeout: 30000 });
 
-    for (const label of ['Composed', 'Isometric', 'Section']) {
+    for (const label of ['Composed', '3/4', 'Section']) {
       await expect(page.getByText(label, { exact: true })).toBeVisible();
     }
 
-    // Switch to Isometric
-    await page.getByText('Isometric', { exact: true }).click();
+    // Switch to 3/4
+    await page.getByText('3/4', { exact: true }).click();
     await expect(visibleSvg(page)).toBeVisible();
 
     // Switch to Section
@@ -31,9 +31,9 @@ test.describe('Design workspace', () => {
     await expect(visibleSvg(page)).toBeVisible();
   });
 
-  test('elevation view renders SVG', async ({ page }) => {
+  test('profile view renders SVG', async ({ page }) => {
     await expect(page.locator('input[placeholder="Untitled"]')).toBeVisible({ timeout: 30000 });
-    await page.getByText('Elevation', { exact: true }).click();
+    await page.getByText('Profile', { exact: true }).click();
     await expect(visibleSvg(page)).toBeVisible();
   });
 

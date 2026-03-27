@@ -16,8 +16,7 @@ import { exportComposedSvgString } from '@/lib/export/composed-page';
 import { generateRibSVG, type RibBowlGeometry, type RibDesignParams } from '@/lib/export/rib-tool';
 import { createClient } from '@/lib/supabase/client';
 import { serialize } from '@/lib/utils/design-serializer';
-
-type ActiveView = 'composed' | 'isometric' | 'elevation' | 'cross-section' | 'rendered' | 'rim-detail' | 'foot-detail' | 'lid-detail' | 'handle-detail';
+import { type ActiveView, VIEW_MIGRATION } from '@/lib/views';
 
 const SESSION_KEY = 'formbook-design-state';
 

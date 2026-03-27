@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import type { AssemblyResult, ProfilePoint, Point } from '@/lib/geometry/types';
+import type { AssemblyResult, ProfilePoint, Point, PotteryDesign, VolumeResult } from '@/lib/geometry/types';
 import { catmullRomPath } from '@/lib/geometry/curves';
 
 // ---------------------------------------------------------------------------
@@ -14,6 +14,9 @@ interface ElevationViewProps {
   wallThickness: number;
   showShrinkage?: boolean;
   shrinkage?: number;
+  showDims?: boolean;
+  design?: PotteryDesign;
+  volumes?: VolumeResult;
   formatDim?: (mm: number) => string;
   width?: number;
   height?: number;
@@ -47,6 +50,9 @@ export function ElevationView({
   wallThickness,
   showShrinkage = false,
   shrinkage = 0,
+  showDims = false,
+  design,
+  volumes,
   formatDim,
   width = 600,
   height = 600,
@@ -351,8 +357,51 @@ export function ElevationView({
       </text>,
     );
 
+    // Enhanced dims: metadata note block (right margin)
+    if (showDims && design) {
+      const noteX = tx(maxR) + 36;
+      let noteY = ty(maxH) + 4;
+      const lineH = 14;
+      const noteLines: string[] = [];
+
+      // Clay body
+      if (design.clayBody.name) noteLines.push(design.clayBody.name);
+      if (design.clayBody.cone) noteLines.push(`\u2206${design.clayBody.cone}`);
+      if (design.clayBody.shrinkage > 0) noteLines.push(`${(design.clayBody.shrinkage * 100).toFixed(1)}% shrink`);
+
+      // Glazes
+      for (const g of design.glazes) {
+        if (g.name) noteLines.push(g.name);
+      }
+
+      // Firing notes
+      if (design.firingNotes) noteLines.push(design.firingNotes.slice(0, 40));
+
+      // Volumes
+      if (volumes) {
+        if (volumes.interiorMl > 0) noteLines.push(`${Math.round(volumes.interiorMl)}ml int`);
+      }
+
+      // Wall / floor thickness
+      noteLines.push(`${fmt(design.vessel.wallThicknessMm)} wall`);
+      noteLines.push(`${fmt(design.vessel.floorThicknessMm)} floor`);
+
+      // Base diameter
+      noteLines.push(`${fmt(design.vessel.baseDiameterMm)} base`);
+
+      for (const line of noteLines) {
+        annotationEls.push(
+          <text key={`note-${noteY}`} x={noteX} y={noteY}
+            fill={INK_LIGHT} fontSize={9} fontFamily={FONT_FAMILY}>
+            {line}
+          </text>,
+        );
+        noteY += lineH;
+      }
+    }
+
     return { constructionEls, structuralEls, outlineEls, annotationEls };
-  }, [assembly, profile, wallThickness, showShrinkage, shrinkage, width, height, fmt]);
+  }, [assembly, profile, wallThickness, showShrinkage, shrinkage, showDims, design, volumes, width, height, fmt]);
 
   return (
     <svg

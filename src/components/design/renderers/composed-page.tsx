@@ -12,6 +12,7 @@ import {
   type RibBowlGeometry,
   type RibDesignParams,
 } from '@/lib/export/rib-tool';
+import type { ActiveView } from '@/lib/views';
 import { IsometricView } from './isometric-view';
 import { CrossSection } from './cross-section';
 
@@ -26,8 +27,7 @@ interface ComposedPageProps {
   profile: ProfilePoint[];
   className?: string;
   formatDim?: (mm: number) => string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  onPlateClick?: (view: any) => void;
+  onPlateClick?: (view: ActiveView) => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -337,12 +337,12 @@ export function ComposedPage({
           <rect
             x={isoX} y={PLATES_TOP} width={ISO_W} height={PLATE_H}
             fill="transparent" cursor="pointer"
-            onClick={() => onPlateClick('isometric')}
+            onClick={() => onPlateClick('three-quarter')}
           />
           <rect
             x={xsecX} y={PLATES_TOP} width={XSEC_W} height={PLATE_H}
             fill="transparent" cursor="pointer"
-            onClick={() => onPlateClick('cross-section')}
+            onClick={() => onPlateClick('section')}
           />
         </>
       )}

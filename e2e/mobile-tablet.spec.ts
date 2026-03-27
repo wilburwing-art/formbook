@@ -111,7 +111,7 @@ test.describe('Mobile layout (375px)', () => {
     await waitForWorkspace(page);
 
     // Switch to Isometric
-    await page.getByText('Isometric', { exact: true }).click();
+    await page.getByText('3/4', { exact: true }).click();
     await page.waitForTimeout(400);
     await expect(page.locator('svg:visible').first()).toBeVisible();
 
@@ -230,7 +230,9 @@ test.describe('Mobile layout (375px)', () => {
       await page.keyboard.press('Escape');
       await page.waitForTimeout(300);
 
-      // Lid tab exists in the DOM (may be scrolled offscreen on 375px)
+      // Lid tab exists in the detail subcategory — click Detail first
+      await page.getByText('Detail', { exact: true }).click();
+      await page.waitForTimeout(300);
       const lidTab = page.getByText('Lid', { exact: true }).first();
       await expect(lidTab).toBeAttached({ timeout: 3000 });
 
@@ -259,12 +261,14 @@ test.describe('Mobile layout (375px)', () => {
       await page.keyboard.press('Escape');
       await page.waitForTimeout(300);
 
-      // Handle tab exists in the DOM (may be scrolled offscreen on 375px)
+      // Handle tab exists in the detail subcategory — click Detail first
+      await page.getByText('Detail', { exact: true }).click();
+      await page.waitForTimeout(300);
       const handleTab = page.getByText('Handle', { exact: true }).first();
       await expect(handleTab).toBeAttached({ timeout: 3000 });
 
       // Verify Isometric renders with handle
-      await page.getByText('Isometric', { exact: true }).click();
+      await page.getByText('3/4', { exact: true }).click();
       await page.waitForTimeout(400);
       await expect(page.locator('svg:visible').first()).toBeVisible();
     }
@@ -376,13 +380,16 @@ test.describe('Tablet layout (768px)', () => {
   test('all views render on tablet', async ({ page }) => {
     await waitForWorkspace(page);
 
-    for (const view of ['Composed', 'Isometric', 'Elevation', 'Section']) {
+    for (const view of ['Composed', '3/4', 'Profile', 'Section']) {
       await page.getByText(view, { exact: true }).first().click();
       await page.waitForTimeout(400);
       await expect(page.locator('svg:visible').first()).toBeVisible({ timeout: 5000 });
     }
 
-    // Detail views — use first() to avoid panel tab collision
+    // Detail views — click Detail first to reveal subcategory row
+    await page.getByText('Detail', { exact: true }).click();
+    await page.waitForTimeout(400);
+    await expect(page.locator('svg:visible').first()).toBeVisible({ timeout: 5000 });
     for (const view of ['Rim', 'Foot']) {
       await page.getByText(view, { exact: true }).first().click();
       await page.waitForTimeout(400);
