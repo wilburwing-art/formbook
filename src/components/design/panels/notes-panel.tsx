@@ -4,6 +4,7 @@ import { useState, useCallback } from 'react';
 import { Textarea } from '@/components/ui/textarea';
 import { uploadEntryFile, getPublicUrl } from '@/lib/supabase/storage';
 import { createClient } from '@/lib/supabase/client';
+import { ensureJpeg } from '@/lib/utils/convert-heic';
 import type { PotteryDesign, DesignAction, LifecycleStage } from '@/lib/geometry/types';
 import { LIFECYCLE_PIPELINE, STAGE_LABELS, STAGE_COLORS } from '@/lib/geometry/types';
 
@@ -38,7 +39,7 @@ export function NotesPanel({ design, dispatch }: PanelProps) {
       const existingCount = design.firedPhotos?.length ?? 0;
 
       for (let i = 0; i < files.length; i++) {
-        const file = files[i];
+        const file = await ensureJpeg(files[i]);
         const ext = file.name.split('.').pop() ?? 'jpg';
         const slot = `fired-photo` as const;
         // Use index-based naming to avoid collisions
@@ -183,7 +184,7 @@ export function NotesPanel({ design, dispatch }: PanelProps) {
           </span>
           <input
             type="file"
-            accept="image/*"
+            accept="image/*,.heic,.heif"
             multiple
             onChange={handlePhotoUpload}
             disabled={uploading}
