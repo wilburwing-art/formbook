@@ -119,7 +119,7 @@ export function SpoutPanel({ design, dispatch }: PanelProps) {
 
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)]">
+      <h3 className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)]">
         Spout
       </h3>
       <Checkbox
@@ -132,7 +132,7 @@ export function SpoutPanel({ design, dispatch }: PanelProps) {
           <select
             value={spout.style}
             onChange={(e) => onStyleChange(e.target.value as SpoutStyle)}
-            className="w-full px-2 py-1.5 text-[10px] font-[family-name:var(--font-ibm-plex-mono)] bg-[var(--surface)] border border-[var(--border)] rounded-sm text-[var(--text-primary)] outline-none cursor-pointer"
+            className="w-full px-2 py-1.5 text-[13px] font-[family-name:var(--font-ibm-plex-mono)] bg-[var(--surface)] border border-[var(--border)] rounded-sm text-[var(--text-primary)] outline-none cursor-pointer"
           >
             {SPOUT_CATEGORIES.map((cat) => (
               <optgroup key={cat.label} label={cat.label}>

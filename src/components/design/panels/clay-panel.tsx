@@ -45,14 +45,14 @@ const CLAY_CATEGORIES: { label: string; options: { value: string; label: string 
 })();
 
 const inputClass =
-  'w-full px-2 py-1 text-[10px] font-[family-name:var(--font-ibm-plex-mono)] bg-[var(--surface)] border border-[var(--border)] rounded-sm text-[var(--text-primary)] outline-none';
+  'w-full px-2 py-1 text-[13px] font-[family-name:var(--font-ibm-plex-mono)] bg-[var(--surface)] border border-[var(--border)] rounded-sm text-[var(--text-primary)] outline-none';
 
 function CustomClayFields({ design, dispatch }: PanelProps) {
   const { clayBody } = design;
   return (
     <div className="flex flex-col gap-2 mt-1">
       <label className="flex flex-col gap-0.5">
-        <span className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">Name</span>
+        <span className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">Name</span>
         <input
           type="text"
           value={clayBody.name}
@@ -62,7 +62,7 @@ function CustomClayFields({ design, dispatch }: PanelProps) {
         />
       </label>
       <label className="flex flex-col gap-0.5">
-        <span className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">Source / Origin</span>
+        <span className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">Source / Origin</span>
         <input
           type="text"
           value={clayBody.source ?? ''}
@@ -73,7 +73,7 @@ function CustomClayFields({ design, dispatch }: PanelProps) {
       </label>
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-0.5">
-          <span className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">Shrinkage %</span>
+          <span className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">Shrinkage %</span>
           <input
             type="number"
             min={0}
@@ -88,7 +88,7 @@ function CustomClayFields({ design, dispatch }: PanelProps) {
           />
         </label>
         <label className="flex flex-col gap-0.5">
-          <span className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">Density g/cm3</span>
+          <span className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">Density g/cm3</span>
           <input
             type="number"
             min={0.5}
@@ -104,7 +104,7 @@ function CustomClayFields({ design, dispatch }: PanelProps) {
         </label>
       </div>
       <label className="flex flex-col gap-0.5">
-        <span className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">Cone</span>
+        <span className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">Cone</span>
         <input
           type="text"
           value={clayBody.cone ?? ''}
@@ -114,7 +114,7 @@ function CustomClayFields({ design, dispatch }: PanelProps) {
         />
       </label>
       <label className="flex flex-col gap-0.5">
-        <span className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">Description</span>
+        <span className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">Description</span>
         <input
           type="text"
           value={clayBody.description}
@@ -134,13 +134,13 @@ export function ClayPanel({ design, dispatch }: PanelProps) {
 
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)]">
+      <h3 className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)]">
         Clay Body
       </h3>
       <select
         value={clayBody.key}
         onChange={(e) => dispatch({ type: 'SET_CLAY', clayKey: e.target.value })}
-        className="w-full px-2 py-1.5 text-[10px] font-[family-name:var(--font-ibm-plex-mono)] bg-[var(--surface)] border border-[var(--border)] rounded-sm text-[var(--text-primary)] outline-none cursor-pointer"
+        className="w-full px-2 py-1.5 text-[13px] font-[family-name:var(--font-ibm-plex-mono)] bg-[var(--surface)] border border-[var(--border)] rounded-sm text-[var(--text-primary)] outline-none cursor-pointer"
       >
         {CLAY_CATEGORIES.map((cat) => (
           <optgroup key={cat.label} label={cat.label}>
@@ -162,7 +162,7 @@ export function ClayPanel({ design, dispatch }: PanelProps) {
         </>
       ) : selected ? (
         <>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] mt-1">
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] mt-1">
             <dt>Shrinkage</dt>
             <dd className="text-[var(--text)]">{selected.shrinkage}%</dd>
             <dt>Density</dt>
@@ -197,7 +197,7 @@ export function ClayPanel({ design, dispatch }: PanelProps) {
             <dd className="text-[var(--text)]">{selected.desc}</dd>
           </dl>
           {selected.studioNotes && (
-            <p className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] leading-relaxed">
+            <p className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] leading-relaxed">
               {selected.studioNotes}
             </p>
           )}

@@ -82,13 +82,13 @@ export function NotesPanel({ design, dispatch }: PanelProps) {
 
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)]">
+      <h3 className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)]">
         Notes
       </h3>
 
       {/* Lifecycle stage selector */}
       <div className="flex flex-col gap-1">
-        <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
+        <span className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
           Stage
         </span>
         <div className="flex flex-wrap gap-1">
@@ -99,7 +99,7 @@ export function NotesPanel({ design, dispatch }: PanelProps) {
                 key={stage}
                 type="button"
                 onClick={() => dispatch({ type: 'SET_LIFECYCLE_STAGE', stage })}
-                className={`text-[8px] px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] border transition-colors cursor-pointer ${
+                className={`text-[11px] px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] border transition-colors cursor-pointer ${
                   active
                     ? 'text-white border-transparent'
                     : 'text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--ink-light)]'
@@ -114,7 +114,7 @@ export function NotesPanel({ design, dispatch }: PanelProps) {
       </div>
 
       <label className="flex flex-col gap-1">
-        <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
+        <span className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
           Form name
         </span>
         <input
@@ -132,7 +132,7 @@ export function NotesPanel({ design, dispatch }: PanelProps) {
         placeholder="Cone, atmosphere, glaze notes..."
       />
       <label className="flex flex-col gap-1">
-        <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
+        <span className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
           Inspiration URL
         </span>
         <input
@@ -144,7 +144,7 @@ export function NotesPanel({ design, dispatch }: PanelProps) {
         />
       </label>
       <div className="flex flex-col gap-1">
-        <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
+        <span className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
           Fired result photo{photoUrls.length > 1 ? 's' : ''}
         </span>
 
@@ -161,7 +161,7 @@ export function NotesPanel({ design, dispatch }: PanelProps) {
                 />
                 <button
                   onClick={() => handleRemovePhoto(i)}
-                  className="absolute -top-1 -right-1 w-4 h-4 bg-[var(--ink)] text-[var(--paper)] rounded-full text-[8px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                  className="absolute -top-1 -right-1 w-4 h-4 bg-[var(--ink)] text-[var(--paper)] rounded-full text-[11px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                   aria-label={`Remove photo ${i + 1}`}
                 >
                   x
@@ -178,7 +178,7 @@ export function NotesPanel({ design, dispatch }: PanelProps) {
             <polyline points="17 8 12 3 7 8" />
             <line x1="12" y1="3" x2="12" y2="15" />
           </svg>
-          <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] font-medium">
+          <span className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] font-medium">
             {uploading ? 'Uploading...' : photoUrls.length > 0 ? 'Add more photos' : 'Upload fired photos'}
           </span>
           <input
@@ -191,7 +191,7 @@ export function NotesPanel({ design, dispatch }: PanelProps) {
           />
         </label>
         {uploadError && (
-          <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-red-600 dark:text-red-400">
+          <span className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-red-600 dark:text-red-400">
             {uploadError}
           </span>
         )}

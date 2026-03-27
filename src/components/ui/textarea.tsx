@@ -10,7 +10,7 @@ export function Textarea({ label, className = '', ...props }: TextareaProps) {
   return (
     <label className="flex flex-col gap-1">
       {label && (
-        <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
+        <span className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
           {label}
         </span>
       )}

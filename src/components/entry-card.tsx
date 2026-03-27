@@ -89,7 +89,7 @@ export function EntryCard({
             />
           ) : (
             <div className="w-full h-full border border-dashed border-[var(--ink-faint)] flex items-center justify-center">
-              <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--ink-faint)]">
+              <span className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--ink-faint)]">
                 {entry.name}
               </span>
             </div>
@@ -98,7 +98,7 @@ export function EntryCard({
       </button>
       <div className="px-2 py-1.5 border-t border-[var(--border)]">
         <div className="flex items-center gap-1.5">
-          <p className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] truncate flex-1">
+          <p className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] truncate flex-1">
             {entry.name}
           </p>
           {entry.lifecycle_stage && entry.lifecycle_stage !== 'throwing' && (
@@ -115,12 +115,12 @@ export function EntryCard({
             {showAuthor && entry.author && (
               <button
                 onClick={() => router.push(`/profile/${entry.author!.username}`)}
-                className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] hover:underline cursor-pointer"
+                className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] hover:underline cursor-pointer"
               >
                 {entry.author.display_name || entry.author.username}
               </button>
             )}
-            <p className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
+            <p className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
               {new Date(entry.updated_at).toLocaleDateString()}
             </p>
           </div>
@@ -148,7 +148,7 @@ export function EntryCard({
               aria-label="Share link"
             >
               {copied ? (
-                <span className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)]">Copied</span>
+                <span className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)]">Copied</span>
               ) : (
                 <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M5 3H3a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1V7" />

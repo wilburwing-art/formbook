@@ -17,7 +17,7 @@ export function ShrinkageCard({ clayBody, wetDiameterMm, className = '' }: Shrin
 
   return (
     <Card padding="sm" className={className}>
-      <h4 className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-muted)] mb-2">
+      <h4 className="text-xs font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-muted)] mb-2">
         Shrinkage
       </h4>
       <div className="grid grid-cols-2 gap-2">

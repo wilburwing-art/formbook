@@ -110,12 +110,12 @@ export function FormSelector({ currentProfileKey, onSelect, className = '' }: Fo
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search forms..."
-          className="w-full px-2 py-1.5 pr-6 text-[10px] font-[family-name:var(--font-ibm-plex-mono)] bg-[var(--surface)] border border-[var(--border)] rounded-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] outline-none focus:border-[var(--accent)]"
+          className="w-full px-2 py-1.5 pr-6 text-[13px] font-[family-name:var(--font-ibm-plex-mono)] bg-[var(--surface)] border border-[var(--border)] rounded-sm text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] outline-none focus:border-[var(--accent)]"
         />
         {search && (
           <button
             onClick={() => setSearch('')}
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer leading-none"
+            className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer leading-none"
             aria-label="Clear search"
           >
             &times;
@@ -128,12 +128,12 @@ export function FormSelector({ currentProfileKey, onSelect, className = '' }: Fo
           <div key={cat.category}>
             <button
               onClick={() => toggleCategory(cat.category)}
-              className="flex items-center justify-between w-full py-1 text-[9px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="flex items-center justify-between w-full py-1 text-xs font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               <span>{cat.category}</span>
               <span className="flex items-center gap-1">
-                <span className="text-[8px] text-[var(--ink-faint)]">{cat.entries.length}</span>
-                <span className="text-[8px]">{isOpen ? '\u25B4' : '\u25BE'}</span>
+                <span className="text-[11px] text-[var(--ink-faint)]">{cat.entries.length}</span>
+                <span className="text-[11px]">{isOpen ? '\u25B4' : '\u25BE'}</span>
               </span>
             </button>
             {isOpen && (
@@ -152,7 +152,7 @@ export function FormSelector({ currentProfileKey, onSelect, className = '' }: Fo
                       }`}
                     >
                       <MiniProfile outer={entry.outer} />
-                      <span className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] truncate w-full text-center">
+                      <span className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] truncate w-full text-center">
                         {entry.name}
                       </span>
                     </button>

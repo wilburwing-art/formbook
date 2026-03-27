@@ -23,36 +23,36 @@ export function Nav() {
   }, []);
 
   return (
-    <nav className="flex items-center justify-between px-4 py-2 border-b border-[var(--border)] bg-[var(--surface)]" data-print-hide>
+    <nav className="sticky top-0 z-20 flex items-center justify-between px-4 py-2 border-b border-[var(--border)] bg-[var(--surface)]" data-print-hide>
       <Link
         href="/"
-        className="font-[family-name:var(--font-fraunces)] text-sm text-[var(--text)]"
+        className="font-[family-name:var(--font-fraunces)] text-base text-[var(--text)]"
       >
         Formbook
       </Link>
       <div className="flex items-center gap-3">
         <Link
           href="/design"
-          className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)]"
+          className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)]"
         >
           Design
         </Link>
         <Link
           href="/feed"
-          className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)]"
+          className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)]"
         >
           Feed
         </Link>
         <Link
           href="/library"
-          className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)]"
+          className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)]"
         >
           Library
         </Link>
         {isAuthenticated && (
           <Link
             href="/settings"
-            className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)]"
+            className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)]"
           >
             Settings
           </Link>

@@ -459,7 +459,7 @@ export default function EntryClient({ id }: { id: string }) {
 
                 {showInquiry && !inquirySent && (
                   <div className="flex flex-col gap-2 p-3 border border-[var(--accent)] rounded-sm bg-[var(--surface)]">
-                    <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
+                    <span className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
                       Send a message to the artist about this piece
                     </span>
                     <textarea

@@ -8,11 +8,11 @@ interface StatProps {
 export function Stat({ label, value, warning = false, className = '' }: StatProps) {
   return (
     <div className={`flex flex-col gap-0.5 ${className}`}>
-      <span className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] uppercase tracking-wide">
+      <span className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] uppercase tracking-wide">
         {label}
       </span>
       <span
-        className={`text-xs font-[family-name:var(--font-ibm-plex-mono)] ${
+        className={`text-sm font-[family-name:var(--font-ibm-plex-mono)] ${
           warning ? 'text-[var(--accent)]' : 'text-[var(--text)]'
         }`}
       >

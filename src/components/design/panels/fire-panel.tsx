@@ -41,7 +41,7 @@ export function FirePanel({ design, dispatch }: PanelProps) {
 
   return (
     <section className="flex flex-col gap-3">
-      <h3 className={`text-[10px] ${mono} uppercase text-[var(--text-secondary)]`}>
+      <h3 className={`text-[13px] ${mono} uppercase text-[var(--text-secondary)]`}>
         Firing Schedule
       </h3>
       <Checkbox
@@ -56,7 +56,7 @@ export function FirePanel({ design, dispatch }: PanelProps) {
           <select
             value={schedule.key}
             onChange={(e) => dispatch({ type: 'SET_FIRING_SCHEDULE', scheduleKey: e.target.value })}
-            className={`w-full px-2 py-1.5 text-[10px] ${mono} bg-[var(--surface)] border border-[var(--border)] rounded-sm text-[var(--text-primary)] outline-none cursor-pointer`}
+            className={`w-full px-2 py-1.5 text-[13px] ${mono} bg-[var(--surface)] border border-[var(--border)] rounded-sm text-[var(--text-primary)] outline-none cursor-pointer`}
           >
             {SCHEDULE_CATEGORIES.map((cat) => (
               <optgroup key={cat.label} label={cat.label}>
@@ -71,7 +71,7 @@ export function FirePanel({ design, dispatch }: PanelProps) {
           {selected && (
             <>
               {/* Summary stats */}
-              <dl className={`grid grid-cols-2 gap-x-4 gap-y-1 text-[10px] ${mono} text-[var(--text-secondary)] mt-1`}>
+              <dl className={`grid grid-cols-2 gap-x-4 gap-y-1 text-[13px] ${mono} text-[var(--text-secondary)] mt-1`}>
                 <dt>Cone</dt>
                 <dd className="text-[var(--text)]">{selected.cone}</dd>
                 <dt>Peak temp</dt>
@@ -83,17 +83,17 @@ export function FirePanel({ design, dispatch }: PanelProps) {
               </dl>
 
               {/* Purpose */}
-              <p className={`text-[9px] ${mono} text-[var(--text-muted)] leading-relaxed`}>
+              <p className={`text-xs ${mono} text-[var(--text-muted)] leading-relaxed`}>
                 {selected.purpose}
               </p>
 
               {/* Segments table */}
               <div className="flex flex-col gap-1">
-                <span className={`text-[9px] ${mono} text-[var(--text-secondary)] uppercase`}>
+                <span className={`text-xs ${mono} text-[var(--text-secondary)] uppercase`}>
                   Segments
                 </span>
                 <div className="border border-[var(--border)] rounded-sm overflow-hidden">
-                  <table className={`w-full text-[8px] ${mono}`}>
+                  <table className={`w-full text-[11px] ${mono}`}>
                     <thead>
                       <tr className="bg-[var(--surface-sunken)] text-[var(--text-secondary)]">
                         <th className="px-1.5 py-1 text-left font-normal">#</th>
@@ -126,27 +126,27 @@ export function FirePanel({ design, dispatch }: PanelProps) {
                     </tbody>
                   </table>
                 </div>
-                <p className={`text-[8px] ${mono} text-[var(--text-muted)] italic`}>
+                <p className={`text-[11px] ${mono} text-[var(--text-muted)] italic`}>
                   Hover rows for segment notes
                 </p>
               </div>
 
               {/* Cooling */}
               <div className="flex flex-col gap-0.5">
-                <span className={`text-[9px] ${mono} text-[var(--text-secondary)] uppercase`}>
+                <span className={`text-xs ${mono} text-[var(--text-secondary)] uppercase`}>
                   Cooling
                 </span>
-                <p className={`text-[9px] ${mono} text-[var(--text-muted)] leading-relaxed`}>
+                <p className={`text-xs ${mono} text-[var(--text-muted)] leading-relaxed`}>
                   {selected.cooling}
                 </p>
               </div>
 
               {/* When to use */}
               <div className="flex flex-col gap-0.5">
-                <span className={`text-[9px] ${mono} text-[var(--text-secondary)] uppercase`}>
+                <span className={`text-xs ${mono} text-[var(--text-secondary)] uppercase`}>
                   When to use
                 </span>
-                <p className={`text-[9px] ${mono} text-[var(--text-muted)] leading-relaxed`}>
+                <p className={`text-xs ${mono} text-[var(--text-muted)] leading-relaxed`}>
                   {selected.whenToUse}
                 </p>
               </div>
@@ -154,10 +154,10 @@ export function FirePanel({ design, dispatch }: PanelProps) {
               {/* Notes */}
               {selected.notes && (
                 <div className="flex flex-col gap-0.5">
-                  <span className={`text-[9px] ${mono} text-[var(--text-secondary)] uppercase`}>
+                  <span className={`text-xs ${mono} text-[var(--text-secondary)] uppercase`}>
                     Notes
                   </span>
-                  <p className={`text-[9px] ${mono} text-[var(--text-muted)] leading-relaxed`}>
+                  <p className={`text-xs ${mono} text-[var(--text-muted)] leading-relaxed`}>
                     {selected.notes}
                   </p>
                 </div>
@@ -166,10 +166,10 @@ export function FirePanel({ design, dispatch }: PanelProps) {
               {/* Related glazes */}
               {selected.relatedGlazes.length > 0 && (
                 <div className="flex flex-col gap-0.5">
-                  <span className={`text-[9px] ${mono} text-[var(--text-secondary)] uppercase`}>
+                  <span className={`text-xs ${mono} text-[var(--text-secondary)] uppercase`}>
                     Related glazes
                   </span>
-                  <ul className={`text-[9px] ${mono} text-[var(--text-muted)] leading-relaxed list-disc pl-3`}>
+                  <ul className={`text-xs ${mono} text-[var(--text-muted)] leading-relaxed list-disc pl-3`}>
                     {selected.relatedGlazes.map((g) => (
                       <li key={g}>{g}</li>
                     ))}

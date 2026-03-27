@@ -124,7 +124,7 @@ export default function FeedPage() {
           <h1 className="font-[family-name:var(--font-fraunces)] text-base text-[var(--text)]">
             Feed
           </h1>
-          <span className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
+          <span className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
             {filtered.length} form{filtered.length !== 1 ? 's' : ''}
           </span>
         </div>
@@ -145,7 +145,7 @@ export default function FeedPage() {
             <button
               key={stage}
               onClick={() => setStageFilter(stageFilter === stage ? null : stage)}
-              className={`text-[8px] px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] border transition-colors cursor-pointer ${
+              className={`text-[11px] px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] border transition-colors cursor-pointer ${
                 stageFilter === stage
                   ? 'text-white border-transparent'
                   : 'text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--ink-light)]'
@@ -161,7 +161,7 @@ export default function FeedPage() {
             <button
               key={cat}
               onClick={() => setCategoryFilter(categoryFilter === cat ? null : cat)}
-              className={`text-[8px] px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] border transition-colors cursor-pointer ${
+              className={`text-[11px] px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] border transition-colors cursor-pointer ${
                 categoryFilter === cat
                   ? 'bg-[var(--ink)] text-[var(--paper)] border-[var(--ink)]'
                   : 'text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--ink-light)]'
@@ -174,7 +174,7 @@ export default function FeedPage() {
           {(stageFilter || categoryFilter || search) && (
             <button
               onClick={() => { setSearch(''); setStageFilter(null); setCategoryFilter(null); }}
-              className="text-[8px] px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] cursor-pointer hover:underline"
+              className="text-[11px] px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] cursor-pointer hover:underline"
             >
               Clear filters
             </button>

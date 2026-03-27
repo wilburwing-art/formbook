@@ -26,7 +26,7 @@ export function RimPanel({ design, dispatch }: PanelProps) {
 
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)]">
+      <h3 className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)]">
         Rim
       </h3>
       <ToggleGroup

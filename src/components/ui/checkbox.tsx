@@ -21,7 +21,7 @@ export function Checkbox({
         onChange={(e) => onChange(e.target.checked)}
         className="w-3.5 h-3.5 accent-[var(--accent)] cursor-pointer"
       />
-      <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)]">
+      <span className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)]">
         {label}
       </span>
     </label>

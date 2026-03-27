@@ -41,12 +41,12 @@ export function CompanionPanel({ design, dispatch }: PanelProps) {
 
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)]">
+      <h3 className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)]">
         Companions
       </h3>
 
       {companions.length === 0 && (
-        <p className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
+        <p className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
           No companions. Add one to create a compound form (e.g. bottle neck).
         </p>
       )}
@@ -57,19 +57,19 @@ export function CompanionPanel({ design, dispatch }: PanelProps) {
           className="flex flex-col gap-2 p-2 border border-[var(--border)] rounded-sm"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
+            <span className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
               Companion {i + 1}
             </span>
             <button
               onClick={() => removeCompanion(i)}
-              className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+              className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
             >
               Remove
             </button>
           </div>
 
           <label className="flex flex-col gap-0.5">
-            <span className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
+            <span className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
               Profile
             </span>
             <select
@@ -88,7 +88,7 @@ export function CompanionPanel({ design, dispatch }: PanelProps) {
           </label>
 
           <label className="flex flex-col gap-0.5">
-            <span className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
+            <span className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
               Join style
             </span>
             <div className="flex gap-1">
@@ -98,7 +98,7 @@ export function CompanionPanel({ design, dispatch }: PanelProps) {
                   onClick={() =>
                     dispatch({ type: 'SET_COMPANION', index: i, patch: { joinStyle: js.value } })
                   }
-                  className={`text-[9px] px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] cursor-pointer transition-colors ${
+                  className={`text-xs px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] cursor-pointer transition-colors ${
                     companion.joinStyle === js.value
                       ? 'bg-[var(--ink)] text-[var(--paper)]'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text)]'

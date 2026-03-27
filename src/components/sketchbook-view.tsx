@@ -172,7 +172,7 @@ export function SketchbookView({ entries, className }: SketchbookViewProps) {
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center">
-                  <span className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--ink-faint)]">
+                  <span className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--ink-faint)]">
                     {entry.name}
                   </span>
                 </div>

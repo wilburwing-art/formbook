@@ -51,7 +51,7 @@ export function BodyPanel({ design, dispatch }: PanelProps) {
 
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)]">
+      <h3 className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)]">
         Body
       </h3>
       <Slider
@@ -106,7 +106,7 @@ export function BodyPanel({ design, dispatch }: PanelProps) {
               <button
                 key={pp.value}
                 onClick={() => patchPerf('pattern', pp.value)}
-                className={`text-[9px] px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] cursor-pointer transition-colors ${
+                className={`text-xs px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] cursor-pointer transition-colors ${
                   vessel.perforations!.pattern === pp.value
                     ? 'bg-[var(--ink)] text-[var(--paper)]'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text)]'

@@ -35,7 +35,7 @@ export function Slider({
 
   return (
     <label className={`flex flex-col gap-1 ${className}`}>
-      <span className="flex justify-between text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
+      <span className="flex justify-between text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
         <span>{label}</span>
         <span>{display}</span>
       </span>

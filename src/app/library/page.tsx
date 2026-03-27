@@ -232,7 +232,7 @@ export default function LibraryPage() {
           <span>Failed to load entries: {loadError}</span>
           <button
             onClick={() => setLoadError(null)}
-            className="ml-2 text-[10px] underline cursor-pointer"
+            className="ml-2 text-[13px] underline cursor-pointer"
           >
             dismiss
           </button>
@@ -299,17 +299,17 @@ export default function LibraryPage() {
                     />
                   ) : (
                     <div className="w-full h-full border border-dashed border-[var(--ink-faint)] flex items-center justify-center">
-                      <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--ink-faint)]">
+                      <span className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--ink-faint)]">
                         {entry.name}
                       </span>
                     </div>
                   )}
                 </div>
                 <div className="px-2 py-1.5 border-t border-[var(--border)]">
-                  <p className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] truncate">
+                  <p className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] truncate">
                     {entry.name}
                   </p>
-                  <p className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
+                  <p className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
                     {new Date(entry.updated_at).toLocaleDateString()}
                   </p>
                 </div>

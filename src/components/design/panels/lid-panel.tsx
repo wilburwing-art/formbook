@@ -61,7 +61,7 @@ export function LidPanel({ design, dispatch }: PanelProps) {
 
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)]">
+      <h3 className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)]">
         Lid
       </h3>
       <Checkbox
@@ -77,7 +77,7 @@ export function LidPanel({ design, dispatch }: PanelProps) {
             onChange={(v) => patchLid({ style: v })}
           />
           <div className="flex flex-col gap-1 mt-1">
-            <label className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
+            <label className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
               Seat type
             </label>
             <ToggleGroup
@@ -135,13 +135,13 @@ export function LidPanel({ design, dispatch }: PanelProps) {
             onChange={(v) => patchParams('knobDiameterMm', v)}
           />
           <div className="flex flex-col gap-1">
-            <label className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
+            <label className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
               Knob style
             </label>
             <select
               value={lid.params.knobStyle ?? 'button'}
               onChange={(e) => patchParams('knobStyle', e.target.value as 'button' | 'mushroom' | 'loop' | 'sculptural' | 'recessed')}
-              className="w-full px-2 py-1.5 text-[10px] font-[family-name:var(--font-ibm-plex-mono)] bg-[var(--surface)] border border-[var(--border)] rounded-sm text-[var(--text-primary)] outline-none cursor-pointer"
+              className="w-full px-2 py-1.5 text-[13px] font-[family-name:var(--font-ibm-plex-mono)] bg-[var(--surface)] border border-[var(--border)] rounded-sm text-[var(--text-primary)] outline-none cursor-pointer"
             >
               <option value="button">Button</option>
               <option value="mushroom">Mushroom</option>

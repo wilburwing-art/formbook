@@ -50,7 +50,7 @@ export function ParameterPanel({ design, dispatch, className = '' }: ParameterPa
           <button
             key={tab.value}
             onClick={() => setActiveTab(tab.value)}
-            className={`text-[9px] px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] cursor-pointer transition-colors ${
+            className={`text-xs px-2 py-1 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] cursor-pointer transition-colors ${
               tab.value === activeTab
                 ? 'bg-[var(--ink)] text-[var(--paper)]'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text)]'

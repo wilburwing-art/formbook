@@ -100,7 +100,7 @@ function AuthForm() {
           />
 
           {error && (
-            <p className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)]">
+            <p className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)]">
               {error}
             </p>
           )}
@@ -113,7 +113,7 @@ function AuthForm() {
         {/* Divider */}
         <div className="flex items-center gap-3 my-5">
           <div className="flex-1 h-px bg-[var(--border)]" />
-          <span className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] uppercase">or</span>
+          <span className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] uppercase">or</span>
           <div className="flex-1 h-px bg-[var(--border)]" />
         </div>
 
@@ -146,7 +146,7 @@ function AuthForm() {
 
         <button
           onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')}
-          className="mt-4 w-full text-center text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+          className="mt-4 w-full text-center text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
         >
           {mode === 'signin' ? 'Need an account? Sign up' : 'Have an account? Sign in'}
         </button>

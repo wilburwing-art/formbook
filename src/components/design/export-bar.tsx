@@ -93,7 +93,7 @@ export function ExportBar({
         {isAuthenticated && hasSavedEntry && onTogglePublic && (
           <button
             onClick={onTogglePublic}
-            className={`text-[9px] px-2 py-1 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] cursor-pointer border transition-colors ${
+            className={`text-[13px] px-2.5 py-1.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] cursor-pointer border transition-colors ${
               isPublic
                 ? 'bg-[var(--ink)] text-[var(--paper)] border-[var(--ink)]'
                 : 'text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--ink)]'
@@ -104,7 +104,7 @@ export function ExportBar({
         )}
       </div>
       {displayError && (
-        <p className="mt-1 text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-red-600 dark:text-red-400">
+        <p className="mt-1 text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-red-600 dark:text-red-400">
           {displayError}
         </p>
       )}

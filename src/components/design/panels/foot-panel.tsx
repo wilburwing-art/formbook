@@ -41,7 +41,7 @@ export function FootPanel({ design, dispatch }: PanelProps) {
 
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)]">
+      <h3 className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)]">
         Foot
       </h3>
       <ToggleGroup
@@ -78,7 +78,7 @@ export function FootPanel({ design, dispatch }: PanelProps) {
       {foot.style === 'pedestal' && (
         <>
           <div className="border-t border-[var(--border)] pt-2 mt-1">
-            <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
+            <span className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
               Pedestal
             </span>
           </div>

@@ -118,21 +118,21 @@ export function GlazePanel({ design, dispatch }: PanelProps) {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)]">
+        <h3 className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-secondary)]">
           Glazes
         </h3>
         <a
           href="https://glazy.org"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] hover:underline"
+          className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] hover:underline"
         >
           Glazy.org
         </a>
       </div>
 
       {glazes.length === 0 && (
-        <p className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
+        <p className="text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
           No glazes added.
         </p>
       )}
@@ -146,10 +146,10 @@ export function GlazePanel({ design, dispatch }: PanelProps) {
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex-1 min-w-0">
-                <p className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] truncate">
+                <p className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] truncate">
                   {g.name}
                 </p>
-                <p className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] truncate">
+                <p className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] truncate">
                   {g.brand} &middot; {g.cone} &middot; {g.surface}
                 </p>
               </div>
@@ -191,7 +191,7 @@ export function GlazePanel({ design, dispatch }: PanelProps) {
 
             {data && (
               <div className="flex flex-col gap-1.5">
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
                   <dt>Color</dt>
                   <dd className="text-[var(--text)]">{data.color}</dd>
                   <dt>Atmosphere</dt>
@@ -216,7 +216,7 @@ export function GlazePanel({ design, dispatch }: PanelProps) {
                   )}
                 </dl>
                 {data.studioNotes && (
-                  <p className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] leading-relaxed">
+                  <p className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] leading-relaxed">
                     {data.studioNotes}
                   </p>
                 )}
@@ -226,7 +226,7 @@ export function GlazePanel({ design, dispatch }: PanelProps) {
                       href={data.brandUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] hover:underline"
+                      className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] hover:underline"
                     >
                       product page ↗
                     </a>
@@ -236,7 +236,7 @@ export function GlazePanel({ design, dispatch }: PanelProps) {
                       href={`https://glazy.org/search?search=${encodeURIComponent(data.glazySearch)}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[8px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] hover:underline"
+                      className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] hover:underline"
                     >
                       glazy feed ↗
                     </a>
@@ -252,7 +252,7 @@ export function GlazePanel({ design, dispatch }: PanelProps) {
                 dispatch({ type: 'SET_GLAZE_NOTES', index: i, notes: e.target.value })
               }
               rows={2}
-              className="text-[9px]"
+              className="text-xs"
             />
           </div>
         );
@@ -271,7 +271,7 @@ export function GlazePanel({ design, dispatch }: PanelProps) {
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder="Search glazes by name, code, brand, color..."
-          className="w-full px-2 py-1.5 text-[10px] font-[family-name:var(--font-ibm-plex-mono)] bg-[var(--surface)] border border-[var(--border)] rounded-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+          className="w-full px-2 py-1.5 text-[13px] font-[family-name:var(--font-ibm-plex-mono)] bg-[var(--surface)] border border-[var(--border)] rounded-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
         />
         {isOpen && flatFiltered.length > 0 && (
           <div
@@ -282,7 +282,7 @@ export function GlazePanel({ design, dispatch }: PanelProps) {
               let idx = 0;
               return filtered.map((cat) => (
                 <div key={cat.label}>
-                  <div className="px-2 py-1 text-[8px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-muted)] bg-[var(--surface)] sticky top-0">
+                  <div className="px-2 py-1 text-[11px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-muted)] bg-[var(--surface)] sticky top-0">
                     {cat.label}
                   </div>
                   {cat.options.map((opt) => {
@@ -296,7 +296,7 @@ export function GlazePanel({ design, dispatch }: PanelProps) {
                           addGlaze(opt.key);
                         }}
                         onMouseEnter={() => setHighlightIndex(currentIdx)}
-                        className={`w-full text-left px-2 py-1 text-[10px] font-[family-name:var(--font-ibm-plex-mono)] cursor-pointer ${
+                        className={`w-full text-left px-2 py-1 text-[13px] font-[family-name:var(--font-ibm-plex-mono)] cursor-pointer ${
                           currentIdx === highlightIndex
                             ? 'bg-[var(--accent)] text-white'
                             : 'text-[var(--text)] hover:bg-[var(--border)]'
@@ -312,7 +312,7 @@ export function GlazePanel({ design, dispatch }: PanelProps) {
           </div>
         )}
         {isOpen && flatFiltered.length === 0 && search && (
-          <div className="absolute z-50 left-0 right-0 mt-0.5 px-2 py-2 text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] bg-[var(--surface)] border border-[var(--border)] rounded-sm">
+          <div className="absolute z-50 left-0 right-0 mt-0.5 px-2 py-2 text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] bg-[var(--surface)] border border-[var(--border)] rounded-sm">
             No glazes match &ldquo;{search}&rdquo;
           </div>
         )}

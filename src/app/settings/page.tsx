@@ -198,7 +198,7 @@ export default function SettingsPage() {
   }
 
   const inputClass = "px-3 py-2 text-xs font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm bg-[var(--surface)] text-[var(--text)] focus:outline-none focus:border-[var(--accent)]";
-  const labelClass = "text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]";
+  const labelClass = "text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]";
   const sectionClass = "text-[11px] font-[family-name:var(--font-ibm-plex-mono)] uppercase text-[var(--text-muted)] tracking-wide";
 
   return (
@@ -301,7 +301,7 @@ export default function SettingsPage() {
                     const active = prefs.category_filters.includes(cat);
                     return (
                       <button key={cat} type="button" onClick={() => toggleCategory(cat)}
-                        className={`text-[9px] px-2 py-1 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] border transition-colors cursor-pointer ${
+                        className={`text-xs px-2 py-1 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] border transition-colors cursor-pointer ${
                           active
                             ? 'bg-[var(--ink)] text-[var(--paper)] border-[var(--ink)]'
                             : 'text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--ink)]'
@@ -327,7 +327,7 @@ export default function SettingsPage() {
                       {s.query}
                     </span>
                     <button type="button" onClick={() => removeSavedSearch(i)}
-                      className="text-[9px] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer">
+                      className="text-xs text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer">
                       x
                     </button>
                   </div>
@@ -338,7 +338,7 @@ export default function SettingsPage() {
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSavedSearch(); } }}
                     className={`flex-1 ${inputClass}`} />
                   <button type="button" onClick={addSavedSearch}
-                    className="text-[10px] px-2 py-1 font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm text-[var(--text-secondary)] hover:bg-[var(--border)] cursor-pointer">
+                    className="text-[13px] px-2 py-1 font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm text-[var(--text-secondary)] hover:bg-[var(--border)] cursor-pointer">
                     Add
                   </button>
                 </div>
@@ -348,12 +348,12 @@ export default function SettingsPage() {
 
           {/* ---- Save ---- */}
           {error && (
-            <p className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)]">
+            <p className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)]">
               {error}
             </p>
           )}
           {success && (
-            <p className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-green-600 dark:text-green-400">
+            <p className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-green-600 dark:text-green-400">
               Saved
             </p>
           )}

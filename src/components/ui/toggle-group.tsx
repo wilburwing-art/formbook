@@ -21,7 +21,7 @@ export function ToggleGroup<T extends string>({
         <button
           key={opt.value}
           onClick={() => onChange(opt.value)}
-          className={`shrink-0 text-[10px] px-2.5 py-1 font-[family-name:var(--font-ibm-plex-mono)] transition-colors cursor-pointer ${
+          className={`shrink-0 text-[13px] px-3 py-1.5 font-[family-name:var(--font-ibm-plex-mono)] transition-colors cursor-pointer ${
             opt.value === value
               ? 'bg-[var(--ink)] text-[var(--paper)]'
               : 'text-[var(--text-secondary)] hover:bg-[var(--border)]'
