@@ -25,6 +25,7 @@ export const VESSEL = {
   lighting: 'lighting',
   decorative: 'decorative',
   garden: 'garden',
+  spittoon: 'spittoon',
 } as const;
 
 export type VesselKey = keyof typeof VESSEL;

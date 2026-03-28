@@ -751,6 +751,28 @@ export const LIBRARY_PROFILES: Record<string, ProfileData> = {
     { rimDiameter: 3.5 * IN, wallThickness: 4.5 },
   ),
 
+  'houseplant-ashtray': lib(
+    'Houseplant Ashtray by Seth', 'accessory', 'Smoking', 'Smoking Accessories',
+    bowl(2.5 * IN, 4 * IN / 2, 3 * IN / 2, 0.3),
+    { rimDiameter: 4 * IN, wallThickness: 6, floorThickness: 10 },
+  ),
+
+  // ===== SPITTOON ============================================================
+
+  'spittoon': lib(
+    'Spittoon', 'spittoon', 'Specialty', 'Spittoons',
+    [
+      [3.5 * IN / 2, 0],            // base
+      [5.5 * IN / 2, 1 * IN],       // lower body swells out
+      [6 * IN / 2, 2 * IN],         // widest body
+      [5.5 * IN / 2, 3 * IN],       // upper body narrows
+      [3.5 * IN / 2, 4 * IN],       // waist / neck
+      [4 * IN / 2, 4.75 * IN],      // funnel begins
+      [7 * IN / 2, 5.75 * IN],      // wide funnel rim
+    ],
+    { rimDiameter: 7 * IN, wallThickness: 5, interiorDepth: 5 * IN, floorThickness: 10 },
+  ),
+
   // ===== SMALL FORMS ========================================================
 
   'egg-cup': lib(

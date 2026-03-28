@@ -271,6 +271,24 @@ const AMACO_PC: Record<string, GlazeData> = {
     brandUrl: 'https://shop.amaco.com/pc-57-smokey-merlot/',
     glazySearch: 'PC-57 Smokey Merlot',
   },
+  'pcf-18': {
+    name: 'Honeydew',
+    brand: 'AMACO',
+    series: 'Potter\'s Choice Fluid',
+    code: 'PCF-18',
+    cone: '5\u20136',
+    atmosphere: 'Oxidation',
+    surface: 'Glossy, fluid, variegated',
+    color: 'Soft honeydew green; breaks lighter where thin with deeper green pooling',
+    application: 'Brush 3 coats. Very fluid; leave ample room at the foot and use kiln wash.',
+    foodSafe: 'Yes',
+    layering: 'Layers well with other PC and PCF glazes.',
+    studioNotes: 'Part of the Potter\'s Choice Fluid line. More movement than standard PC glazes; protect kiln shelves.',
+    category: 'amaco-potters-choice',
+    hex: '#8abf7a',
+    brandUrl: 'https://shop.amaco.com/pcf-18-honeydew/',
+    glazySearch: 'PCF-18 Honeydew',
+  },
 };
 
 // ---- AMACO Celadon (Cone 5-6 oxidation) ------------------------------------
