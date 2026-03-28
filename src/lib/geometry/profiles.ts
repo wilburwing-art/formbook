@@ -468,9 +468,22 @@ const ORIGINAL_PROFILES: Record<string, ProfileData> = {
 // ---- Merged profile set ---------------------------------------------------
 
 import { LIBRARY_PROFILES } from './profile-library';
+import { softBase } from './profile-generators';
+
+// Apply smooth bottom-to-wall transition to original bowl profiles.
+// The hand-coded points for bowls open too abruptly at the base.
+const BOWL_KEYS = [
+  'fargklar-real', 'cereal', 'ramen', 'serving', 'plowl', 'blate', 'custom',
+] as const;
+
+const smoothedOriginals: Record<string, ProfileData> = { ...ORIGINAL_PROFILES };
+for (const key of BOWL_KEYS) {
+  const p = smoothedOriginals[key];
+  smoothedOriginals[key] = { ...p, outer: softBase(p.outer) };
+}
 
 export const PROFILES: Record<string, ProfileData> = {
-  ...ORIGINAL_PROFILES,
+  ...smoothedOriginals,
   ...LIBRARY_PROFILES,
 };
 

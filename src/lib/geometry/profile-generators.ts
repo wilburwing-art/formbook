@@ -6,6 +6,33 @@
 import type { ProfilePoint } from './types';
 
 /**
+ * Smooths the bottom-to-wall transition of a profile.
+ * Applies a sin² ease to the bottom `fraction` of total height, keeping the
+ * wall steeper (closer to baseR) near the floor and blending C1-continuously
+ * into the original curve above the threshold.
+ *
+ * @param points   - Profile [radius, height] pairs
+ * @param fraction - Portion of total height to smooth (default 0.2)
+ */
+export function softBase(
+  points: readonly ProfilePoint[],
+  fraction: number = 0.2,
+): ProfilePoint[] {
+  if (points.length < 3) return points.map((p): ProfilePoint => [p[0], p[1]]);
+
+  const totalH = points[points.length - 1][1];
+  const thresholdH = totalH * fraction;
+  const baseR = points[0][0];
+
+  return points.map(([r, h]): ProfilePoint => {
+    if (h <= 0 || h >= thresholdH) return [r, h];
+    const t = h / thresholdH;
+    const ease = Math.pow(Math.sin(t * Math.PI / 2), 2);
+    return [baseR + (r - baseR) * ease, h];
+  });
+}
+
+/**
  * Cylinder / slight taper: straight or nearly straight walls.
  * Used for mugs, canisters, ramekins, cylinder vases.
  */
@@ -53,9 +80,9 @@ export function barrel(
     const t = i / steps;
     let r: number;
     if (t <= bellyNorm) {
-      // base to belly
+      // base to belly — 1-cos ease: gentle at base, accelerating into belly
       const s = t / bellyNorm;
-      r = baseR + (bellyR - baseR) * Math.sin(s * Math.PI / 2);
+      r = baseR + (bellyR - baseR) * (1 - Math.cos(s * Math.PI / 2));
     } else {
       // belly to rim
       const s = (t - bellyNorm) / (1 - bellyNorm);
@@ -84,9 +111,9 @@ export function tulip(
     const t = i / steps;
     let r: number;
     if (t <= waistNorm) {
-      // base to waist — gradual inward curve
+      // base to waist — 1-cos ease: gentle at base, smooth into waist
       const s = t / waistNorm;
-      r = baseR + (waistR - baseR) * s;
+      r = baseR + (waistR - baseR) * (1 - Math.cos(s * Math.PI / 2));
     } else {
       // waist to rim — flare outward
       const s = (t - waistNorm) / (1 - waistNorm);
@@ -117,7 +144,7 @@ export function bowl(
     const r = baseR + (rimR - baseR) * curved;
     pts.push([r, t * h]);
   }
-  return pts;
+  return softBase(pts);
 }
 
 /**
@@ -166,9 +193,9 @@ export function bottle(
     const t = i / steps;
     let r: number;
     if (t <= neckStartNorm) {
-      // base to body max — curved expansion
+      // base to body max — 1-cos ease: gentle at base, accelerating into body
       const s = t / neckStartNorm;
-      r = baseR + (bodyR - baseR) * Math.sin(s * Math.PI / 2);
+      r = baseR + (bodyR - baseR) * (1 - Math.cos(s * Math.PI / 2));
     } else {
       // neck — curves inward to rim
       const s = (t - neckStartNorm) / (1 - neckStartNorm);
@@ -187,8 +214,8 @@ export function coupe(h: number, rimR: number, baseR: number): ProfilePoint[] {
   const pts: ProfilePoint[] = [];
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
-    // Smooth continuous curve
-    const r = baseR + (rimR - baseR) * Math.sin(t * Math.PI / 2);
+    // 1-cos ease: gentle at base, opening toward rim
+    const r = baseR + (rimR - baseR) * (1 - Math.cos(t * Math.PI / 2));
     pts.push([r, t * h]);
   }
   return pts;

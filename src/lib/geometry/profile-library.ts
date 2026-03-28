@@ -13,6 +13,7 @@ import {
   plate,
   bottle,
   coupe,
+  softBase,
 } from './profile-generators';
 
 // Helper: inches to mm
@@ -65,13 +66,13 @@ export const LIBRARY_PROFILES: Record<string, ProfileData> = {
 
   'classic-cylinder-mug': lib(
     'Classic Cylinder Mug', 'mug', 'Drinking Vessels', 'Coffee Mugs',
-    cylinder(4 * IN, 3.25 * IN / 2, 3.25 * IN / 2),
+    softBase(cylinder(4 * IN, 3.25 * IN / 2, 3.25 * IN / 2)),
     { rimDiameter: 3.25 * IN, wallThickness: 5.5, interiorDepth: 3.5 * IN },
   ),
 
   'tapered-conical-mug': lib(
     'Tapered / Conical Mug', 'mug', 'Drinking Vessels', 'Coffee Mugs',
-    tapered(4 * IN, 3.75 * IN / 2, 2.75 * IN / 2),
+    softBase(tapered(4 * IN, 3.75 * IN / 2, 2.75 * IN / 2)),
     { rimDiameter: 3.75 * IN, wallThickness: 5 },
   ),
 
@@ -95,7 +96,7 @@ export const LIBRARY_PROFILES: Record<string, ProfileData> = {
 
   'demitasse': lib(
     'Demitasse / Espresso Cup', 'cup', 'Drinking Vessels', 'Coffee Mugs',
-    cylinder(2.25 * IN, 2.25 * IN / 2, 1.75 * IN / 2),
+    softBase(cylinder(2.25 * IN, 2.25 * IN / 2, 1.75 * IN / 2)),
     { rimDiameter: 2.25 * IN, wallThickness: 4, interiorDepth: 1.75 * IN },
   ),
 
@@ -115,7 +116,7 @@ export const LIBRARY_PROFILES: Record<string, ProfileData> = {
 
   'yunomi': lib(
     'Yunomi', 'cup', 'Drinking Vessels', 'Tea Cups',
-    tapered(3.5 * IN, 2.75 * IN / 2, 2.25 * IN / 2),
+    softBase(tapered(3.5 * IN, 2.75 * IN / 2, 2.25 * IN / 2)),
     { rimDiameter: 2.75 * IN, wallThickness: 4, footHeight: 5 },
   ),
 
@@ -133,7 +134,7 @@ export const LIBRARY_PROFILES: Record<string, ProfileData> = {
 
   'tasting-cup': lib(
     'Tasting Cup (Pinming)', 'cup', 'Drinking Vessels', 'Tea Cups',
-    cylinder(1.75 * IN, 1.75 * IN / 2, 1.25 * IN / 2),
+    softBase(cylinder(1.75 * IN, 1.75 * IN / 2, 1.25 * IN / 2)),
     { rimDiameter: 1.75 * IN, wallThickness: 3, interiorDepth: 1.25 * IN },
   ),
 
@@ -147,7 +148,7 @@ export const LIBRARY_PROFILES: Record<string, ProfileData> = {
 
   'tumbler-cup': lib(
     'Tumbler', 'tumbler', 'Drinking Vessels', 'Cups & Tumblers',
-    tapered(4.75 * IN, 3.25 * IN / 2, 2.75 * IN / 2),
+    softBase(tapered(4.75 * IN, 3.25 * IN / 2, 2.75 * IN / 2)),
     { rimDiameter: 3.25 * IN, wallThickness: 5 },
   ),
 
@@ -159,13 +160,13 @@ export const LIBRARY_PROFILES: Record<string, ProfileData> = {
 
   'whiskey-rocks': lib(
     'Whiskey / Rocks Cup', 'tumbler', 'Drinking Vessels', 'Cups & Tumblers',
-    cylinder(3.25 * IN, 3.25 * IN / 2, 2.75 * IN / 2),
+    softBase(cylinder(3.25 * IN, 3.25 * IN / 2, 2.75 * IN / 2)),
     { rimDiameter: 3.25 * IN, wallThickness: 6, floorThickness: 12 },
   ),
 
   'sipper-travel': lib(
     'Sipper / Travel Cup', 'tumbler', 'Drinking Vessels', 'Cups & Tumblers',
-    cylinder(6 * IN, 3.25 * IN / 2, 2.75 * IN / 2),
+    softBase(cylinder(6 * IN, 3.25 * IN / 2, 2.75 * IN / 2)),
     { rimDiameter: 3.25 * IN, wallThickness: 5 },
   ),
 
@@ -389,13 +390,13 @@ export const LIBRARY_PROFILES: Record<string, ProfileData> = {
 
   'ramekin': lib(
     'Ramekin', 'bowl', 'Bakeware', 'Bakeware',
-    cylinder(2 * IN, 3.5 * IN / 2, 3 * IN / 2),
+    softBase(cylinder(2 * IN, 3.5 * IN / 2, 3 * IN / 2)),
     { rimDiameter: 3.5 * IN, wallThickness: 5.5, floorThickness: 8 },
   ),
 
   'souffle-dish': lib(
     'Souffle Dish', 'bowl', 'Bakeware', 'Bakeware',
-    cylinder(4.25 * IN, 7 * IN / 2, 6.25 * IN / 2),
+    softBase(cylinder(4.25 * IN, 7 * IN / 2, 6.25 * IN / 2)),
     { rimDiameter: 7 * IN, wallThickness: 6 },
   ),
 
