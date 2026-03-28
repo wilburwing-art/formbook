@@ -57,7 +57,18 @@ export function resolveOuterWall(design: PotteryDesign): ProfilePoint[] {
     if (!validation.valid) {
       throw new Error(`Invalid custom profile: ${validation.error}`);
     }
-    return profile;
+
+    // Scale custom points to match current vessel dimensions.
+    // The raw points capture the shape at original authoring dimensions;
+    // heightMm / rimDiameterMm may have changed since.
+    const rawTopY = profile[profile.length - 1][1];
+    const rawRimR = Math.max(...profile.map(([r]) => r));
+    const rawOverallH = rawTopY + design.foot.heightMm + vessel.floorThicknessMm;
+
+    const scaleY = rawOverallH > 0 ? vessel.heightMm / rawOverallH : 1;
+    const scaleR = rawRimR > 0 ? (vessel.rimDiameterMm / 2) / rawRimR : 1;
+
+    return profile.map(([r, h]): ProfilePoint => [r * scaleR, h * scaleY]);
   }
 
   const profileData = PROFILES[vessel.profileKey];
@@ -1217,8 +1228,9 @@ function buildSingleProfile(
   scale: number,
   offsetY: number,
   label: string,
+  radiusOffset: number = 0,
 ): RenderedProfile {
-  const scaled: ProfilePoint[] = outerWall.map(([r, h]) => [r * scale, h * scale]);
+  const scaled: ProfilePoint[] = outerWall.map(([r, h]) => [r * scale + radiusOffset, h * scale]);
   const floorY = scaled[0][1] + floorThicknessMm * scale;
   const innerWall = genInner(scaled, wallThicknessMm * scale, 5, floorY);
   const floorLine = buildFloorLine(innerWall, scaled);
@@ -1231,6 +1243,7 @@ function buildSingleProfile(
     rimPath: rimPath.map(([r, h]): ProfilePoint => [r, h + offsetY]),
     offsetY,
     scale,
+    radiusOffset,
     label,
   };
 }
@@ -1331,17 +1344,25 @@ export function composeAssembly(
 
   if (config?.mode === 'nesting') {
     const count = Math.max(config.count, 1);
+    // Build the base profile to measure the actual maximum inner-wall inset,
+    // which varies due to taper and floor fillet in genInner.
+    const base = buildSingleProfile(outerWall, vessel.wallThicknessMm, vessel.floorThicknessMm, 1, 0, '', 0);
+    let maxInset = 0;
+    const len = Math.min(base.outerWall.length, base.innerWall.length);
+    for (let j = 0; j < len; j++) {
+      maxInset = Math.max(maxInset, base.outerWall[j][0] - base.innerWall[j][0]);
+    }
     for (let i = 0; i < count; i++) {
-      const gapFactor = (config.nestingGapMm * i) / (vessel.rimDiameterMm / 2);
-      const scale = 1 + gapFactor;
+      const rOffset = (config.nestingGapMm + maxInset) * i;
       profiles.push(
         buildSingleProfile(
           outerWall,
           vessel.wallThicknessMm,
           vessel.floorThicknessMm,
-          scale,
+          1,
           0,
           `${i + 1} of ${count}`,
+          rOffset,
         ),
       );
     }

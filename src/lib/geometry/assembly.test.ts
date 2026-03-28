@@ -17,7 +17,7 @@ describe('composeAssembly', () => {
     expect(result.footGeometry.innerPath.length).toBeGreaterThan(0);
   });
 
-  it('nesting with count 3 returns 3 profiles each scaled differently', () => {
+  it('nesting with count 3 returns 3 profiles with ascending radius offsets and no overlap', () => {
     const design = makeDesign();
     const config: SetConfig = {
       mode: 'nesting',
@@ -28,13 +28,22 @@ describe('composeAssembly', () => {
     const result = composeAssembly(design, config);
     expect(result.profiles).toHaveLength(3);
 
-    const scales = result.profiles.map((p) => p.scale);
-    // Each subsequent profile should have an equal or greater scale
-    for (let i = 1; i < scales.length; i++) {
-      expect(scales[i]).toBeGreaterThanOrEqual(scales[i - 1]);
+    const offsets = result.profiles.map((p) => p.radiusOffset);
+    // Each subsequent profile should have a greater radius offset
+    for (let i = 1; i < offsets.length; i++) {
+      expect(offsets[i]).toBeGreaterThan(offsets[i - 1]);
     }
-    // Not all the same (gap > 0 and count > 1)
-    expect(scales[2]).toBeGreaterThan(scales[0]);
+
+    // No overlap: at every height, the inner wall of copy i+1 must not intersect
+    // the outer wall of copy i. Check a few sample heights.
+    for (let i = 0; i < result.profiles.length - 1; i++) {
+      const outer = result.profiles[i].outerWall;
+      const innerNext = result.profiles[i + 1].innerWall;
+      const len = Math.min(outer.length, innerNext.length);
+      for (let j = 0; j < len; j++) {
+        expect(innerNext[j][0]).toBeGreaterThanOrEqual(outer[j][0]);
+      }
+    }
   });
 
   it('stacking with count 3 returns 3 profiles with increasing offsetY', () => {

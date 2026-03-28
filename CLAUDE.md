@@ -33,13 +33,13 @@ Shipped features: auth (email/password + Google/Apple OAuth), personal library, 
 workspace, isometric + cross-section renderers, composed page export (SVG/PNG/print),
 rib tool SVG, social feed, public profiles/entries, bookmarks, follows, notifications
 (email via Resend + web push), fired result photos (multi-photo gallery), analytics,
-landing page, responsive at 375/768/1280.
+landing page, inquire-about-this-piece (email via notifications API), responsive at
+375/768/1280.
 
 ---
 
 ## Deferred to v1.2+
 
-- Inquire-about-this-piece button (contact/inquiry flow on public entries)
 - Kiln space community forum
 - AI form generation from description
 - AI aesthetic matching from photos

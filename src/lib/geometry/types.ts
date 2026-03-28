@@ -345,6 +345,8 @@ export interface RenderedProfile {
   offsetY: number;
   /** Scale factor relative to the primary (used for nesting). */
   scale: number;
+  /** Additive radius offset in mm (used for nesting). */
+  radiusOffset: number;
   /** Label for this instance, e.g. "1 of 4". */
   label: string;
 }
