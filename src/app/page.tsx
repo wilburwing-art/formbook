@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { HeroPreview } from '@/components/hero-preview';
+import { FormSpinner } from '@/components/form-spinner';
 
 export default function Home() {
   return (
@@ -33,9 +33,9 @@ export default function Home() {
           </Link>
         </div>
 
-        {/* Live composed page preview */}
-        <div className="max-w-3xl mx-auto opacity-90 pointer-events-none">
-          <HeroPreview />
+        {/* Interactive form spinner */}
+        <div className="max-w-2xl mx-auto">
+          <FormSpinner />
         </div>
       </section>
 
