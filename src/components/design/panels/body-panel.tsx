@@ -91,7 +91,10 @@ export function BodyPanel({ design, dispatch }: PanelProps) {
         onChange={(v) => patch('floorThicknessMm', v)}
       />
 
-      <CustomProfileEditor design={design} dispatch={dispatch} />
+      {/* On desktop the curve editor lives in the main viewport; show here only on mobile */}
+      <div className="md:hidden">
+        <CustomProfileEditor design={design} dispatch={dispatch} />
+      </div>
 
       <Checkbox
         label="Perforated"

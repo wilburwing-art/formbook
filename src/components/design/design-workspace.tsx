@@ -24,6 +24,7 @@ import { SurfaceView } from './renderers/surface-view';
 import { ComparativeView } from './renderers/comparative-view';
 import { BowlRendered } from './renderers/bowl-rendered';
 import { GLAZES, type GlazeData } from '@/lib/geometry/glazes';
+import { CustomProfileEditor } from './custom-profile-editor';
 
 const UNIT_OPTIONS: { value: 'mm' | 'in'; label: string }[] = [
   { value: 'mm', label: 'mm' },
@@ -41,8 +42,8 @@ function useContainerSize(ref: React.RefObject<HTMLDivElement | null>): { width:
     const el = ref.current;
     if (!el) return;
 
+    let raf = 0;
     const measure = () => {
-      // Use the container's CSS layout size (not affected by scrollable content)
       const w = Math.max(el.clientWidth - 32, 200);
       const h = Math.max(el.clientHeight - 32, 200);
       setSize((prev) => {
@@ -53,15 +54,13 @@ function useContainerSize(ref: React.RefObject<HTMLDivElement | null>): { width:
 
     measure();
 
-    // Only re-measure on window resize, not on content changes (avoids loops)
-    let raf = 0;
-    const onResize = () => {
+    const ro = new ResizeObserver(() => {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(measure);
-    };
-    window.addEventListener('resize', onResize);
+    });
+    ro.observe(el);
     return () => {
-      window.removeEventListener('resize', onResize);
+      ro.disconnect();
       cancelAnimationFrame(raf);
     };
   }, [ref]);
@@ -101,10 +100,31 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const containerSize = useContainerSize(canvasRef);
+  const profileRef = useRef<HTMLDivElement>(null);
+  const profileSize = useContainerSize(profileRef);
+  const profileSquare = Math.min(profileSize.width, profileSize.height);
   const [zoom, setZoom] = useState(1);
   const [exploded, setExploded] = useState(false);
   const [showShrinkage, setShowShrinkage] = useState(false);
   const [selectedGlazeKey, setSelectedGlazeKey] = useState<string | null>(null);
+
+  // Dev hook: expose dispatch for Playwright-driven automation
+  useEffect(() => {
+    if (process.env.NODE_ENV !== 'development') return;
+    const w = window as Window & {
+      __formbook_dispatch?: typeof dispatch;
+      __formbook_design?: () => typeof design;
+      __formbook_setView?: typeof setActiveView;
+    };
+    w.__formbook_dispatch = dispatch;
+    w.__formbook_design = () => design;
+    w.__formbook_setView = setActiveView;
+    return () => {
+      delete w.__formbook_dispatch;
+      delete w.__formbook_design;
+      delete w.__formbook_setView;
+    };
+  });
 
   // Ctrl+scroll wheel zoom
   useEffect(() => {
@@ -229,9 +249,24 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
             </div>
           </div>
 
-          {/* Canvas area — pb-28 on mobile to clear the fixed bottom bar */}
-          <div ref={canvasRef} className="flex-1 overflow-auto flex items-start justify-center p-4 pb-28 md:pb-4 bg-[var(--paper-warm)]">
-            <div style={{ transform: `scale(${zoom})`, transformOrigin: 'top center', transition: 'transform 0.1s ease-out' }}>
+          {/* Canvas area — split: curve editor (desktop only) + view renderer */}
+          <div className="flex-1 flex flex-col md:flex-row min-h-0">
+            {/* Profile curve editor — desktop only */}
+            <div
+              ref={profileRef}
+              className="hidden md:flex md:flex-[45] items-center justify-center p-4 border-r border-[var(--border)] bg-[var(--paper-warm)] overflow-auto"
+            >
+              <CustomProfileEditor
+                design={design}
+                dispatch={dispatch}
+                width={profileSquare}
+                height={profileSquare}
+              />
+            </div>
+
+            {/* View renderer */}
+            <div ref={canvasRef} className="flex-1 overflow-auto flex items-start justify-center p-4 pb-28 md:pb-4 bg-[var(--paper-warm)]">
+              <div style={{ transform: `scale(${zoom})`, transformOrigin: 'top center', transition: 'transform 0.1s ease-out' }}>
               {activeView === 'composed' && (
                 <ComposedPage
                   assembly={assembly}
@@ -450,6 +485,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                 />
               )}
             </div>
+          </div>
           </div>
         </div>
       </div>
