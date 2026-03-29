@@ -52,6 +52,17 @@ export interface RibPolygonOptions {
   minTopMm?: number;
 }
 
+/** Options for SVG generation. */
+export interface RibSVGOptions {
+  /**
+   * When true, produces a laser-cutter-ready SVG:
+   * - Blue (#0000FF) = cut, Red (#FF0000) = engrave (Ponoko convention)
+   * - Guide and specs layers stripped
+   * - Text converted to single-stroke paths
+   */
+  laser?: boolean;
+}
+
 // ---- Rib polygon output ---------------------------------------------------
 
 /** The hanging hole cut into the rib body. */
@@ -251,22 +262,28 @@ interface LabeledRib {
  * outlines for one or more bowls. The output is at 1:1 mm scale, ready
  * for laser cutting or printing.
  *
- * The SVG uses Ponoko laser-cutter conventions:
- * - Cut layer: blue (#0000FF) hairline (0.01mm) paths
- * - Engrave layer: red (#FF0000) text for labels engraved into the wood
+ * The SVG uses standard laser-cutter conventions. In default mode:
+ * - Cut layer: red (#FF0000) hairline (0.01mm) paths
+ * - Engrave layer: blue (#0000FF) text for labels engraved into the wood
  * - Guide layer: black (#000000) strokes for on-screen readability (not cut)
  *
- * Manufacturing specs are included as text annotations so the laser
- * cutting service knows exactly what to produce.
+ * In laser mode (Ponoko convention):
+ * - Cut layer: blue (#0000FF) hairline paths
+ * - Engrave layer: red (#FF0000) single-stroke path outlines (no live text)
+ * - Guide and specs layers stripped entirely
  */
 export function generateRibSVG(
   bowls: RibBowlGeometry[],
   params: RibDesignParams,
   ribGap: number,
   spec: RibManufacturingSpec = DEFAULT_RIB_SPEC,
+  svgOpts: RibSVGOptions = {},
 ): string {
-  const CUT = '#0000FF';
-  const ENGRAVE = '#FF0000';
+  const laser = svgOpts.laser ?? false;
+
+  // Ponoko convention: blue=cut, red=engrave (swapped from screen convention)
+  const CUT = laser ? '#0000FF' : '#FF0000';
+  const ENGRAVE = laser ? '#FF0000' : '#0000FF';
   const GUIDE = '#1c1917';
   const HAIRLINE = '0.01';
   const GUIDE_WEIGHT = '0.5';
@@ -306,29 +323,31 @@ export function generateRibSVG(
   svg += ` width="${totalW.toFixed(1)}mm" height="${svgH.toFixed(1)}mm">\n`;
   svg += `<desc>Rib tool template — send this file directly to a laser cutting service. Cut on blue lines. Engrave on red lines.</desc>\n`;
 
-  // --- Guide layer: visible outlines for on-screen viewing ---
-  svg += `<g id="guide" fill="none" stroke="${GUIDE}" stroke-width="${GUIDE_WEIGHT}" stroke-linejoin="round">\n`;
-  for (let i = 0; i < ribs.length; i++) {
-    const r = ribs[i];
-    const xOff = positions[i];
-    const yOff = ribTop;
+  // --- Guide layer: visible outlines for on-screen viewing (omitted in laser mode) ---
+  if (!laser) {
+    svg += `<g id="guide" fill="none" stroke="${GUIDE}" stroke-width="${GUIDE_WEIGHT}" stroke-linejoin="round">\n`;
+    for (let i = 0; i < ribs.length; i++) {
+      const r = ribs[i];
+      const xOff = positions[i];
+      const yOff = ribTop;
 
-    const d =
-      r.poly.points
-        .map(([px, py], j) => {
-          const x = (px + xOff).toFixed(2);
-          const y = (maxH - py + yOff).toFixed(2);
-          return `${j === 0 ? 'M' : 'L'}${x},${y}`;
-        })
-        .join(' ') + ' Z';
+      const d =
+        r.poly.points
+          .map(([px, py], j) => {
+            const x = (px + xOff).toFixed(2);
+            const y = (maxH - py + yOff).toFixed(2);
+            return `${j === 0 ? 'M' : 'L'}${x},${y}`;
+          })
+          .join(' ') + ' Z';
 
-    svg += `<path d="${d}"/>\n`;
+      svg += `<path d="${d}"/>\n`;
 
-    const hx = (r.poly.hole.cx + xOff).toFixed(2);
-    const hy = (maxH - r.poly.hole.cy + yOff).toFixed(2);
-    svg += `<circle cx="${hx}" cy="${hy}" r="${r.poly.hole.r.toFixed(2)}"/>\n`;
+      const hx = (r.poly.hole.cx + xOff).toFixed(2);
+      const hy = (maxH - r.poly.hole.cy + yOff).toFixed(2);
+      svg += `<circle cx="${hx}" cy="${hy}" r="${r.poly.hole.r.toFixed(2)}"/>\n`;
+    }
+    svg += `</g>\n`;
   }
-  svg += `</g>\n`;
 
   // --- Cut layer: hairline red paths for laser cutter ---
   svg += `<g id="cut" fill="none" stroke="${CUT}" stroke-width="${HAIRLINE}" stroke-linejoin="round">\n`;
@@ -355,49 +374,63 @@ export function generateRibSVG(
   svg += `</g>\n`;
 
   // --- Engrave layer: text to be laser-engraved into the wood ---
-  svg += `<g id="engrave" stroke="none" fill="${ENGRAVE}" font-family="'IBM Plex Mono', 'Courier New', monospace">\n`;
+  if (laser) {
+    // Laser mode: single-stroke paths instead of live <text> elements
+    svg += `<g id="engrave">\n`;
+    svg += strokeText(params.name, spacing, headerH - 4 - 11 * (5/7), 11, ENGRAVE, 'start', HAIRLINE);
 
-  // Header: design name
-  svg += `<text x="${spacing}" y="${headerH - 4}" font-size="11" font-weight="600">`;
-  svg += escapeXml(params.name);
-  svg += `</text>\n`;
+    for (let i = 0; i < ribs.length; i++) {
+      const r = ribs[i];
+      const cx = positions[i] + (r.poly.minX + r.poly.maxX) / 2;
+      svg += strokeText(r.label, cx, labelY - 8 * (5/7), 8, ENGRAVE, 'middle', HAIRLINE);
+    }
+    svg += `</g>\n`;
+  } else {
+    // Screen mode: live text elements
+    svg += `<g id="engrave" stroke="none" fill="${ENGRAVE}" font-family="'IBM Plex Mono', 'Courier New', monospace">\n`;
 
-  // Per-rib labels (bowl number + rim diameter)
-  for (let i = 0; i < ribs.length; i++) {
-    const r = ribs[i];
-    const cx = positions[i] + (r.poly.minX + r.poly.maxX) / 2;
-    svg += `<text x="${cx.toFixed(1)}" y="${labelY.toFixed(1)}"`;
-    svg += ` text-anchor="middle" font-size="8">`;
-    svg += escapeXml(r.label);
+    svg += `<text x="${spacing}" y="${headerH - 4}" font-size="11" font-weight="600">`;
+    svg += escapeXml(params.name);
     svg += `</text>\n`;
+
+    for (let i = 0; i < ribs.length; i++) {
+      const r = ribs[i];
+      const cx = positions[i] + (r.poly.minX + r.poly.maxX) / 2;
+      svg += `<text x="${cx.toFixed(1)}" y="${labelY.toFixed(1)}"`;
+      svg += ` text-anchor="middle" font-size="8">`;
+      svg += escapeXml(r.label);
+      svg += `</text>\n`;
+    }
+
+    svg += `</g>\n`;
   }
 
-  svg += `</g>\n`;
+  // --- Spec block: manufacturing specifications (omitted in laser mode) ---
+  if (!laser) {
+    svg += `<g id="specs" stroke="none" fill="${GUIDE}" font-family="'IBM Plex Mono', 'Courier New', monospace" font-size="7">\n`;
 
-  // --- Spec block: manufacturing specifications (black text, not engraved) ---
-  svg += `<g id="specs" stroke="none" fill="${GUIDE}" font-family="'IBM Plex Mono', 'Courier New', monospace" font-size="7">\n`;
+    svg += `<line x1="${spacing}" y1="${specTop}" x2="${totalW - spacing}" y2="${specTop}" stroke="${GUIDE}" stroke-width="0.3"/>\n`;
 
-  // Divider line
-  svg += `<line x1="${spacing}" y1="${specTop}" x2="${totalW - spacing}" y2="${specTop}" stroke="${GUIDE}" stroke-width="0.3"/>\n`;
+    const specLines = [
+      `MANUFACTURING SPECIFICATIONS`,
+      `Material: ${spec.material}`,
+      `Body thickness: ${spec.bodyThicknessMm}mm`,
+      `Working edge: ${spec.edgeThicknessMm}mm tapering at ${spec.edgeAngleDeg}\u00B0 \u2014 ${spec.edgeNote}`,
+      `Scale: 1:1 (mm)  \u00B7  Gap: ${ribGap.toFixed(1)}mm  \u00B7  Hole: hanging hole, drill through`,
+      `Wall thickness (reference): ${params.wallThickness.toFixed(1)}mm`,
+    ];
 
-  const specLines = [
-    `MANUFACTURING SPECIFICATIONS`,
-    `Material: ${spec.material}`,
-    `Body thickness: ${spec.bodyThicknessMm}mm`,
-    `Working edge: ${spec.edgeThicknessMm}mm tapering at ${spec.edgeAngleDeg}\u00B0 \u2014 ${spec.edgeNote}`,
-    `Scale: 1:1 (mm)  \u00B7  Gap: ${ribGap.toFixed(1)}mm  \u00B7  Hole: hanging hole, drill through`,
-    `Wall thickness (reference): ${params.wallThickness.toFixed(1)}mm`,
-  ];
+    for (let i = 0; i < specLines.length; i++) {
+      const y = specTop + 8 + i * 7.5;
+      const weight = i === 0 ? ' font-weight="600"' : '';
+      svg += `<text x="${spacing}" y="${y.toFixed(1)}"${weight}>`;
+      svg += escapeXml(specLines[i]);
+      svg += `</text>\n`;
+    }
 
-  for (let i = 0; i < specLines.length; i++) {
-    const y = specTop + 8 + i * 7.5;
-    const weight = i === 0 ? ' font-weight="600"' : '';
-    svg += `<text x="${spacing}" y="${y.toFixed(1)}"${weight}>`;
-    svg += escapeXml(specLines[i]);
-    svg += `</text>\n`;
+    svg += `</g>\n`;
   }
 
-  svg += `</g>\n`;
   svg += `</svg>`;
 
   return svg;
@@ -409,4 +442,113 @@ function escapeXml(s: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+// ---- Single-stroke font for laser engrave paths ---------------------------
+
+/**
+ * Minimal Hershey-style single-stroke glyphs. Each glyph is defined on a
+ * 5×7 unit grid as an array of strokes, where each stroke is an array of
+ * [x,y] pairs. Coordinates run 0-5 wide, 0-7 tall (top=0).
+ */
+const STROKE_GLYPHS: Record<string, [number, number][][]> = {
+  A: [[[0,7],[2.5,0],[5,7]],[[1,4.5],[4,4.5]]],
+  B: [[[0,7],[0,0],[3.5,0],[5,1],[5,2.5],[3.5,3.5],[0,3.5]],[[3.5,3.5],[5,4.5],[5,6],[3.5,7],[0,7]]],
+  C: [[[5,1],[3.5,0],[1.5,0],[0,1],[0,6],[1.5,7],[3.5,7],[5,6]]],
+  D: [[[0,0],[0,7],[3,7],[5,5.5],[5,1.5],[3,0],[0,0]]],
+  E: [[[5,0],[0,0],[0,7],[5,7]],[[0,3.5],[3.5,3.5]]],
+  F: [[[5,0],[0,0],[0,7]],[[0,3.5],[3.5,3.5]]],
+  G: [[[5,1],[3.5,0],[1.5,0],[0,1],[0,6],[1.5,7],[3.5,7],[5,6],[5,3.5],[3,3.5]]],
+  H: [[[0,0],[0,7]],[[5,0],[5,7]],[[0,3.5],[5,3.5]]],
+  I: [[[1,0],[4,0]],[[2.5,0],[2.5,7]],[[1,7],[4,7]]],
+  J: [[[1,0],[4,0]],[[3,0],[3,6],[1.5,7],[0,6]]],
+  K: [[[0,0],[0,7]],[[5,0],[0,4],[5,7]]],
+  L: [[[0,0],[0,7],[5,7]]],
+  M: [[[0,7],[0,0],[2.5,4],[5,0],[5,7]]],
+  N: [[[0,7],[0,0],[5,7],[5,0]]],
+  O: [[[1.5,0],[0,1],[0,6],[1.5,7],[3.5,7],[5,6],[5,1],[3.5,0],[1.5,0]]],
+  P: [[[0,7],[0,0],[3.5,0],[5,1],[5,2.5],[3.5,3.5],[0,3.5]]],
+  Q: [[[1.5,0],[0,1],[0,6],[1.5,7],[3.5,7],[5,6],[5,1],[3.5,0],[1.5,0]],[[3.5,5.5],[5.5,7.5]]],
+  R: [[[0,7],[0,0],[3.5,0],[5,1],[5,2.5],[3.5,3.5],[0,3.5]],[[3,3.5],[5,7]]],
+  S: [[[5,1],[3.5,0],[1.5,0],[0,1],[0,2.5],[1.5,3.5],[3.5,3.5],[5,4.5],[5,6],[3.5,7],[1.5,7],[0,6]]],
+  T: [[[0,0],[5,0]],[[2.5,0],[2.5,7]]],
+  U: [[[0,0],[0,6],[1.5,7],[3.5,7],[5,6],[5,0]]],
+  V: [[[0,0],[2.5,7],[5,0]]],
+  W: [[[0,0],[1,7],[2.5,3],[4,7],[5,0]]],
+  X: [[[0,0],[5,7]],[[5,0],[0,7]]],
+  Y: [[[0,0],[2.5,3.5],[5,0]],[[2.5,3.5],[2.5,7]]],
+  Z: [[[0,0],[5,0],[0,7],[5,7]]],
+  '0': [[[1.5,0],[0,1],[0,6],[1.5,7],[3.5,7],[5,6],[5,1],[3.5,0],[1.5,0]],[[0.5,6],[4.5,1]]],
+  '1': [[[1,1.5],[2.5,0],[2.5,7]],[[1,7],[4,7]]],
+  '2': [[[0,1],[1.5,0],[3.5,0],[5,1],[5,2.5],[0,7],[5,7]]],
+  '3': [[[0,1],[1.5,0],[3.5,0],[5,1],[5,2.5],[3.5,3.5],[1.5,3.5]],[[3.5,3.5],[5,4.5],[5,6],[3.5,7],[1.5,7],[0,6]]],
+  '4': [[[0,0],[0,3.5],[5,3.5]],[[4,0],[4,7]]],
+  '5': [[[5,0],[0,0],[0,3.5],[3.5,3.5],[5,4.5],[5,6],[3.5,7],[1.5,7],[0,6]]],
+  '6': [[[3.5,0],[1.5,0],[0,1],[0,6],[1.5,7],[3.5,7],[5,5.5],[5,4.5],[3.5,3.5],[0,3.5]]],
+  '7': [[[0,0],[5,0],[2,7]]],
+  '8': [[[1.5,0],[0,1],[0,2.5],[1.5,3.5],[3.5,3.5],[5,2.5],[5,1],[3.5,0],[1.5,0]],[[1.5,3.5],[0,4.5],[0,6],[1.5,7],[3.5,7],[5,6],[5,4.5],[3.5,3.5]]],
+  '9': [[[5,3.5],[3.5,3.5],[1.5,3.5],[0,2.5],[0,1],[1.5,0],[3.5,0],[5,1],[5,6],[3.5,7],[1.5,7]]],
+  '.': [[[2.5,6.5],[2.5,7]]],
+  ',': [[[2.5,6],[2,7.5]]],
+  '-': [[[1,3.5],[4,3.5]]],
+  ':': [[[2.5,2],[2.5,2.5]],[[2.5,5.5],[2.5,6]]],
+  '(': [[[3,0],[1.5,1.5],[1.5,5.5],[3,7]]],
+  ')': [[[2,0],[3.5,1.5],[3.5,5.5],[2,7]]],
+  '/': [[[5,0],[0,7]]],
+  ' ': [],
+  "'": [[[2.5,0],[2.5,2]]],
+  '\u00B7': [[[2.5,3.5],[2.5,3.5]]],  // middle dot (renders as a dot)
+  '\u00F8': [[[1.5,1],[0,2],[0,5.5],[1.5,6.5],[3.5,6.5],[5,5.5],[5,2],[3.5,1],[1.5,1]],[[0.5,6],[4.5,1.5]]],  // ∅
+  '\u2014': [[[0,3.5],[5,3.5]]],  // em dash
+};
+
+/**
+ * Renders a string as single-stroke SVG path elements.
+ * Returns SVG markup for the text at the given position.
+ */
+function strokeText(
+  text: string,
+  x: number,
+  y: number,
+  fontSize: number,
+  color: string,
+  anchor: 'start' | 'middle' = 'start',
+  weight = '0.01',
+): string {
+  const scale = fontSize / 7;
+  const charW = 5 * scale;
+  const spacing = 1.2 * scale;
+  const totalW = text.length * (charW + spacing) - spacing;
+
+  let startX = x;
+  if (anchor === 'middle') startX = x - totalW / 2;
+
+  let result = '';
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i].toUpperCase();
+    const glyphStrokes = STROKE_GLYPHS[ch];
+    if (!glyphStrokes || glyphStrokes.length === 0) {
+      // skip unknown chars, still advance cursor
+      continue;
+    }
+    const cx = startX + i * (charW + spacing);
+    for (const stroke of glyphStrokes) {
+      if (stroke.length < 2) {
+        // single point — render as a tiny circle (dot)
+        const px = (cx + stroke[0][0] * scale).toFixed(2);
+        const py = (y + stroke[0][1] * scale).toFixed(2);
+        result += `<circle cx="${px}" cy="${py}" r="${(scale * 0.4).toFixed(2)}" fill="${color}" stroke="none"/>\n`;
+        continue;
+      }
+      const d = stroke
+        .map(([gx, gy], j) => {
+          const px = (cx + gx * scale).toFixed(2);
+          const py = (y + gy * scale).toFixed(2);
+          return `${j === 0 ? 'M' : 'L'}${px},${py}`;
+        })
+        .join(' ');
+      result += `<path d="${d}" fill="none" stroke="${color}" stroke-width="${weight}" stroke-linecap="round" stroke-linejoin="round"/>\n`;
+    }
+  }
+  return result;
 }

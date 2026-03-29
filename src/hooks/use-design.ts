@@ -260,7 +260,7 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
       wallThickness: design.vessel.wallThicknessMm,
     };
 
-    const svgString = generateRibSVG([bowl], params, 50.8);
+    const svgString = generateRibSVG([bowl], params, 50.8, undefined, { laser: true });
     const blob = new Blob([svgString], { type: 'image/svg+xml' });
     downloadBlob(blob, `${design.meta.name || 'rib'}-rib.svg`);
     track('entry_exported_rib');

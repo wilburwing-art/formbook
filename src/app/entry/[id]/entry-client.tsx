@@ -210,6 +210,8 @@ export default function EntryClient({ id }: { id: string }) {
         [bowl],
         { name: fullDesign.meta.name, wallThickness: fullDesign.vessel.wallThicknessMm },
         50.8,
+        undefined,
+        { laser: true },
       );
       const blob = new Blob([svgString], { type: 'image/svg+xml' });
       const url = URL.createObjectURL(blob);
