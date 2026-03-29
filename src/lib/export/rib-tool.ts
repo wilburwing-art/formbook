@@ -251,9 +251,9 @@ interface LabeledRib {
  * outlines for one or more bowls. The output is at 1:1 mm scale, ready
  * for laser cutting or printing.
  *
- * The SVG uses standard laser-cutter conventions:
- * - Cut layer: red (#FF0000) hairline (0.01mm) paths
- * - Engrave layer: blue (#0000FF) text for labels engraved into the wood
+ * The SVG uses Ponoko laser-cutter conventions:
+ * - Cut layer: blue (#0000FF) hairline (0.01mm) paths
+ * - Engrave layer: red (#FF0000) text for labels engraved into the wood
  * - Guide layer: black (#000000) strokes for on-screen readability (not cut)
  *
  * Manufacturing specs are included as text annotations so the laser
@@ -265,8 +265,8 @@ export function generateRibSVG(
   ribGap: number,
   spec: RibManufacturingSpec = DEFAULT_RIB_SPEC,
 ): string {
-  const CUT = '#FF0000';
-  const ENGRAVE = '#0000FF';
+  const CUT = '#0000FF';
+  const ENGRAVE = '#FF0000';
   const GUIDE = '#1c1917';
   const HAIRLINE = '0.01';
   const GUIDE_WEIGHT = '0.5';
@@ -304,7 +304,7 @@ export function generateRibSVG(
   svg += `<svg xmlns="http://www.w3.org/2000/svg" version="1.1"`;
   svg += ` viewBox="0 0 ${totalW.toFixed(1)} ${svgH.toFixed(1)}"`;
   svg += ` width="${totalW.toFixed(1)}mm" height="${svgH.toFixed(1)}mm">\n`;
-  svg += `<desc>Rib tool template — send this file directly to a laser cutting service. Cut on red lines. Engrave on blue lines.</desc>\n`;
+  svg += `<desc>Rib tool template — send this file directly to a laser cutting service. Cut on blue lines. Engrave on red lines.</desc>\n`;
 
   // --- Guide layer: visible outlines for on-screen viewing ---
   svg += `<g id="guide" fill="none" stroke="${GUIDE}" stroke-width="${GUIDE_WEIGHT}" stroke-linejoin="round">\n`;

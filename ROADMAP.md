@@ -11,7 +11,7 @@ Tasks in priority order. The daily agent picks the top `[auto]` task that isn't 
 
 ## Queue
 
-- [auto] Swap rib tool SVG colors: blue=cut, red=engrave (Ponoko convention)
+- [in-progress] Swap rib tool SVG colors: blue=cut, red=engrave (Ponoko convention)
 - [auto] Convert rib tool engrave text to path outlines (Ponoko DFM requirement)
 - [auto] Strip guide + specs layers from laser-export SVG
 - [needs-input] Choose domain name and purchase
