@@ -9,7 +9,11 @@
     "lint": "eslint",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "build:test": "next build && playwright test"
+    "build:test": "next build && playwright test",
+    "check:signup": "tsx scripts/check-signup.ts",
+    "check:save-load": "tsx scripts/check-save-load.ts",
+    "check:library-query": "tsx scripts/check-library-query.ts",
+    "check:all": "tsx scripts/check-signup.ts && tsx scripts/check-save-load.ts && tsx scripts/check-library-query.ts"
   },
   "dependencies": {
     "@fontsource/fraunces": "^5.2.9",
