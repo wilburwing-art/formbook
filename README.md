@@ -1,36 +1,68 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Formbook
 
-## Getting Started
+A potter's studio journal for documenting, reproducing, and sharing wheel-thrown forms.
 
-First, run the development server:
+Design a form in the workspace, annotate dimensions and clay body, export a composed journal page (cross-section + isometric view + rib silhouette), and save it to your personal library. The rib tool SVG is laser-cutter-ready.
+
+**Live:** [formbook-nine.vercel.app](https://formbook-nine.vercel.app)
+
+![Design workspace](docs/screenshots/design-1280-overview.png)
+
+## Features
+
+- **Design workspace** — profile editor with 130+ preset forms (bowls, mugs, cups, vases, plates, bottles, teapots, etc.) or draw your own
+- **Cross-section + isometric renderers** — SVG-only, four-level stroke weight hierarchy matching industrial design studio drawing conventions
+- **Composed page export** — single SVG/PNG combining isometric view, cross-section, dimension plate, and rib silhouette
+- **Rib tool SVG** — extracted from the form profile, ready for laser cutting
+- **Personal library** — searchable archive of all saved forms
+- **Social feed** — publish entries, follow other potters, bookmark forms
+- **Public profiles** — shareable portfolio of documented forms
+- **Fired result photos** — multi-photo gallery attached to journal entries
+- **Inquire about a piece** — email contact for public entries
+- **Notifications** — web push + email (via Resend)
+- **Clay body + shrinkage compensation** — dimensions adjust for drying/firing shrinkage
+- **Responsive** — 375px / 768px / 1280px breakpoints
+
+## Tech stack
+
+Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Supabase (auth + Postgres + storage) · Resend · resvg-js · Vercel
+
+## Getting started
+
+```bash
+git clone https://github.com/wilburwing-art/formbook.git
+cd formbook
+npm install
+```
+
+Copy `.env.local.example` to `.env.local` and fill in your credentials:
+
+```
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+NOTIFICATION_API_KEY=
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
+RESEND_API_KEY=
+```
+
+Run the dev server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Tests
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npx vitest run         # unit tests
+npx playwright test    # e2e tests (requires dev server running)
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Screenshots
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| | |
+|---|---|
+| ![Mobile view](docs/screenshots/critique-mobile-375.png) | ![Search](docs/screenshots/critique-search-teapot.png) |
+| ![Isometric plate](docs/screenshots/critique-dark-iso-plate.png) | ![Handle panel](docs/screenshots/critique-handle-panel.png) |

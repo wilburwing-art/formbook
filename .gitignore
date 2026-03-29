@@ -36,12 +36,16 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.local.example
 
 # supabase
 supabase/.temp/
 
 # vercel
 .vercel
+
+# claude code
+.claude/
 
 # design review screenshots
 /docs/screenshots/
