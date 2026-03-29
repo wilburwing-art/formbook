@@ -81,6 +81,94 @@ describe('design-serializer', () => {
     expect(restored.meta.name).toBe(design.meta.name);
   });
 
+  it('migrates v2 → v3 (lid seat separation)', () => {
+    const design = createDefaultDesign();
+    const v2Data: Record<string, unknown> = {
+      ...design,
+      schemaVersion: 2,
+      lid: { style: 'inset', heightMm: 20, params: {} },
+    };
+    const restored = deserialize(JSON.stringify(v2Data));
+    expect(restored.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    expect(restored.lid?.style).toBe('flat');
+    expect((restored.lid?.params as Record<string, unknown>)?.seatType).toBe('inset');
+  });
+
+  it('migrates v2 → v3 flange lid style', () => {
+    const design = createDefaultDesign();
+    const v2Data: Record<string, unknown> = {
+      ...design,
+      schemaVersion: 2,
+      lid: { style: 'flange', heightMm: 20, params: {} },
+    };
+    const restored = deserialize(JSON.stringify(v2Data));
+    expect(restored.lid?.style).toBe('flat');
+    expect((restored.lid?.params as Record<string, unknown>)?.seatType).toBe('flange');
+  });
+
+  it('migrates v2 → v3 preserves non-inset/flange lid style', () => {
+    const design = createDefaultDesign();
+    const v2Data: Record<string, unknown> = {
+      ...design,
+      schemaVersion: 2,
+      lid: { style: 'domed', heightMm: 20, params: {} },
+    };
+    const restored = deserialize(JSON.stringify(v2Data));
+    expect(restored.lid?.style).toBe('domed');
+    expect((restored.lid?.params as Record<string, unknown>)?.seatType).toBe('cap');
+  });
+
+  it('migrates v3 → v4 (single glaze → glazes array)', () => {
+    const design = createDefaultDesign();
+    const v3Data: Record<string, unknown> = {
+      ...design,
+      schemaVersion: 3,
+      glaze: { name: 'Tenmoku', key: 'tenmoku', notes: 'dipped' },
+    };
+    delete v3Data['glazes'];
+    const restored = deserialize(JSON.stringify(v3Data));
+    expect(restored.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
+    expect(restored.glazes).toHaveLength(1);
+    expect(restored.glazes![0].name).toBe('Tenmoku');
+    expect(restored.glazes![0].notes).toBe('dipped');
+  });
+
+  it('migrates v3 → v4 with no glaze (empty array)', () => {
+    const design = createDefaultDesign();
+    const v3Data: Record<string, unknown> = {
+      ...design,
+      schemaVersion: 3,
+    };
+    delete v3Data['glazes'];
+    delete v3Data['glaze'];
+    const restored = deserialize(JSON.stringify(v3Data));
+    expect(restored.glazes).toEqual([]);
+  });
+
+  it('migrates v1 all the way to v4', () => {
+    const v1Data: Record<string, unknown> = {
+      schemaVersion: 1,
+      meta: { name: 'Old Bowl', createdAt: '2025-01-01', updatedAt: '2025-01-01' },
+      vessel: { profileKey: 'cereal', heightMm: 60, rimDiameterMm: 120 },
+      foot: { style: 'trimmed', heightMm: 8 },
+      rim: { typeKey: 'rounded' },
+      clayBody: { key: 'stoneware', name: 'Stoneware' },
+      firingNotes: '',
+      glaze: { name: 'Celadon', key: 'celadon' },
+      lid: { style: 'inset', heightMm: 15, params: {} },
+    };
+    const restored = deserialize(JSON.stringify(v1Data));
+    expect(restored.schemaVersion).toBe(4);
+    // v2 migration: companions exists
+    expect(restored.meta.name).toBe('Old Bowl');
+    // v3 migration: lid seat separated
+    expect(restored.lid?.style).toBe('flat');
+    expect((restored.lid?.params as Record<string, unknown>)?.seatType).toBe('inset');
+    // v4 migration: glaze → glazes array
+    expect(restored.glazes).toHaveLength(1);
+    expect(restored.glazes![0].name).toBe('Celadon');
+  });
+
   it('round-trips v2 fields (companions, inspirationUrl, firedPhotoUrl)', () => {
     const design = createDefaultDesign();
     design.inspirationUrl = 'https://example.com/reference';
