@@ -1,13 +1,21 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useTheme } from '@/hooks/use-theme';
 import { createClient } from '@/lib/supabase/client';
 
 export function Nav() {
   const { theme, toggleTheme } = useTheme();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const router = useRouter();
+
+  const handleSignOut = useCallback(async () => {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    router.push('/');
+  }, [router]);
 
   useEffect(() => {
     const supabase = createClient();
@@ -50,12 +58,20 @@ export function Nav() {
           Library
         </Link>
         {isAuthenticated && (
-          <Link
-            href="/settings"
-            className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)]"
-          >
-            Settings
-          </Link>
+          <>
+            <Link
+              href="/settings"
+              className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)]"
+            >
+              Settings
+            </Link>
+            <button
+              onClick={handleSignOut}
+              className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)] cursor-pointer"
+            >
+              Sign out
+            </button>
+          </>
         )}
         <button
           onClick={toggleTheme}
