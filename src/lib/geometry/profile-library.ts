@@ -170,6 +170,16 @@ export const LIBRARY_PROFILES: Record<string, ProfileData> = {
     { rimDiameter: 3.25 * IN, wallThickness: 5 },
   ),
 
+  'yeti-rambler-14': lib(
+    'YETI Rambler 14 oz Stackable Mug', 'mug', 'Drinking Vessels', 'Cups & Tumblers',
+    [
+      [44, 0], [45, 5], [47, 12], [49, 22], [50, 32],
+      [50.5, 45], [51, 58], [51, 70], [51, 82], [51, 89],
+    ],
+    { rimDiameter: 102, wallThickness: 8, interiorDepth: 89, floorThickness: 7,
+      footOuter: 44, footInner: 39, footHeight: 2, rimLipHeight: 3, rimLipOverhang: 0 },
+  ),
+
   'sake-cup': lib(
     'Sake Cup (Ochoko)', 'cup', 'Drinking Vessels', 'Cups & Tumblers',
     bowl(2 * IN, 2.25 * IN / 2, 1.75 * IN / 2, 0.4),
@@ -595,6 +605,16 @@ export const LIBRARY_PROFILES: Record<string, ProfileData> = {
     tapered(64, 50, 18),
     { rimDiameter: 100, wallThickness: 5, interiorDepth: 58, floorThickness: 6,
       footOuter: 18, footInner: 14, footHeight: 2 },
+  ),
+
+  'hario-v60-03-plastic': lib(
+    'Hario V60-03 Plastic Dripper', 'brewing', 'Brewing', 'Coffee & Tea Brewing',
+    [
+      [17.5, 0], [22, 12], [27.5, 25], [33.5, 38], [39.5, 50], [46, 62],
+      [52, 73], [57.5, 84], [62.5, 93], [66, 101], [68.5, 108], [69.5, 111],
+    ],
+    { rimDiameter: 137, wallThickness: 3, interiorDepth: 75.6, floorThickness: 3,
+      footOuter: 40, footInner: 17.5, footHeight: 8, rimLipHeight: 2, rimLipOverhang: 1 },
   ),
 
   'kalita-dripper': lib(
