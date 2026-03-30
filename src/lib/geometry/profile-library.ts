@@ -180,6 +180,17 @@ export const LIBRARY_PROFILES: Record<string, ProfileData> = {
       footOuter: 44, footInner: 39, footHeight: 2, rimLipHeight: 3, rimLipOverhang: 0 },
   ),
 
+  'yeti-rambler-20': lib(
+    'YETI Rambler 20 oz Tumbler', 'tumbler', 'Drinking Vessels', 'Cups & Tumblers',
+    [
+      [35, 0], [35.5, 8], [36.5, 20], [37.5, 35], [38.5, 50],
+      [39.5, 65], [40.5, 80], [41, 95], [41.5, 110], [42, 125],
+      [43, 140], [43.5, 155], [44, 165], [44.5, 175],
+    ],
+    { rimDiameter: 89, wallThickness: 8, interiorDepth: 160, floorThickness: 7,
+      footOuter: 35, footInner: 30, footHeight: 2, rimLipHeight: 3, rimLipOverhang: 0 },
+  ),
+
   'sake-cup': lib(
     'Sake Cup (Ochoko)', 'cup', 'Drinking Vessels', 'Cups & Tumblers',
     bowl(2 * IN, 2.25 * IN / 2, 1.75 * IN / 2, 0.4),
