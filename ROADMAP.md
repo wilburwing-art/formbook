@@ -11,8 +11,8 @@ Tasks in priority order. The daily agent picks the top `[auto]` task that isn't 
 
 ## Queue
 
-- [in-progress] Swap rib tool SVG colors: blue=cut, red=engrave (Ponoko convention)
-- [auto] Convert rib tool engrave text to path outlines (Ponoko DFM requirement)
+- [done] Swap rib tool SVG colors: blue=cut, red=engrave (Ponoko convention)
+- [in-progress] Convert rib tool engrave text to path outlines (Ponoko DFM requirement)
 - [auto] Strip guide + specs layers from laser-export SVG
 - [needs-input] Choose domain name and purchase
 - [needs-input] Disable email confirmation in Supabase OR buy domain and verify in Resend (signup is broken for new users)
