@@ -595,7 +595,7 @@ export function CrossSection({
 
     const shrinkLabel = (key: string, x: number, y: number, fired: number, green: number, label: string) => (
       <text key={key} x={x} y={y} fontFamily={FONT_FAMILY} fontSize={FONT_SIZE - 1} fill="var(--ink-light)">
-        {label}: {fmtDim(fired)} fired {'→'} {fmtDim(green)} green
+        {label}: {fmtDim(fired)} fired {'→'} {fmtDim(green)} throwing
       </text>
     );
 

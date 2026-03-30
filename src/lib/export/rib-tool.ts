@@ -116,12 +116,224 @@ export interface RibManufacturingSpec {
 }
 
 export const DEFAULT_RIB_SPEC: RibManufacturingSpec = {
-  material: 'Solid beech wood',
-  bodyThicknessMm: 8,
-  edgeThicknessMm: 5.5,
+  material: 'Delrin (POM/acetal)',
+  bodyThicknessMm: 3,
+  edgeThicknessMm: 1,
   edgeAngleDeg: 60,
-  edgeNote: 'Taper to blunt edge (not sharp)',
+  edgeNote: 'Sand taper after cutting — 80 to 400 grit',
 };
+
+// ---- Fabrication presets ----------------------------------------------------
+
+export type FabricationMethod = 'laser' | 'cnc';
+export type FabricationMaterial = 'delrin' | 'acrylic';
+
+export interface FabricationPreset {
+  id: string;
+  label: string;
+  method: FabricationMethod;
+  material: FabricationMaterial;
+  spec: RibManufacturingSpec;
+}
+
+export const FABRICATION_PRESETS: FabricationPreset[] = [
+  {
+    id: 'laser-delrin',
+    label: 'Laser Cut — Delrin',
+    method: 'laser',
+    material: 'delrin',
+    spec: {
+      material: 'Delrin (POM/acetal)',
+      bodyThicknessMm: 3,
+      edgeThicknessMm: 1,
+      edgeAngleDeg: 60,
+      edgeNote: 'Sand taper after cutting — 80 to 400 grit',
+    },
+  },
+  {
+    id: 'laser-acrylic',
+    label: 'Laser Cut — Cast Acrylic',
+    method: 'laser',
+    material: 'acrylic',
+    spec: {
+      material: 'Cast acrylic (PMMA)',
+      bodyThicknessMm: 3,
+      edgeThicknessMm: 1,
+      edgeAngleDeg: 60,
+      edgeNote: 'Sand taper after cutting — flame polish sanded edges',
+    },
+  },
+  {
+    id: 'cnc-delrin',
+    label: 'CNC Router — Delrin',
+    method: 'cnc',
+    material: 'delrin',
+    spec: {
+      material: 'Delrin (POM/acetal)',
+      bodyThicknessMm: 3,
+      edgeThicknessMm: 0.8,
+      edgeAngleDeg: 60,
+      edgeNote: 'Chamfer pass with V-bit — light deburr only',
+    },
+  },
+  {
+    id: 'cnc-acrylic',
+    label: 'CNC Router — Cast Acrylic',
+    method: 'cnc',
+    material: 'acrylic',
+    spec: {
+      material: 'Cast acrylic (PMMA)',
+      bodyThicknessMm: 3,
+      edgeThicknessMm: 0.8,
+      edgeAngleDeg: 60,
+      edgeNote: 'Chamfer pass with V-bit — flame polish after',
+    },
+  },
+];
+
+export function getFabricationPreset(id: string): FabricationPreset {
+  return FABRICATION_PRESETS.find((p) => p.id === id) ?? FABRICATION_PRESETS[0];
+}
+
+// ---- Fabrication guide text -------------------------------------------------
+
+export function generateFabricationGuide(
+  preset: FabricationPreset,
+  params: RibDesignParams,
+  ribGap: number,
+): string {
+  const methodLabel = preset.method === 'laser' ? 'Laser Cut' : 'CNC Router';
+  const materialLabel =
+    preset.material === 'delrin' ? 'Delrin (POM/acetal)' : 'Cast Acrylic (PMMA)';
+
+  const materialSection =
+    preset.material === 'delrin'
+      ? [
+          `- Material: Delrin (POM/acetal) sheet, 3mm (1/8"), white or black`,
+          `- Source: McMaster-Carr #8579K142, TAP Plastics (SLC), Amazon`,
+          `- Water absorption: 0.25% (excellent for wet studio use)`,
+          `- Elongation at break: 25-75% (flexes and returns, does not snap)`,
+          `- Flexural modulus: 2.8 GPa (stiff, holds profile under pressure)`,
+          `- Surface: naturally slippery, glides on wet clay without drag`,
+          `- Durability: resistant to repeated flex cycles and abrasive clay`,
+        ]
+      : [
+          `- Material: Cast acrylic (PMMA) sheet, 3mm (1/8"), clear or colored`,
+          `- Source: TAP Plastics (SLC), McMaster-Carr, Amazon`,
+          `- Prefer cast over extruded — better scratch resistance, cleaner cut edges`,
+          `- Water absorption: 0.2-0.3% (minimal, suitable for studio use)`,
+          `- Elongation at break: 2-5% (rigid, snaps rather than flexes at thin edges)`,
+          `- Flexural modulus: 2.4-3.4 GPa (stiffer than Delrin)`,
+          `- Surface: low friction on wet clay, excellent glide`,
+          `- Caveat: brittle at edges below 1mm — best for rigid profile ribs`,
+        ];
+
+  const cuttingSection =
+    preset.method === 'laser'
+      ? preset.material === 'delrin'
+        ? [
+            `- Equipment: CO2 laser cutter (40W+ recommended)`,
+            `- Delrin cuts cleanly on CO2 laser with minimal melt`,
+            `- Produces a smooth, slightly rounded edge from the cut`,
+            `- Ventilation required — Delrin emits formaldehyde when laser cut`,
+            `- Cut speed: start at 10-15mm/s at 40W, adjust for your machine`,
+            `- Single pass preferred — multiple passes cause heat buildup`,
+            `- Masking tape on both faces to prevent surface marking from smoke`,
+          ]
+        : [
+            `- Equipment: CO2 laser cutter (40W+ recommended)`,
+            `- Cast acrylic produces a flame-polished edge directly from the cut`,
+            `- Cut speed: start at 8-12mm/s at 40W, adjust for your machine`,
+            `- Single pass preferred — multiple passes risk melting and bubbling`,
+            `- Leave protective film on during cutting to prevent smoke marks`,
+            `- The cut edge will be glossy and smooth — no edge finishing needed`,
+          ]
+      : preset.material === 'delrin'
+        ? [
+            `- Equipment: CNC router (Shapeoko, Nomad, or similar)`,
+            `- Tooling: single-flute O-flute carbide end mill for plastics`,
+            `- Profile cut: 1/8" (3.175mm) end mill, full depth`,
+            `- Feed rate: 1500-2000mm/min, spindle 16000-20000 RPM`,
+            `- Chamfer pass: 60-degree V-bit for edge taper`,
+            `- Chamfer feed: 800-1200mm/min`,
+            `- Fixturing: double-sided tape or vacuum table — clamps risk cracking`,
+            `- Delrin machines cleanly with minimal burring`,
+          ]
+        : [
+            `- Equipment: CNC router (Shapeoko, Nomad, or similar)`,
+            `- Tooling: single-flute O-flute polished carbide for plastics`,
+            `- Profile cut: 1/8" (3.175mm) end mill, full depth`,
+            `- Feed rate: 1200-1800mm/min, spindle 16000-20000 RPM`,
+            `- Chamfer pass: 60-degree V-bit for edge taper`,
+            `- Chamfer feed: 600-1000mm/min`,
+            `- Fixturing: double-sided tape — clamps risk cracking acrylic`,
+            `- Use coolant mist or air blast to prevent melting in cuts`,
+            `- Acrylic chips easily if feeds are too aggressive — test on scrap first`,
+          ];
+
+  const postProcessingSection =
+    preset.method === 'laser'
+      ? [
+          `- The laser produces a uniform-thickness cut (no taper)`,
+          `- For throwing/shaping ribs, sand a taper on the working edge:`,
+          `  1. Mark the taper zone: 10-15mm from the working edge`,
+          `  2. 80 grit on a flat surface or belt sander — establish the bevel angle (45-60 deg)`,
+          `  3. 120 grit — refine the bevel, check thickness with calipers`,
+          `  4. 220 grit — smooth the transition from body to edge`,
+          `  5. 400 grit — final polish on the taper surface`,
+          `  6. Target edge thickness: 0.8-1.2mm`,
+          ...(preset.material === 'acrylic'
+            ? [
+                `  7. Flame polish sanded surfaces with a hydrogen/oxygen torch`,
+                `     or heat gun to restore clarity (acrylic only)`,
+              ]
+            : []),
+          `- For profile/template ribs (uniform thickness), no taper needed`,
+          `  — the profile curve does the work, not the edge`,
+        ]
+      : [
+          `- The CNC chamfer pass produces the taper in one operation`,
+          `- After cutting, light deburring with 400 grit sandpaper`,
+          ...(preset.material === 'acrylic'
+            ? [
+                `- Flame polish any sanded edges to restore clarity`,
+              ]
+            : []),
+          `- Check edge thickness with calipers — target 0.8-1.0mm`,
+          `- If edge is too thick, adjust V-bit depth in CAM and recut`,
+        ];
+
+  const lines = [
+    `FORMBOOK RIB TOOL — FABRICATION GUIDE`,
+    `======================================`,
+    `Form: ${params.name || 'Untitled'}`,
+    `Method: ${methodLabel}`,
+    `Material: ${materialLabel}`,
+    ``,
+    `MATERIAL`,
+    `--------`,
+    ...materialSection,
+    ``,
+    `CUTTING`,
+    `-------`,
+    ...cuttingSection,
+    ``,
+    `POST-PROCESSING (EDGE TAPER)`,
+    `----------------------------`,
+    ...postProcessingSection,
+    ``,
+    `NOTES`,
+    `-----`,
+    `- Scale: 1:1 (mm). Do not resize the SVG.`,
+    `- Hanging hole: drill through at the marked position.`,
+    `- Wall thickness (reference): ${params.wallThickness.toFixed(1)}mm`,
+    `- Gap from vessel wall: ${ribGap.toFixed(1)}mm`,
+    `- Sheet thickness: 3mm (1/8")`,
+    ``,
+  ];
+
+  return lines.join('\n');
+}
 
 // ---- Internal helpers -----------------------------------------------------
 

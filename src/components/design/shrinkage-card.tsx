@@ -6,13 +6,13 @@ import { Stat } from '@/components/ui/stat';
 
 interface ShrinkageCardProps {
   clayBody: ClayBody;
-  wetDiameterMm: number;
+  firedDiameterMm: number;
   className?: string;
 }
 
-export function ShrinkageCard({ clayBody, wetDiameterMm, className = '' }: ShrinkageCardProps) {
+export function ShrinkageCard({ clayBody, firedDiameterMm, className = '' }: ShrinkageCardProps) {
   const shrinkagePct = clayBody.shrinkage * 100;
-  const firedDiameter = wetDiameterMm * (1 - clayBody.shrinkage);
+  const throwingDiameter = firedDiameterMm / (1 - clayBody.shrinkage);
   const volumeShrinkage = (1 - Math.pow(1 - clayBody.shrinkage, 3)) * 100;
 
   return (
@@ -23,8 +23,8 @@ export function ShrinkageCard({ clayBody, wetDiameterMm, className = '' }: Shrin
       <div className="grid grid-cols-2 gap-2">
         <Stat label="Linear" value={`${shrinkagePct.toFixed(1)}%`} />
         <Stat label="Volumetric" value={`${volumeShrinkage.toFixed(1)}%`} />
-        <Stat label="Wet dia." value={`${wetDiameterMm.toFixed(1)}mm`} />
-        <Stat label="Fired dia." value={`${firedDiameter.toFixed(1)}mm`} />
+        <Stat label="Fired dia." value={`${firedDiameterMm.toFixed(1)}mm`} />
+        <Stat label="Throwing dia." value={`${throwingDiameter.toFixed(1)}mm`} />
       </div>
     </Card>
   );

@@ -13,7 +13,7 @@ import { designReducer } from '@/lib/geometry/reducer';
 import { composeAssembly, createDefaultDesign } from '@/lib/geometry/assembly';
 import { computeVolumes } from '@/lib/geometry/volumes';
 import { exportComposedSvgString } from '@/lib/export/composed-page';
-import { generateRibSVG, type RibBowlGeometry, type RibDesignParams } from '@/lib/export/rib-tool';
+import { generateRibSVG, generateFabricationGuide, getFabricationPreset, type RibBowlGeometry, type RibDesignParams } from '@/lib/export/rib-tool';
 import { createClient } from '@/lib/supabase/client';
 import { serialize } from '@/lib/utils/design-serializer';
 import { type ActiveView, VIEW_MIGRATION } from '@/lib/views';
@@ -42,7 +42,7 @@ export interface UseDesignReturn {
   togglePublic: () => Promise<void>;
   exportComposedPng: () => Promise<void>;
   exportComposedSvg: () => Promise<void>;
-  exportRibTool: () => void;
+  exportRibTool: (presetId: string) => void;
   exportPrint: () => void;
 }
 
@@ -242,17 +242,25 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
     track('entry_exported_png');
   }, [design.meta.name, getComposedSvgString, downloadBlob]);
 
-  const exportRibTool = useCallback(() => {
+  const exportRibTool = useCallback((presetId: string) => {
     const primary = assembly.profiles[0];
     if (!primary) return;
 
+    const preset = getFabricationPreset(presetId);
+
+    // Rib tool is a physical tool for shaping wet clay — dimensions must be
+    // pre-shrinkage (throwing size), not the fired target the user entered.
+    const gs = design.clayBody.shrinkage > 0 ? 1 / (1 - design.clayBody.shrinkage) : 1;
+    const scaleProfile = (pts: typeof primary.innerWall) =>
+      pts.map(([r, h]): [number, number] => [r * gs, h * gs]);
+
     const bowl: RibBowlGeometry = {
-      footH: design.foot.heightMm,
-      floorT: design.vessel.floorThicknessMm,
-      inner: primary.innerWall,
-      outer: primary.outerWall,
-      footOuter: design.foot.diameterMm / 2,
-      rim: design.vessel.rimDiameterMm,
+      footH: design.foot.heightMm * gs,
+      floorT: design.vessel.floorThicknessMm * gs,
+      inner: scaleProfile(primary.innerWall),
+      outer: scaleProfile(primary.outerWall),
+      footOuter: (design.foot.diameterMm / 2) * gs,
+      rim: design.vessel.rimDiameterMm * gs,
     };
 
     const params: RibDesignParams = {
@@ -260,10 +268,16 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
       wallThickness: design.vessel.wallThicknessMm,
     };
 
-    const svgString = generateRibSVG([bowl], params, 50.8, undefined, { laser: true });
-    const blob = new Blob([svgString], { type: 'image/svg+xml' });
-    downloadBlob(blob, `${design.meta.name || 'rib'}-rib.svg`);
-    track('entry_exported_rib');
+    const ribGap = 50.8;
+    const svgString = generateRibSVG([bowl], params, ribGap, preset.spec, { laser: true });
+    const svgBlob = new Blob([svgString], { type: 'image/svg+xml' });
+    downloadBlob(svgBlob, `${design.meta.name || 'rib'}-rib.svg`);
+
+    const guideText = generateFabricationGuide(preset, params, ribGap);
+    const guideBlob = new Blob([guideText], { type: 'text/plain' });
+    setTimeout(() => downloadBlob(guideBlob, `${design.meta.name || 'rib'}-fabrication-guide.txt`), 150);
+
+    track('entry_exported_rib', { preset: presetId });
   }, [assembly, design, downloadBlob]);
 
   const exportPrint = useCallback(() => {

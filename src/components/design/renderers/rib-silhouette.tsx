@@ -17,6 +17,8 @@ interface RibSilhouetteProps {
   rimDiameter: number;
   wallThickness: number;
   formName: string;
+  showDims?: boolean;
+  formatDim?: (mm: number) => string;
   width?: number;
   height?: number;
   className?: string;
@@ -43,7 +45,17 @@ interface RibLayout {
   regY: number;
   textX: number;
   textY: number;
+  /** Raw rib width in mm. */
+  ribWidthMm: number;
+  /** Raw rib height in mm. */
+  ribHeightMm: number;
+  /** SVG coordinates of the bounding box corners (after transform). */
+  bbox: { left: number; right: number; top: number; bottom: number };
 }
+
+const INK_LIGHT = 'var(--ink-light)';
+const FONT_FAMILY = "'IBM Plex Mono', monospace";
+const FONT_SIZE = 11;
 
 export function RibSilhouette({
   outerWall,
@@ -54,10 +66,13 @@ export function RibSilhouette({
   rimDiameter,
   wallThickness,
   formName,
+  showDims = false,
+  formatDim,
   width = 200,
   height = 200,
   className,
 }: RibSilhouetteProps) {
+  const fmt = formatDim ?? ((mm: number) => `${mm.toFixed(1)}mm`);
   const layout = useMemo<RibLayout>(() => {
     const bowl: RibBowlGeometry = {
       footH: footHeight,
@@ -118,6 +133,10 @@ export function RibSilhouette({
     const labelX = width / 2;
     const labelY = offsetY + scaledH + LABEL_RESERVE * 0.7;
 
+    // Bounding box in SVG coordinates for dimension lines
+    const [bboxLeft, bboxTop] = toSvg(minX, maxY);
+    const [bboxRight, bboxBottom] = toSvg(maxX, minY);
+
     return {
       pathD: d,
       holeCx: hcx,
@@ -127,6 +146,9 @@ export function RibSilhouette({
       regY: ry,
       textX: labelX,
       textY: labelY,
+      ribWidthMm: contentW,
+      ribHeightMm: contentH,
+      bbox: { left: bboxLeft, right: bboxRight, top: bboxTop, bottom: bboxBottom },
     };
   }, [
     outerWall,
@@ -199,6 +221,41 @@ export function RibSilhouette({
       >
         {formName}
       </text>
+
+      {/* Dimension annotations */}
+      {showDims && (
+        <>
+          {/* Width — horizontal line below the rib */}
+          <line
+            x1={layout.bbox.left} y1={layout.bbox.bottom + 10}
+            x2={layout.bbox.right} y2={layout.bbox.bottom + 10}
+            stroke={INK_LIGHT} strokeWidth={0.3}
+          />
+          <text
+            x={(layout.bbox.left + layout.bbox.right) / 2}
+            y={layout.bbox.bottom + 22}
+            textAnchor="middle"
+            fill={INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY}
+          >
+            {fmt(layout.ribWidthMm)}
+          </text>
+
+          {/* Height — vertical line to the right of the rib */}
+          <line
+            x1={layout.bbox.right + 10} y1={layout.bbox.top}
+            x2={layout.bbox.right + 10} y2={layout.bbox.bottom}
+            stroke={INK_LIGHT} strokeWidth={0.3}
+          />
+          <text
+            x={layout.bbox.right + 14}
+            y={(layout.bbox.top + layout.bbox.bottom) / 2}
+            dominantBaseline="middle"
+            fill={INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY}
+          >
+            {fmt(layout.ribHeightMm)}
+          </text>
+        </>
+      )}
     </svg>
   );
 }

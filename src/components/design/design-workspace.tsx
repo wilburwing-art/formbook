@@ -453,6 +453,8 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                   rimDiameter={design.vessel.rimDiameterMm}
                   wallThickness={design.vessel.wallThicknessMm}
                   formName={design.meta.name}
+                  showDims={showDims}
+                  formatDim={fmt}
                   width={containerSize.width}
                   height={containerSize.height}
                 />

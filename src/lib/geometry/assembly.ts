@@ -1435,7 +1435,7 @@ export function composeAssembly(
 export function createDefaultDesign(): PotteryDesign {
   const profile = PROFILES['fargklar-real'];
   const now = new Date().toISOString();
-  const clayKey = 'stoneware';
+  const clayKey = 'laguna-wc401';
   const clay = CLAY_BODIES[clayKey];
 
   return {

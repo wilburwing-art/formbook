@@ -157,7 +157,7 @@ export function ClayPanel({ design, dispatch }: PanelProps) {
           <CustomClayFields design={design} dispatch={dispatch} />
           <ShrinkageCard
             clayBody={design.clayBody}
-            wetDiameterMm={design.vessel.rimDiameterMm}
+            firedDiameterMm={design.vessel.rimDiameterMm}
           />
         </>
       ) : selected ? (
@@ -203,7 +203,7 @@ export function ClayPanel({ design, dispatch }: PanelProps) {
           )}
           <ShrinkageCard
             clayBody={design.clayBody}
-            wetDiameterMm={design.vessel.rimDiameterMm}
+            firedDiameterMm={design.vessel.rimDiameterMm}
           />
         </>
       ) : null}

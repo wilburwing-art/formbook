@@ -1,13 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { FABRICATION_PRESETS } from '@/lib/export/rib-tool';
 
 interface ExportBarProps {
   onSave: () => Promise<void>;
   onExportSvg: () => Promise<void>;
   onExportPng: () => Promise<void>;
-  onExportRib: () => void;
+  onExportRib: (presetId: string) => void;
   onPrint: () => void;
   isSaving: boolean;
   hasUnsavedChanges: boolean;
@@ -35,6 +36,9 @@ export function ExportBar({
   className = '',
 }: ExportBarProps) {
   const [exportError, setExportError] = useState<string | null>(null);
+  const [ribOpen, setRibOpen] = useState(false);
+  const [ribPreset, setRibPreset] = useState(FABRICATION_PRESETS[0].id);
+  const ribRef = useRef<HTMLDivElement>(null);
 
   const handleExportPng = async () => {
     try {
@@ -84,9 +88,37 @@ export function ExportBar({
         <Button size="sm" onClick={handleExportPng}>
           Screenshot
         </Button>
-        <Button size="sm" onClick={onExportRib}>
-          Rib Tool
-        </Button>
+        <div className="relative" ref={ribRef}>
+          <Button size="sm" onClick={() => setRibOpen((o) => !o)}>
+            Rib Tool
+          </Button>
+          {ribOpen && (
+            <div className="absolute bottom-full left-0 mb-1 p-2 bg-[var(--surface)] border border-[var(--border)] rounded-sm shadow-md z-50 min-w-[220px]">
+              <select
+                value={ribPreset}
+                onChange={(e) => setRibPreset(e.target.value)}
+                className="w-full px-2 py-1.5 text-[13px] font-[family-name:var(--font-ibm-plex-mono)] bg-[var(--surface)] border border-[var(--border)] rounded-sm text-[var(--text-primary)] outline-none cursor-pointer mb-2"
+              >
+                {FABRICATION_PRESETS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => {
+                  onExportRib(ribPreset);
+                  setRibOpen(false);
+                }}
+                className="w-full"
+              >
+                Download
+              </Button>
+            </div>
+          )}
+        </div>
         <Button size="sm" variant="ghost" onClick={onPrint}>
           Print
         </Button>

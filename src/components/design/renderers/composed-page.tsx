@@ -93,13 +93,18 @@ function computeRibLayout(
   const primary = assembly.profiles[0];
   if (!primary) return null;
 
+  // Rib tool is a physical tool for shaping wet clay — scale to throwing size.
+  const gs = design.clayBody.shrinkage > 0 ? 1 / (1 - design.clayBody.shrinkage) : 1;
+  const scaleProfile = (pts: typeof primary.innerWall) =>
+    pts.map(([r, h]): [number, number] => [r * gs, h * gs]);
+
   const bowl: RibBowlGeometry = {
-    footH: design.foot.heightMm,
-    floorT: design.vessel.floorThicknessMm,
-    inner: primary.innerWall,
-    outer: primary.outerWall,
-    footOuter: design.foot.diameterMm / 2,
-    rim: design.vessel.rimDiameterMm,
+    footH: design.foot.heightMm * gs,
+    floorT: design.vessel.floorThicknessMm * gs,
+    inner: scaleProfile(primary.innerWall),
+    outer: scaleProfile(primary.outerWall),
+    footOuter: (design.foot.diameterMm / 2) * gs,
+    rim: design.vessel.rimDiameterMm * gs,
   };
 
   const params: RibDesignParams = {
@@ -169,15 +174,22 @@ function defaultFmt(mm: number): string {
 function buildDimLines(design: PotteryDesign, volumes: VolumeResult, fmt: (mm: number) => string): DimLine[] {
   const v = design.vessel;
   const f = design.foot;
+  const s = design.clayBody.shrinkage;
+  const hasShrinkage = s > 0;
+  // Dimensions are fired targets; back-calculate throwing size when shrinkage applies
+  const gs = hasShrinkage ? 1 / (1 - s) : 1;
   const lines: DimLine[] = [];
   let y = 0;
   const step = 16;
 
-  lines.push({ label: 'Rim dia', value: fmt(v.rimDiameterMm), y });
+  const dimVal = (mm: number) =>
+    hasShrinkage ? `${fmt(mm)} / ${fmt(mm * gs)} thr.` : fmt(mm);
+
+  lines.push({ label: 'Rim dia', value: dimVal(v.rimDiameterMm), y });
   y += step;
-  lines.push({ label: 'Height', value: fmt(v.heightMm), y });
+  lines.push({ label: 'Height', value: dimVal(v.heightMm), y });
   y += step;
-  lines.push({ label: 'Base dia', value: fmt(v.baseDiameterMm), y });
+  lines.push({ label: 'Base dia', value: dimVal(v.baseDiameterMm), y });
   y += step;
   lines.push({ label: 'Wall', value: fmt(v.wallThicknessMm), y });
   y += step;

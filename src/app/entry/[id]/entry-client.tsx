@@ -37,6 +37,7 @@ export default function EntryClient({ id }: { id: string }) {
   const [inquiryMessage, setInquiryMessage] = useState('');
   const [inquirySending, setInquirySending] = useState(false);
   const [inquirySent, setInquirySent] = useState(false);
+  const [ribPreset, setRibPreset] = useState('laser-delrin');
 
   useEffect(() => {
     async function load() {
@@ -184,14 +185,15 @@ export default function EntryClient({ id }: { id: string }) {
     }
   }
 
-  async function handleDownloadRib() {
+  async function handleDownloadRib(presetId: string) {
     if (!entry) return;
 
     try {
-      const { generateRibSVG } = await import('@/lib/export/rib-tool');
+      const { generateRibSVG, generateFabricationGuide, getFabricationPreset } = await import('@/lib/export/rib-tool');
       const { composeAssembly } = await import('@/lib/geometry/assembly');
       const { deserialize } = await import('@/lib/utils/design-serializer');
 
+      const preset = getFabricationPreset(presetId);
       const fullDesign = deserialize(JSON.stringify(entry.design));
       const assembly = composeAssembly(fullDesign);
       const primary = assembly.profiles[0];
@@ -206,20 +208,28 @@ export default function EntryClient({ id }: { id: string }) {
         rim: fullDesign.vessel.rimDiameterMm,
       };
 
-      const svgString = generateRibSVG(
-        [bowl],
-        { name: fullDesign.meta.name, wallThickness: fullDesign.vessel.wallThicknessMm },
-        50.8,
-        undefined,
-        { laser: true },
-      );
-      const blob = new Blob([svgString], { type: 'image/svg+xml' });
-      const url = URL.createObjectURL(blob);
+      const params = { name: fullDesign.meta.name, wallThickness: fullDesign.vessel.wallThicknessMm };
+      const ribGap = 50.8;
+
+      const svgString = generateRibSVG([bowl], params, ribGap, preset.spec, { laser: true });
+      const svgBlob = new Blob([svgString], { type: 'image/svg+xml' });
+      const svgUrl = URL.createObjectURL(svgBlob);
       const a = document.createElement('a');
-      a.href = url;
+      a.href = svgUrl;
       a.download = `${entry.name || 'rib'}-rib.svg`;
       a.click();
-      URL.revokeObjectURL(url);
+      URL.revokeObjectURL(svgUrl);
+
+      const guideText = generateFabricationGuide(preset, params, ribGap);
+      const guideBlob = new Blob([guideText], { type: 'text/plain' });
+      setTimeout(() => {
+        const guideUrl = URL.createObjectURL(guideBlob);
+        const b = document.createElement('a');
+        b.href = guideUrl;
+        b.download = `${entry.name || 'rib'}-fabrication-guide.txt`;
+        b.click();
+        URL.revokeObjectURL(guideUrl);
+      }, 150);
     } catch {
       // Assembly failed — no useful rib to export
     }
@@ -434,12 +444,24 @@ export default function EntryClient({ id }: { id: string }) {
             >
               {copied ? 'Copied' : 'Share Link'}
             </button>
-            <button
-              onClick={handleDownloadRib}
-              className="w-full px-3 py-2 text-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm hover:border-[var(--accent)] cursor-pointer"
-            >
-              Download Rib
-            </button>
+            <div className="w-full flex gap-1">
+              <select
+                value={ribPreset}
+                onChange={(e) => setRibPreset(e.target.value)}
+                className="flex-1 px-2 py-2 text-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm outline-none cursor-pointer"
+              >
+                <option value="laser-delrin">Laser — Delrin</option>
+                <option value="laser-acrylic">Laser — Acrylic</option>
+                <option value="cnc-delrin">CNC — Delrin</option>
+                <option value="cnc-acrylic">CNC — Acrylic</option>
+              </select>
+              <button
+                onClick={() => handleDownloadRib(ribPreset)}
+                className="px-3 py-2 text-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm hover:border-[var(--accent)] cursor-pointer whitespace-nowrap"
+              >
+                Rib
+              </button>
+            </div>
             <Link
               href={`/design?template=${entry.id}`}
               className="w-full px-3 py-2 text-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm hover:border-[var(--accent)] text-center"

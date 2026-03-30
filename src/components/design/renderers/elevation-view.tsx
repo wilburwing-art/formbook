@@ -169,13 +169,31 @@ export function ElevationView({
       <path key="outline-l" d={leftD} fill="none" stroke={INK} strokeWidth={STROKE.outline.width} />,
     );
 
-    // Bottom connecting line between left and right outer wall base
+    // Bottom connection: outer wall base → foot ring (or flat bottom)
     const baseR = outerWall[0][0];
     const baseH = outerWall[0][1];
-    outlineEls.push(
-      <line key="bottom-line" x1={txMirror(baseR)} y1={ty(baseH)} x2={tx(baseR)} y2={ty(baseH)}
-        stroke={INK} strokeWidth={STROKE.outline.width} />,
-    );
+    const footTopR = foot.outerPath.length >= 2 ? foot.outerPath[0][0] : baseR;
+    const footTopH = foot.outerPath.length >= 2 ? foot.outerPath[0][1] : baseH;
+
+    if (footTopR < baseR) {
+      // Foot is narrower than the outer wall base — draw angled lines
+      // connecting the outer wall base to the foot ring top on each side,
+      // then a horizontal bottom line across the foot width.
+      outlineEls.push(
+        <line key="base-to-foot-r" x1={tx(baseR)} y1={ty(baseH)} x2={tx(footTopR)} y2={ty(footTopH)}
+          stroke={INK} strokeWidth={STROKE.outline.width} />,
+        <line key="base-to-foot-l" x1={txMirror(baseR)} y1={ty(baseH)} x2={txMirror(footTopR)} y2={ty(footTopH)}
+          stroke={INK} strokeWidth={STROKE.outline.width} />,
+        <line key="bottom-line" x1={txMirror(footTopR)} y1={ty(footTopH)} x2={tx(footTopR)} y2={ty(footTopH)}
+          stroke={INK} strokeWidth={STROKE.outline.width} />,
+      );
+    } else {
+      // Foot matches or exceeds outer wall base — simple horizontal line
+      outlineEls.push(
+        <line key="bottom-line" x1={txMirror(baseR)} y1={ty(baseH)} x2={tx(baseR)} y2={ty(baseH)}
+          stroke={INK} strokeWidth={STROKE.outline.width} />,
+      );
+    }
 
     // Inner wall — right side (structural weight)
     const innerWall = primary.innerWall;
@@ -350,34 +368,36 @@ export function ElevationView({
       );
     }
 
-    // Key dimension annotations
-    const rimR = outerWall[outerWall.length - 1][0];
-    const rimH = outerWall[outerWall.length - 1][1];
+    // Key dimension annotations (gated by showDims)
+    if (showDims) {
+      const rimR = outerWall[outerWall.length - 1][0];
+      const rimH = outerWall[outerWall.length - 1][1];
 
-    // Rim diameter
-    annotationEls.push(
-      <line key="dim-rim" x1={txMirror(rimR)} y1={ty(rimH) - 8} x2={tx(rimR)} y2={ty(rimH) - 8}
-        stroke={INK_LIGHT} strokeWidth={STROKE.annotation.width} />,
-    );
-    annotationEls.push(
-      <text key="dim-rim-t" x={centerX} y={ty(rimH) - 12} textAnchor="middle"
-        fill={INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY}>
-        {fmt(rimR * 2)} rim
-      </text>,
-    );
+      // Rim diameter
+      annotationEls.push(
+        <line key="dim-rim" x1={txMirror(rimR)} y1={ty(rimH) - 8} x2={tx(rimR)} y2={ty(rimH) - 8}
+          stroke={INK_LIGHT} strokeWidth={STROKE.annotation.width} />,
+      );
+      annotationEls.push(
+        <text key="dim-rim-t" x={centerX} y={ty(rimH) - 12} textAnchor="middle"
+          fill={INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY}>
+          {fmt(rimR * 2)} rim
+        </text>,
+      );
 
-    // Height
-    const hx = tx(maxR) + 12;
-    annotationEls.push(
-      <line key="dim-h" x1={hx} y1={ty(minH)} x2={hx} y2={ty(maxH)}
-        stroke={INK_LIGHT} strokeWidth={STROKE.annotation.width} />,
-    );
-    annotationEls.push(
-      <text key="dim-h-t" x={hx + 4} y={ty((minH + maxH) / 2)} dominantBaseline="middle"
-        fill={INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY}>
-        {fmt(profileH)}
-      </text>,
-    );
+      // Height
+      const hx = tx(maxR) + 12;
+      annotationEls.push(
+        <line key="dim-h" x1={hx} y1={ty(minH)} x2={hx} y2={ty(maxH)}
+          stroke={INK_LIGHT} strokeWidth={STROKE.annotation.width} />,
+      );
+      annotationEls.push(
+        <text key="dim-h-t" x={hx + 4} y={ty((minH + maxH) / 2)} dominantBaseline="middle"
+          fill={INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY}>
+          {fmt(profileH)}
+        </text>,
+      );
+    }
 
     // Enhanced dims: metadata note block (right margin)
     if (showDims && design) {
