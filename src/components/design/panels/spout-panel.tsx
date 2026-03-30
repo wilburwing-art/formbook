@@ -2,11 +2,13 @@
 
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
+import { CurveEditor } from '@/components/design/curve-editor';
 import type {
   PotteryDesign,
   DesignAction,
   SpoutStyle,
   SpoutComponent,
+  Point,
 } from '@/lib/geometry/types';
 
 interface PanelProps {
@@ -183,6 +185,38 @@ export function SpoutPanel({ design, dispatch }: PanelProps) {
             unit={'\u00B0'}
             onChange={(v) => update('angleDeg', v)}
           />
+          <Checkbox
+            label="Customize profile"
+            checked={spout.customOuterPath != null}
+            onChange={(checked) => {
+              if (checked) {
+                const len = spout.lengthMm;
+                const angleRad = (spout.angleDeg * Math.PI) / 180;
+                const ay = spout.attachHeightNorm * 100;
+                const seedPoints: Point[] = [
+                  { x: 50, y: ay },
+                  { x: 50 + len * 0.33 * Math.cos(angleRad), y: ay + len * 0.33 * Math.sin(angleRad) },
+                  { x: 50 + len * 0.66 * Math.cos(angleRad), y: ay + len * 0.66 * Math.sin(angleRad) },
+                  { x: 50 + len * Math.cos(angleRad), y: ay + len * Math.sin(angleRad) },
+                ];
+                setSpout({ ...spout, customOuterPath: seedPoints });
+              } else {
+                setSpout({ ...spout, customOuterPath: undefined });
+              }
+            }}
+          />
+          {spout.customOuterPath && (
+            <CurveEditor
+              points={spout.customOuterPath}
+              onChange={(pts) => setSpout({ ...spout, customOuterPath: pts })}
+              width={260}
+              height={180}
+              xLabel="radius (mm)"
+              yLabel="height (mm)"
+              minPoints={3}
+              includeCenterline={false}
+            />
+          )}
         </>
       )}
     </section>

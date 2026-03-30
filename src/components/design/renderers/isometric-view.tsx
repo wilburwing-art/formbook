@@ -21,6 +21,8 @@ interface IsometricViewProps {
   wallThickness: number;
   showLid?: boolean;
   exploded?: boolean;
+  showShrinkage?: boolean;
+  shrinkage?: number;
   inlineStyles?: boolean;
   perforations?: import('@/lib/geometry/types').PerforationConfig;
   width?: number;
@@ -126,6 +128,8 @@ export function IsometricView({
   wallThickness,
   showLid,
   exploded = false,
+  showShrinkage = false,
+  shrinkage = 0,
   inlineStyles = false,
   perforations,
   width = 400,
@@ -261,6 +265,26 @@ export function IsometricView({
           />
         );
       })}
+
+      {/* Shrinkage ghost ellipses — green-size rim and base */}
+      {showShrinkage && shrinkage > 0 && (() => {
+        const gs = 1 / (1 - shrinkage);
+        const greenEllipses: IsoEllipse[] = [geometry.topEllipse];
+        if (geometry.footEllipse) greenEllipses.push(geometry.footEllipse);
+        return greenEllipses.map((e, i) => (
+          <ellipse
+            key={`shrink-ellipse-${i}`}
+            cx={e.cx}
+            cy={e.cy}
+            rx={e.rx * gs}
+            ry={e.ry * gs}
+            fill="none"
+            stroke="var(--ink-light)"
+            strokeWidth="0.4"
+            strokeDasharray="4 4"
+          />
+        ));
+      })()}
     </>
   );
 

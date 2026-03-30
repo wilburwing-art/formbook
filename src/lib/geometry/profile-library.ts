@@ -590,6 +590,13 @@ export const LIBRARY_PROFILES: Record<string, ProfileData> = {
     { rimDiameter: 4.5 * IN, wallThickness: 4 },
   ),
 
+  'v60-ceramic-01': lib(
+    'V60 Ceramic Coffee Dripper 01', 'brewing', 'Brewing', 'Coffee & Tea Brewing',
+    tapered(64, 50, 18),
+    { rimDiameter: 100, wallThickness: 5, interiorDepth: 58, floorThickness: 6,
+      footOuter: 18, footInner: 14, footHeight: 2 },
+  ),
+
   'kalita-dripper': lib(
     'Flat-Bottom Dripper (Kalita)', 'brewing', 'Brewing', 'Coffee & Tea Brewing',
     tapered(3 * IN, 4.75 * IN / 2, 3 * IN / 2),

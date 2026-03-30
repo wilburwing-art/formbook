@@ -24,7 +24,6 @@ import { SurfaceView } from './renderers/surface-view';
 import { ComparativeView } from './renderers/comparative-view';
 import { BowlRendered } from './renderers/bowl-rendered';
 import { GLAZES, type GlazeData } from '@/lib/geometry/glazes';
-import { CustomProfileEditor } from './custom-profile-editor';
 
 const UNIT_OPTIONS: { value: 'mm' | 'in'; label: string }[] = [
   { value: 'mm', label: 'mm' },
@@ -37,31 +36,46 @@ const ZOOM_STEP = 0.1;
 
 function useContainerSize(ref: React.RefObject<HTMLDivElement | null>): { width: number; height: number } {
   const [size, setSize] = useState({ width: 500, height: 600 });
+  const prevRef = useRef<{ w: number; h: number } | null>(null);
 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
 
-    let raf = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+
     const measure = () => {
       const w = Math.max(el.clientWidth - 32, 200);
       const h = Math.max(el.clientHeight - 32, 200);
-      setSize((prev) => {
-        if (prev.width === w && prev.height === h) return prev;
-        return { width: w, height: h };
+
+      // Detect scrollbar oscillation: if the value bounces back to a
+      // previously seen measurement, settle on the smaller dimension
+      // to keep the scrollbar visible and break the loop.
+      const prev = prevRef.current;
+      const stableW = prev && Math.abs(prev.w - w) > 2 && Math.abs(prev.w - w) < 25
+        ? Math.min(prev.w, w)
+        : w;
+      const stableH = prev && Math.abs(prev.h - h) > 2 && Math.abs(prev.h - h) < 25
+        ? Math.min(prev.h, h)
+        : h;
+      prevRef.current = { w: stableW, h: stableH };
+
+      setSize((s) => {
+        if (s.width === stableW && s.height === stableH) return s;
+        return { width: stableW, height: stableH };
       });
     };
 
     measure();
 
     const ro = new ResizeObserver(() => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(measure);
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(measure, 100);
     });
     ro.observe(el);
     return () => {
       ro.disconnect();
-      cancelAnimationFrame(raf);
+      if (timer) clearTimeout(timer);
     };
   }, [ref]);
 
@@ -100,15 +114,15 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const containerSize = useContainerSize(canvasRef);
-  const profileRef = useRef<HTMLDivElement>(null);
-  const profileSize = useContainerSize(profileRef);
-  const profileSquare = Math.min(profileSize.width, profileSize.height);
   const [zoom, setZoom] = useState(1);
   const [exploded, setExploded] = useState(false);
   const [showShrinkage, setShowShrinkage] = useState(false);
   const [selectedGlazeKey, setSelectedGlazeKey] = useState<string | null>(null);
 
   // Dev hook: expose dispatch for Playwright-driven automation
+  const designRef = useRef(design);
+  designRef.current = design;
+
   useEffect(() => {
     if (process.env.NODE_ENV !== 'development') return;
     const w = window as Window & {
@@ -117,14 +131,14 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
       __formbook_setView?: typeof setActiveView;
     };
     w.__formbook_dispatch = dispatch;
-    w.__formbook_design = () => design;
+    w.__formbook_design = () => designRef.current;
     w.__formbook_setView = setActiveView;
     return () => {
       delete w.__formbook_dispatch;
       delete w.__formbook_design;
       delete w.__formbook_setView;
     };
-  });
+  }, [dispatch, setActiveView]);
 
   // Ctrl+scroll wheel zoom
   useEffect(() => {
@@ -146,7 +160,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
     } catch {
       return [];
     }
-  }, [design]);
+  }, [design.vessel.profileKey, design.vessel.customPoints, design.vessel.heightMm, design.vessel.rimDiameterMm, design.vessel.floorThicknessMm, design.foot.heightMm, design.foot.diameterMm]);
 
   const validationWarning = useMemo((): string | undefined => {
     if (!design.vessel.customPoints || design.vessel.customPoints.length < 3) return undefined;
@@ -249,23 +263,8 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
             </div>
           </div>
 
-          {/* Canvas area — split: curve editor (desktop only) + view renderer */}
-          <div className="flex-1 flex flex-col md:flex-row min-h-0">
-            {/* Profile curve editor — desktop only */}
-            <div
-              ref={profileRef}
-              className="hidden md:flex md:flex-[45] items-center justify-center p-4 border-r border-[var(--border)] bg-[var(--paper-warm)] overflow-auto"
-            >
-              <CustomProfileEditor
-                design={design}
-                dispatch={dispatch}
-                width={profileSquare}
-                height={profileSquare}
-              />
-            </div>
-
-            {/* View renderer */}
-            <div ref={canvasRef} className="flex-1 overflow-auto flex items-start justify-center p-4 pb-28 md:pb-4 bg-[var(--paper-warm)]">
+          {/* View renderer */}
+          <div ref={canvasRef} className="flex-1 overflow-auto flex items-start justify-center p-4 pb-28 md:pb-4 bg-[var(--paper-warm)]">
               <div style={{ transform: `scale(${zoom})`, transformOrigin: 'top center', transition: 'transform 0.1s ease-out' }}>
               {activeView === 'composed' && (
                 <ComposedPage
@@ -300,6 +299,8 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                   wallThickness={design.vessel.wallThicknessMm}
                   showLid={!!design.lid}
                   exploded={exploded}
+                  showShrinkage={showShrinkage}
+                  shrinkage={design.clayBody.shrinkage}
                   perforations={design.vessel.perforations}
                   width={containerSize.width}
                   height={containerSize.height}
@@ -485,7 +486,6 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                 />
               )}
             </div>
-          </div>
           </div>
         </div>
       </div>

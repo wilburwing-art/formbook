@@ -300,30 +300,52 @@ export function ElevationView({
       }
     }
 
-    // Shrinkage overlay
+    // Shrinkage overlay — full green-size silhouette with before/after dimensions
     if (showShrinkage && shrinkage > 0) {
       const greenScale = 1 / (1 - shrinkage);
       const txGreen = (r: number) => centerX + r * greenScale * scale;
       const txGreenMirror = (r: number) => centerX - r * greenScale * scale;
       const tyGreen = (h: number) => bottomY - (h - minH) * greenScale * scale;
+      const shrinkStroke = { stroke: INK_LIGHT, strokeWidth: STROKE.construction.width, strokeDasharray: STROKE.construction.dash, fill: 'none' } as const;
 
-      const greenR = catmullRomPath(outerWall, txGreen, tyGreen);
+      // Green-size outer walls (bilateral)
       constructionEls.push(
-        <path key="shrink-r" d={greenR} fill="none" stroke={INK_LIGHT} strokeWidth={STROKE.construction.width} strokeDasharray={STROKE.construction.dash} />,
-      );
-      const greenL = catmullRomPath(outerWall, txGreenMirror, tyGreen);
-      constructionEls.push(
-        <path key="shrink-l" d={greenL} fill="none" stroke={INK_LIGHT} strokeWidth={STROKE.construction.width} strokeDasharray={STROKE.construction.dash} />,
+        <path key="shrink-r" d={catmullRomPath(outerWall, txGreen, tyGreen)} {...shrinkStroke} />,
+        <path key="shrink-l" d={catmullRomPath(outerWall, txGreenMirror, tyGreen)} {...shrinkStroke} />,
       );
 
-      // Annotate green rim diameter
+      // Green-size inner walls (bilateral)
+      if (innerWall.length >= 2) {
+        constructionEls.push(
+          <path key="shrink-inner-r" d={catmullRomPath(innerWall, txGreen, tyGreen)} {...shrinkStroke} />,
+          <path key="shrink-inner-l" d={catmullRomPath(innerWall, txGreenMirror, tyGreen)} {...shrinkStroke} />,
+        );
+      }
+
+      // Before/after dimension annotations
       const rimR = outerWall[outerWall.length - 1][0];
       const rimH = outerWall[outerWall.length - 1][1];
-      const greenRimR = rimR * greenScale;
+      const baseR = outerWall[0][0];
+      const baseH = outerWall[0][1];
+      const firedRimDia = rimR * 2;
+      const greenRimDia = firedRimDia * greenScale;
+      const firedHeight = rimH - baseH;
+      const greenHeight = firedHeight * greenScale;
+
+      // Rim: fired → green
       annotationEls.push(
-        <text key="shrink-dim" x={txGreen(greenRimR) + 4} y={tyGreen(rimH) - 4}
+        <text key="shrink-rim" x={txGreen(rimR * greenScale) + 6} y={tyGreen(rimH) - 6}
           fill={INK_LIGHT} fontSize={FONT_SIZE - 1} fontFamily={FONT_FAMILY}>
-          {fmt(greenRimR * 2)} green
+          Rim: {fmt(firedRimDia)} {'→'} {fmt(greenRimDia)}
+        </text>,
+      );
+
+      // Height: fired → green
+      const midY = (tyGreen(rimH) + tyGreen(baseH)) / 2;
+      annotationEls.push(
+        <text key="shrink-height" x={txGreen(rimR * greenScale) + 6} y={midY}
+          fill={INK_LIGHT} fontSize={FONT_SIZE - 1} fontFamily={FONT_FAMILY}>
+          H: {fmt(firedHeight)} {'→'} {fmt(greenHeight)}
         </text>,
       );
     }

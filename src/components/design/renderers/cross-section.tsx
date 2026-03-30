@@ -541,29 +541,79 @@ export function CrossSection({
     }
   }
 
-  // Shrinkage overlay — green-size profile at construction weight
+  // Shrinkage overlay — full green-size silhouette with before/after dimensions
   if (showShrinkage && shrinkage > 0 && assembly.profiles[0]) {
     const greenScale = 1 / (1 - shrinkage);
     const primary = assembly.profiles[0];
     const txGreen = (r: number) => tx(r * greenScale);
     const tyGreen = (h: number) => ty(h * greenScale);
+    const shrinkStroke = { stroke: 'var(--ink-light)', strokeWidth: STROKE.construction.width, strokeDasharray: STROKE.construction.dash, fill: 'none' } as const;
 
-    // Green-size outer wall (dashed, light)
+    // Green-size outer wall
     if (primary.outerWall.length >= 2) {
-      const d = catmullRomPath(primary.outerWall, txGreen, tyGreen);
       constructionElements.push(
-        <path key="shrink-outer" d={d} fill="none" stroke="var(--ink-light)" strokeWidth={STROKE.construction.width} strokeDasharray={STROKE.construction.dash} />,
+        <path key="shrink-outer" d={catmullRomPath(primary.outerWall, txGreen, tyGreen)} {...shrinkStroke} />,
       );
     }
 
-    // Green-size rim annotation
+    // Green-size inner wall
+    if (primary.innerWall.length >= 2) {
+      constructionElements.push(
+        <path key="shrink-inner" d={catmullRomPath(primary.innerWall, txGreen, tyGreen)} {...shrinkStroke} />,
+      );
+    }
+
+    // Green-size floor line
+    if (primary.floorLine.length >= 2) {
+      constructionElements.push(
+        <path key="shrink-floor" d={polylinePath(primary.floorLine, txGreen, tyGreen)} {...shrinkStroke} />,
+      );
+    }
+
+    // Green-size foot
+    const foot = assembly.footGeometry;
+    if (foot.outerPath.length >= 2) {
+      constructionElements.push(
+        <path key="shrink-foot-o" d={polylinePath(foot.outerPath, txGreen, tyGreen)} {...shrinkStroke} />,
+      );
+    }
+    if (foot.innerPath.length >= 2) {
+      constructionElements.push(
+        <path key="shrink-foot-i" d={polylinePath(foot.innerPath, txGreen, tyGreen)} {...shrinkStroke} />,
+      );
+    }
+
+    // Before/after dimension annotations
     const rimPt = primary.outerWall[primary.outerWall.length - 1];
-    const greenRimDia = rimPt[0] * 2 * greenScale;
+    const basePt = primary.outerWall[0];
+    const firedRimDia = rimPt[0] * 2;
+    const greenRimDia = firedRimDia * greenScale;
+    const firedHeight = rimPt[1] - basePt[1];
+    const greenHeight = firedHeight * greenScale;
+    const firedBaseDia = basePt[0] * 2;
+    const greenBaseDia = firedBaseDia * greenScale;
+
+    const shrinkLabel = (key: string, x: number, y: number, fired: number, green: number, label: string) => (
+      <text key={key} x={x} y={y} fontFamily={FONT_FAMILY} fontSize={FONT_SIZE - 1} fill="var(--ink-light)">
+        {label}: {fmtDim(fired)} fired {'→'} {fmtDim(green)} green
+      </text>
+    );
+
+    // Rim diameter — above the green rim
     annotationElements.push(
-      <text key="shrink-label" x={txGreen(rimPt[0]) + 4} y={tyGreen(rimPt[1]) - 6}
-        fill="var(--ink-light)" fontSize={FONT_SIZE - 1} fontFamily={FONT_FAMILY}>
-        {fmtDim(greenRimDia)} green
-      </text>,
+      shrinkLabel('shrink-rim', txGreen(rimPt[0]) + 6, tyGreen(rimPt[1]) - 8, firedRimDia, greenRimDia, 'Rim'),
+    );
+
+    // Height — to the right of the green silhouette
+    const rightX = txGreen(rimPt[0]) + 6;
+    const midY = (tyGreen(rimPt[1]) + tyGreen(basePt[1])) / 2;
+    annotationElements.push(
+      shrinkLabel('shrink-height', rightX, midY, firedHeight, greenHeight, 'H'),
+    );
+
+    // Base diameter — below the green base
+    annotationElements.push(
+      shrinkLabel('shrink-base', txGreen(basePt[0]) + 6, tyGreen(basePt[1]) + 12, firedBaseDia, greenBaseDia, 'Base'),
     );
   }
 

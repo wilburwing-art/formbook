@@ -156,6 +156,7 @@ export interface SpoutComponent {
   baseDiameterMm: number;
   tipDiameterMm: number;
   angleDeg: number;
+  customOuterPath?: Point[];
 }
 
 // ---- Insert ---------------------------------------------------------------

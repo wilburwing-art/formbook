@@ -130,6 +130,15 @@ function buildFootGeometry(design: PotteryDesign): FootGeometry {
   const innerR = foot.innerDiameterMm / 2;
   const h = foot.heightMm;
 
+  // Custom path overrides style-based generation
+  if (foot.customPath && foot.customPath.length >= 3) {
+    return {
+      style: foot.style,
+      outerPath: foot.customPath.map((p): ProfilePoint => [p.x, p.y]),
+      innerPath: foot.customPath.map((p): ProfilePoint => [Math.max(p.x - (outerR - innerR), 0), p.y]),
+    };
+  }
+
   // Flat bottom: no foot ring — the vessel sits directly on the floor bottom surface
   if (foot.style === 'flat') {
     return {
@@ -1167,7 +1176,17 @@ function buildSpoutGeometry(design: PotteryDesign): SpoutGeometry | undefined {
 
   let paths: { outerPath: Point[]; innerPath: Point[] };
 
-  switch (spout.style) {
+  // Custom outer path overrides style-based generation
+  if (spout.customOuterPath && spout.customOuterPath.length >= 3) {
+    const wallThick = (baseR - tipR) || 2;
+    paths = {
+      outerPath: spout.customOuterPath,
+      innerPath: spout.customOuterPath.map((p) => ({
+        x: Math.max(p.x - wallThick, 0),
+        y: p.y,
+      })),
+    };
+  } else switch (spout.style) {
     case 'gooseneck':
       paths = buildGooseneckSpoutPaths(wallR, attachHeightMm, len, baseR, tipR, outerWall);
       break;

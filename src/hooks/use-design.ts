@@ -95,7 +95,7 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
         isFlat: false,
       };
     }
-  }, [design]);
+  }, [design.vessel, design.foot, design.rim, design.lid, design.handle, design.spout, design.companions, design.setConfig]);
 
   const volumes = useMemo((): VolumeResult => {
     if (assembly.profiles.length === 0) {
@@ -134,7 +134,7 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
       clayWeightG: result.clayWeightG,
       glazeAreaCm2: result.glazeAreaCm2,
     };
-  }, [design, assembly]);
+  }, [assembly, design.vessel.wallThicknessMm, design.vessel.floorThicknessMm, design.foot.diameterMm, design.foot.innerDiameterMm, design.foot.heightMm, design.clayBody.shrinkage, design.clayBody.density]);
 
   const fmt = useCallback(
     (mm: number): string => {

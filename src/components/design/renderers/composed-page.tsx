@@ -299,6 +299,8 @@ export function ComposedPage({
         profile={profile}
         wallThickness={design.vessel.wallThicknessMm}
         showLid={!!design.lid}
+        showShrinkage={design.clayBody.shrinkage > 0}
+        shrinkage={design.clayBody.shrinkage}
         perforations={design.vessel.perforations}
         width={ISO_W}
         height={PLATE_H}
@@ -325,6 +327,9 @@ export function ComposedPage({
         rimOverhang={design.rim.overHangMm}
         perforations={design.vessel.perforations}
         showDims={false}
+        showShrinkage={design.clayBody.shrinkage > 0}
+        shrinkage={design.clayBody.shrinkage}
+        formatDim={formatDim}
         width={XSEC_W}
         height={PLATE_H}
         x={xsecX}

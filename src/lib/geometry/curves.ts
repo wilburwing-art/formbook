@@ -186,6 +186,11 @@ export function genInner(
  * @param mapY    - Transform from profile height to SVG Y coordinate
  * @param tension - Spline tension (default 0.5)
  */
+/** Clamp non-finite values to 0 so they never reach SVG path attributes. */
+function fin(v: number): number {
+  return Number.isFinite(v) ? v : 0;
+}
+
 export function catmullRomPath(
   points: ProfilePoint[],
   mapX: (r: number) => number,
@@ -196,14 +201,14 @@ export function catmullRomPath(
 
   if (points.length === 2) {
     return (
-      `M${mapX(points[0][0]).toFixed(1)} ${mapY(points[0][1]).toFixed(1)}` +
-      ` L${mapX(points[1][0]).toFixed(1)} ${mapY(points[1][1]).toFixed(1)}`
+      `M${fin(mapX(points[0][0])).toFixed(1)} ${fin(mapY(points[0][1])).toFixed(1)}` +
+      ` L${fin(mapX(points[1][0])).toFixed(1)} ${fin(mapY(points[1][1])).toFixed(1)}`
     );
   }
 
   // Duplicate first/last for endpoint tangents
   const pts = [points[0], ...points, points[points.length - 1]];
-  let d = `M${mapX(points[0][0]).toFixed(1)} ${mapY(points[0][1]).toFixed(1)}`;
+  let d = `M${fin(mapX(points[0][0])).toFixed(1)} ${fin(mapY(points[0][1])).toFixed(1)}`;
 
   for (let i = 1; i < pts.length - 2; i++) {
     const p0 = pts[i - 1];
@@ -211,12 +216,12 @@ export function catmullRomPath(
     const p2 = pts[i + 1];
     const p3 = pts[i + 2];
 
-    const cp1x = mapX(p1[0]) + (mapX(p2[0]) - mapX(p0[0])) / (6 * tension);
-    const cp1y = mapY(p1[1]) + (mapY(p2[1]) - mapY(p0[1])) / (6 * tension);
-    const cp2x = mapX(p2[0]) - (mapX(p3[0]) - mapX(p1[0])) / (6 * tension);
-    const cp2y = mapY(p2[1]) - (mapY(p3[1]) - mapY(p1[1])) / (6 * tension);
+    const cp1x = fin(mapX(p1[0]) + (mapX(p2[0]) - mapX(p0[0])) / (6 * tension));
+    const cp1y = fin(mapY(p1[1]) + (mapY(p2[1]) - mapY(p0[1])) / (6 * tension));
+    const cp2x = fin(mapX(p2[0]) - (mapX(p3[0]) - mapX(p1[0])) / (6 * tension));
+    const cp2y = fin(mapY(p2[1]) - (mapY(p3[1]) - mapY(p1[1])) / (6 * tension));
 
-    d += ` C${cp1x.toFixed(1)} ${cp1y.toFixed(1)},${cp2x.toFixed(1)} ${cp2y.toFixed(1)},${mapX(p2[0]).toFixed(1)} ${mapY(p2[1]).toFixed(1)}`;
+    d += ` C${cp1x.toFixed(1)} ${cp1y.toFixed(1)},${cp2x.toFixed(1)} ${cp2y.toFixed(1)},${fin(mapX(p2[0])).toFixed(1)} ${fin(mapY(p2[1])).toFixed(1)}`;
   }
 
   return d;
