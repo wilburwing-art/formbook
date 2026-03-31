@@ -105,6 +105,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
     exportComposedPng,
     exportComposedSvg,
     exportRibTool,
+    exportSTL,
     exportPrint,
     isAuthenticated,
     saveError,
@@ -525,6 +526,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
           onExportSvg={exportComposedSvg}
           onExportPng={exportComposedPng}
           onExportRib={exportRibTool}
+          onExportSTL={exportSTL}
           onPrint={exportPrint}
           isSaving={isSaving}
           hasUnsavedChanges={hasUnsavedChanges}
@@ -543,6 +545,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
           onExportSvg={exportComposedSvg}
           onExportPng={exportComposedPng}
           onExportRib={exportRibTool}
+          onExportSTL={exportSTL}
           onPrint={exportPrint}
           isSaving={isSaving}
           hasUnsavedChanges={hasUnsavedChanges}

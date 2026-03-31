@@ -9,6 +9,7 @@ interface ExportBarProps {
   onExportSvg: () => Promise<void>;
   onExportPng: () => Promise<void>;
   onExportRib: (presetId: string) => void;
+  onExportSTL: () => void;
   onPrint: () => void;
   isSaving: boolean;
   hasUnsavedChanges: boolean;
@@ -25,6 +26,7 @@ export function ExportBar({
   onExportSvg,
   onExportPng,
   onExportRib,
+  onExportSTL,
   onPrint,
   isSaving,
   hasUnsavedChanges,
@@ -119,6 +121,9 @@ export function ExportBar({
             </div>
           )}
         </div>
+        <Button size="sm" onClick={onExportSTL}>
+          STL
+        </Button>
         <Button size="sm" variant="ghost" onClick={onPrint}>
           Print
         </Button>

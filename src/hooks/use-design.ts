@@ -44,6 +44,7 @@ export interface UseDesignReturn {
   exportComposedPng: () => Promise<void>;
   exportComposedSvg: () => Promise<void>;
   exportRibTool: (presetId: string) => void;
+  exportSTL: () => void;
   exportPrint: () => void;
 }
 
@@ -286,6 +287,17 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
     track('entry_exported_rib', { preset: presetId });
   }, [assembly, design, downloadBlob]);
 
+  const exportSTL = useCallback(() => {
+    const primary = assembly.profiles[0];
+    if (!primary?.outerWall.length) return;
+    import('@/lib/export/stl').then(({ profileToSTL }) => {
+      const buf = profileToSTL(primary.outerWall);
+      const blob = new Blob([buf], { type: 'application/octet-stream' });
+      downloadBlob(blob, `${design.meta.name || 'formbook'}.stl`);
+      track('entry_exported_stl');
+    });
+  }, [assembly, design.meta.name, downloadBlob]);
+
   const exportPrint = useCallback(() => {
     window.print();
   }, []);
@@ -365,6 +377,7 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
     exportComposedPng,
     exportComposedSvg,
     exportRibTool,
+    exportSTL,
     exportPrint,
   };
 }
