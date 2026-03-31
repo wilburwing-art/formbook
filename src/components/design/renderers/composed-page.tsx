@@ -28,6 +28,7 @@ interface ComposedPageProps {
   className?: string;
   formatDim?: (mm: number) => string;
   onPlateClick?: (view: ActiveView) => void;
+  showShrinkage?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -216,6 +217,7 @@ export function ComposedPage({
   className,
   formatDim,
   onPlateClick,
+  showShrinkage = false,
 }: ComposedPageProps) {
   const fmt = formatDim ?? defaultFmt;
 
@@ -311,7 +313,7 @@ export function ComposedPage({
         profile={profile}
         wallThickness={design.vessel.wallThicknessMm}
         showLid={!!design.lid}
-        showShrinkage={design.clayBody.shrinkage > 0}
+        showShrinkage={showShrinkage}
         shrinkage={design.clayBody.shrinkage}
         perforations={design.vessel.perforations}
         width={ISO_W}
@@ -339,7 +341,7 @@ export function ComposedPage({
         rimOverhang={design.rim.overHangMm}
         perforations={design.vessel.perforations}
         showDims={false}
-        showShrinkage={design.clayBody.shrinkage > 0}
+        showShrinkage={showShrinkage}
         shrinkage={design.clayBody.shrinkage}
         formatDim={formatDim}
         width={XSEC_W}

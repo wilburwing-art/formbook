@@ -63,6 +63,9 @@ const STROKE = {
 const INK = 'var(--ink)';
 const FONT_FAMILY = "'IBM Plex Mono', monospace";
 const FONT_SIZE = 11;
+// IBM Plex Mono at 11px: approximate character width and line height for bbox estimation
+const CHAR_W = 6.6;
+const LABEL_H = 14; // vertical clearance between label baselines
 
 // ---------------------------------------------------------------------------
 // Bounding box computation
@@ -231,7 +234,8 @@ export function CrossSection({
   const drawing = useMemo(() => {
     const bounds = computeBounds(assembly);
     const padding = 40;
-    const dimMargin = showDims ? 30 : 0;
+    const dimMarginR = showDims ? 90 : 0; // right margin for dimension labels
+    const dimMarginB = showDims ? 30 : 0; // bottom margin for diameter labels
 
     // The cross-section shows the right half (positive radius) from centerline out.
     // We need horizontal space for [0, maxR] plus padding on each side.
@@ -239,8 +243,8 @@ export function CrossSection({
     const isFlat = assembly.isFlat;
 
     // Drawing region within SVG
-    const drawW = width - padding * 2 - dimMargin;
-    const drawH = height - padding * 2 - dimMargin;
+    const drawW = width - padding * 2 - dimMarginR;
+    const drawH = height - padding * 2 - dimMarginB;
 
     // Profile coordinate ranges
     const profileW = bounds.maxR; // 0 to maxR
@@ -269,7 +273,7 @@ export function CrossSection({
     } else {
       centerlineX = padding + (drawW - renderedProfileW) / 2;
     }
-    const bottomY = height - padding - dimMargin;
+    const bottomY = height - padding - dimMarginB;
 
     const tx = (r: number): number => centerlineX + r * scale;
     const ty = (h: number): number => bottomY - (h - bounds.minH) * scale;
@@ -1063,6 +1067,49 @@ function renderCompanions(
 // Dimension annotations
 // ---------------------------------------------------------------------------
 
+interface LabelSpec {
+  key: string;
+  x: number;
+  y: number;
+  text: string;
+  anchor: 'start' | 'middle';
+}
+
+/** Estimate the bounding rect of a label based on character count. */
+function labelBounds(l: LabelSpec): { left: number; right: number; top: number; bottom: number } {
+  const w = l.text.length * CHAR_W;
+  const left = l.anchor === 'middle' ? l.x - w / 2 : l.x;
+  const right = left + w;
+  return { left, right, top: l.y - FONT_SIZE, bottom: l.y + 2 };
+}
+
+/** Detect overlap between two rects. */
+function rectsOverlap(
+  a: { left: number; right: number; top: number; bottom: number },
+  b: { left: number; right: number; top: number; bottom: number },
+): boolean {
+  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+}
+
+/**
+ * Nudge labels vertically so none overlap. Greedy: sort by y, push each
+ * label down past any earlier label it collides with.
+ */
+function deOverlapLabels(labels: LabelSpec[]): LabelSpec[] {
+  const out = labels.map(l => ({ ...l }));
+  out.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < out.length; i++) {
+    for (let j = 0; j < i; j++) {
+      const bA = labelBounds(out[j]);
+      const bB = labelBounds(out[i]);
+      if (rectsOverlap(bA, bB)) {
+        out[i].y = bA.bottom + LABEL_H - 2;
+      }
+    }
+  }
+  return out;
+}
+
 function renderDimensions(
   assembly: AssemblyResult,
   wallThickness: number,
@@ -1082,6 +1129,9 @@ function renderDimensions(
   const tickLen = 3;
   const gap = 8;
 
+  // Collect all labels for de-overlap pass before rendering
+  const labels: LabelSpec[] = [];
+
   // ---- Rim diameter ----
   {
     const rimR = outerTop[0];
@@ -1090,7 +1140,6 @@ function renderDimensions(
     const x0 = tx(0);
     const x1 = tx(rimR);
 
-    // Dimension line
     annotations.push(
       <line
         key="dim-rim-line"
@@ -1102,7 +1151,6 @@ function renderDimensions(
         strokeWidth={STROKE.annotation.width}
       />,
     );
-    // Tick marks
     annotations.push(
       <line
         key="dim-rim-tick-l"
@@ -1125,27 +1173,19 @@ function renderDimensions(
         strokeWidth={STROKE.annotation.width}
       />,
     );
-    // Label (show diameter = 2 * radius)
-    annotations.push(
-      <text
-        key="dim-rim-label"
-        x={(x0 + x1) / 2}
-        y={y - 4}
-        textAnchor="middle"
-        fontFamily={FONT_FAMILY}
-        fontSize={FONT_SIZE}
-        fill={INK}
-      >
-        {`${fmtDim(rimR * 2)} rim`}
-      </text>,
-    );
+    labels.push({
+      key: 'dim-rim-label',
+      x: (x0 + x1) / 2,
+      y: y - 4,
+      text: `${fmtDim(rimR * 2)} rim`,
+      anchor: 'middle',
+    });
   }
 
   // ---- Wall thickness ----
   {
     const midIdx = Math.floor(primary.outerWall.length / 2);
     const outerMid = primary.outerWall[midIdx];
-    // Measure actual wall thickness from inner wall geometry (handles variable thickness)
     const innerMidPt = primary.innerWall[Math.min(midIdx, primary.innerWall.length - 1)];
     const actualMidWt = innerMidPt ? outerMid[0] - innerMidPt[0] : wallThickness;
     const midH = outerMid[1];
@@ -1165,7 +1205,6 @@ function renderDimensions(
       />,
     );
 
-    // Measure min/max wall thickness from geometry for range display
     let minWt = Infinity;
     let maxWt = 0;
     const len = Math.min(primary.outerWall.length, primary.innerWall.length);
@@ -1178,18 +1217,13 @@ function renderDimensions(
       ? `${fmtDim(minWt)}\u2013${fmtDim(maxWt)} wall`
       : `${fmtDim(actualMidWt)} wall`;
 
-    annotations.push(
-      <text
-        key="dim-wt-label"
-        x={x1 + 6}
-        y={y + 3}
-        fontFamily={FONT_FAMILY}
-        fontSize={FONT_SIZE}
-        fill={INK}
-      >
-        {wtLabel}
-      </text>,
-    );
+    labels.push({
+      key: 'dim-wt-label',
+      x: x1 + 6,
+      y: y + 3,
+      text: wtLabel,
+      anchor: 'start',
+    });
   }
 
   // ---- Height ----
@@ -1232,24 +1266,19 @@ function renderDimensions(
         strokeWidth={STROKE.annotation.width}
       />,
     );
-    annotations.push(
-      <text
-        key="dim-h-label"
-        x={rightEdge + 6}
-        y={(topY + bottomY) / 2 + 3}
-        fontFamily={FONT_FAMILY}
-        fontSize={FONT_SIZE}
-        fill={INK}
-      >
-        {`${fmtDim(wallH)} depth`}
-      </text>,
-    );
+    labels.push({
+      key: 'dim-h-label',
+      x: rightEdge + 6,
+      y: (topY + bottomY) / 2 + 3,
+      text: `${fmtDim(wallH)} depth`,
+      anchor: 'start',
+    });
   }
 
   // ---- Floor thickness ----
   if (primary.floorLine.length >= 3) {
-    const floorTop = primary.floorLine[0]; // inner wall bottom
-    const floorBottom = primary.floorLine[2]; // bottom of floor
+    const floorTop = primary.floorLine[0];
+    const floorBottom = primary.floorLine[2];
     const rightEdge = tx(outerTop[0]) + 20;
     const topFY = ty(floorTop[1]);
     const bottomFY = ty(floorBottom[1]);
@@ -1277,18 +1306,13 @@ function renderDimensions(
         strokeWidth={STROKE.annotation.width}
       />,
     );
-    annotations.push(
-      <text
-        key="dim-floor-label"
-        x={rightEdge + 6}
-        y={(topFY + bottomFY) / 2 + 3}
-        fontFamily={FONT_FAMILY}
-        fontSize={FONT_SIZE}
-        fill={INK}
-      >
-        {`${fmtDim(floorH)} floor`}
-      </text>,
-    );
+    labels.push({
+      key: 'dim-floor-label',
+      x: rightEdge + 6,
+      y: (topFY + bottomFY) / 2 + 3,
+      text: `${fmtDim(floorH)} floor`,
+      anchor: 'start',
+    });
   }
 
   // ---- Foot height ----
@@ -1322,18 +1346,13 @@ function renderDimensions(
         strokeWidth={STROKE.annotation.width}
       />,
     );
-    annotations.push(
-      <text
-        key="dim-foot-h-label"
-        x={rightEdge + 6}
-        y={(topFtY + bottomFtY) / 2 + 3}
-        fontFamily={FONT_FAMILY}
-        fontSize={FONT_SIZE}
-        fill={INK}
-      >
-        {`${fmtDim(footH)} foot`}
-      </text>,
-    );
+    labels.push({
+      key: 'dim-foot-h-label',
+      x: rightEdge + 6,
+      y: (topFtY + bottomFtY) / 2 + 3,
+      text: `${fmtDim(footH)} foot`,
+      anchor: 'start',
+    });
   }
 
   // ---- Foot diameter ----
@@ -1377,26 +1396,19 @@ function renderDimensions(
         strokeWidth={STROKE.annotation.width}
       />,
     );
-    annotations.push(
-      <text
-        key="dim-foot-d-label"
-        x={(x0 + x1) / 2}
-        y={y + 12}
-        textAnchor="middle"
-        fontFamily={FONT_FAMILY}
-        fontSize={FONT_SIZE}
-        fill={INK}
-      >
-        {`${fmtDim(footR * 2)} foot`}
-      </text>,
-    );
+    labels.push({
+      key: 'dim-foot-d-label',
+      x: (x0 + x1) / 2,
+      y: y + 12,
+      text: `${fmtDim(footR * 2)} foot`,
+      anchor: 'middle',
+    });
   }
 
   // ---- Base diameter (outer wall at floor) ----
   {
     const baseR = outerBottom[0];
     const footR = foot.outerPath.length >= 2 ? foot.outerPath[0][0] : 0;
-    // Only show if base is meaningfully different from foot diameter
     if (Math.abs(baseR - footR) > 2) {
       const y = ty(outerBottom[1]) + (foot.outerPath.length >= 2 ? 34 : 18);
       const x0 = tx(0);
@@ -1435,20 +1447,32 @@ function renderDimensions(
           strokeWidth={STROKE.annotation.width}
         />,
       );
-      annotations.push(
-        <text
-          key="dim-base-d-label"
-          x={(x0 + x1) / 2}
-          y={y + 12}
-          textAnchor="middle"
-          fontFamily={FONT_FAMILY}
-          fontSize={FONT_SIZE}
-          fill={INK}
-        >
-          {`${fmtDim(baseR * 2)} base`}
-        </text>,
-      );
+      labels.push({
+        key: 'dim-base-d-label',
+        x: (x0 + x1) / 2,
+        y: y + 12,
+        text: `${fmtDim(baseR * 2)} base`,
+        anchor: 'middle',
+      });
     }
+  }
+
+  // De-overlap all labels then render
+  const resolved = deOverlapLabels(labels);
+  for (const l of resolved) {
+    annotations.push(
+      <text
+        key={l.key}
+        x={l.x}
+        y={l.y}
+        textAnchor={l.anchor}
+        fontFamily={FONT_FAMILY}
+        fontSize={FONT_SIZE}
+        fill={INK}
+      >
+        {l.text}
+      </text>,
+    );
   }
 }
 

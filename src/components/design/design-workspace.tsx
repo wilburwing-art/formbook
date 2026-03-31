@@ -275,6 +275,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                   profile={profile}
                   formatDim={fmt}
                   onPlateClick={setActiveView}
+                  showShrinkage={showShrinkage}
                 />
               )}
               {activeView === 'section' && (
