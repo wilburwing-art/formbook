@@ -231,14 +231,24 @@ export function GlazePanel({ design, dispatch }: PanelProps) {
                       product page ↗
                     </a>
                   )}
-                  {data.glazySearch && (
+                  {data.recipeSource?.includes('glazy.org') && (
+                    <a
+                      href={data.recipeSource.startsWith('http') ? data.recipeSource : `https://${data.recipeSource}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] underline"
+                    >
+                      Glazy recipe ↗
+                    </a>
+                  )}
+                  {data.glazySearch && !data.recipeSource?.includes('glazy.org') && (
                     <a
                       href={`https://glazy.org/search?search=${encodeURIComponent(data.glazySearch)}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] underline"
                     >
-                      glazy feed ↗
+                      find on Glazy ↗
                     </a>
                   )}
                 </div>
