@@ -180,7 +180,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
     <UnitFormatContext.Provider value={fmt}>
     <div className="flex flex-col h-full">
       {/* Stats bar */}
-      <StatsBar volumes={volumes} validationWarning={validationWarning} />
+      <StatsBar volumes={volumes} validationWarning={validationWarning} design={design} />
 
       {/* Main content */}
       <div className="flex flex-1 min-h-0">
