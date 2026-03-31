@@ -91,7 +91,7 @@ describe('design-serializer', () => {
     const restored = deserialize(JSON.stringify(v2Data));
     expect(restored.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
     expect(restored.lid?.style).toBe('flat');
-    expect((restored.lid?.params as Record<string, unknown>)?.seatType).toBe('inset');
+    expect((restored.lid?.params as unknown as Record<string, unknown>)?.seatType).toBe('inset');
   });
 
   it('migrates v2 → v3 flange lid style', () => {
@@ -103,7 +103,7 @@ describe('design-serializer', () => {
     };
     const restored = deserialize(JSON.stringify(v2Data));
     expect(restored.lid?.style).toBe('flat');
-    expect((restored.lid?.params as Record<string, unknown>)?.seatType).toBe('flange');
+    expect((restored.lid?.params as unknown as Record<string, unknown>)?.seatType).toBe('flange');
   });
 
   it('migrates v2 → v3 preserves non-inset/flange lid style', () => {
@@ -115,7 +115,7 @@ describe('design-serializer', () => {
     };
     const restored = deserialize(JSON.stringify(v2Data));
     expect(restored.lid?.style).toBe('domed');
-    expect((restored.lid?.params as Record<string, unknown>)?.seatType).toBe('cap');
+    expect((restored.lid?.params as unknown as Record<string, unknown>)?.seatType).toBe('cap');
   });
 
   it('migrates v3 → v4 (single glaze → glazes array)', () => {
@@ -163,7 +163,7 @@ describe('design-serializer', () => {
     expect(restored.meta.name).toBe('Old Bowl');
     // v3 migration: lid seat separated
     expect(restored.lid?.style).toBe('flat');
-    expect((restored.lid?.params as Record<string, unknown>)?.seatType).toBe('inset');
+    expect((restored.lid?.params as unknown as Record<string, unknown>)?.seatType).toBe('inset');
     // v4 migration: glaze → glazes array
     expect(restored.glazes).toHaveLength(1);
     expect(restored.glazes![0].name).toBe('Celadon');
