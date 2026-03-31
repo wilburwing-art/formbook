@@ -474,7 +474,12 @@ export function ElevationView({
 
       // Volumes
       if (volumes) {
-        if (volumes.interiorMl > 0) noteLines.push(`${Math.round(volumes.interiorMl)}ml int`);
+        if (volumes.interiorMl > 0) {
+          const isImp = fmt(25.4).includes('in') || fmt(25.4).includes('"');
+          noteLines.push(isImp
+            ? `${(volumes.interiorMl / 29.5735).toFixed(1)} oz int`
+            : `${Math.round(volumes.interiorMl)}ml int`);
+        }
       }
 
       // Wall / floor thickness

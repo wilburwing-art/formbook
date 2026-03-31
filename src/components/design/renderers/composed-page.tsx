@@ -198,9 +198,14 @@ function buildDimLines(design: PotteryDesign, volumes: VolumeResult, fmt: (mm: n
   y += step;
   lines.push({ label: 'Foot', value: `${fmt(f.heightMm)} (${f.style})`, y });
   y += step;
-  lines.push({ label: 'Interior', value: `${volumes.interiorMl.toFixed(0)} ml`, y });
+  const isImperial = fmt(25.4).includes('in') || fmt(25.4).includes('"');
+  lines.push({ label: 'Interior', value: isImperial
+    ? `${(volumes.interiorMl / 29.5735).toFixed(1)} fl oz`
+    : `${volumes.interiorMl.toFixed(0)} ml`, y });
   y += step;
-  lines.push({ label: 'Clay wt', value: `${volumes.clayWeightG.toFixed(0)} g`, y });
+  lines.push({ label: 'Clay wt', value: isImperial
+    ? `${(volumes.clayWeightG / 28.3495).toFixed(1)} oz`
+    : `${volumes.clayWeightG.toFixed(0)} g`, y });
 
   return lines;
 }

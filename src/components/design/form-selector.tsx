@@ -1,8 +1,9 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { PROFILES } from '@/lib/geometry/profiles';
 import type { ProfileData } from '@/lib/geometry/profiles';
+import { UnitFormatContext } from '@/components/ui/slider';
 import type { ProfilePoint } from '@/lib/geometry/types';
 import { computeVolumes } from '@/lib/geometry/volumes';
 
@@ -68,6 +69,8 @@ interface CategoryGroup {
 }
 
 export function FormSelector({ currentProfileKey, onSelect, className = '' }: FormSelectorProps) {
+  const fmt = useContext(UnitFormatContext);
+  const isImperial = fmt(25.4).includes('in') || fmt(25.4).includes('"');
   const [search, setSearch] = useState('');
   const [openCategories, setOpenCategories] = useState<Set<string>>(() => {
     // Open the category that contains the current profile
@@ -175,7 +178,9 @@ export function FormSelector({ currentProfileKey, onSelect, className = '' }: Fo
                       </span>
                       {entry.volumeMl > 0 && (
                         <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--ink-faint)]">
-                          {Math.round(entry.volumeMl)}ml
+                          {isImperial
+                        ? `${(entry.volumeMl / 29.5735).toFixed(1)} oz`
+                        : `${Math.round(entry.volumeMl)}ml`}
                         </span>
                       )}
                     </button>
