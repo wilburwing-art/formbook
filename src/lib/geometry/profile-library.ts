@@ -246,27 +246,203 @@ export const LIBRARY_PROFILES: Record<string, ProfileData> = {
       brandReference: 'Kyocera 17oz travel mug'},
   ),
 
-  'yeti-rambler-14': lib(
-    'YETI Rambler 14 oz Stackable Mug', 'mug', 'Drinking Vessels', 'Cups & Tumblers',
+  // ── YETI Rambler line ──────────────────────────────────────────────────
+  // All dims from yeti.com spec pages. Height = overall incl. foot+floor.
+  // Width = rim dia (YETI "width" on handled mugs includes handle — ignored).
+  // Wall 8mm = double-wall vacuum insulation thickness.
+
+  'yeti-rambler-4-espresso': lib(
+    'YETI Rambler 4 oz Stackable Espresso Cup', 'cup', 'Drinking Vessels', 'Cups & Tumblers',
+    // 2.7"H (69mm) x 2.6"W (66mm rim dia). Squat, nearly straight-sided.
     [
-      [44, 0], [45, 6], [47, 14], [49, 25], [50, 36],
-      [50.5, 48], [51, 61], [51, 73], [51, 85], [51, 95],
+      [29, 0], [29.5, 5], [30.5, 12], [31.5, 22], [32, 32],
+      [32.5, 42], [33, 52], [33, 62],
     ],
-    { rimDiameter: 102, wallThickness: 8, interiorDepth: 85, floorThickness: 7,
-      footOuter: 44, footInner: 39, footHeight: 2, rimLipHeight: 3, rimLipOverhang: 0 ,
+    { rimDiameter: 66, wallThickness: 6, interiorDepth: 48, floorThickness: 5,
+      footOuter: 29, footInner: 25, footHeight: 1.5, rimLipHeight: 2, rimLipOverhang: 0,
+      brandReference: 'YETI Rambler 4oz Stackable Espresso Cup'},
+  ),
+
+  'yeti-rambler-8-cup': lib(
+    'YETI Rambler 8 oz Stackable Cup', 'cup', 'Drinking Vessels', 'Cups & Tumblers',
+    // 4.3"H (109mm) x 2.8"W (71mm rim dia). Tall espresso/cortado size.
+    [
+      [30, 0], [30.3, 5], [31, 14], [31.8, 26], [32.5, 38],
+      [33.2, 50], [33.8, 62], [34.3, 74], [34.8, 84], [35, 92],
+      [35.3, 98],
+    ],
+    { rimDiameter: 71, wallThickness: 7, interiorDepth: 85, floorThickness: 6,
+      footOuter: 30, footInner: 26, footHeight: 2, rimLipHeight: 2.5, rimLipOverhang: 0,
+      brandReference: 'YETI Rambler 8oz Stackable Cup'},
+  ),
+
+  'yeti-rambler-10-mug': lib(
+    'YETI Rambler 10 oz Stackable Mug', 'mug', 'Drinking Vessels', 'Coffee Mugs',
+    // 4.5"H (114mm) x 3.5" lip dia (89mm). Handle adds width to 4.6".
+    [
+      [38, 0], [38.5, 5], [39.5, 14], [40.5, 26], [41.5, 38],
+      [42, 50], [42.5, 60], [43, 70], [43.5, 80], [44, 90],
+      [44.3, 98], [44.5, 103],
+    ],
+    { rimDiameter: 89, wallThickness: 8, interiorDepth: 90, floorThickness: 7,
+      footOuter: 38, footInner: 33, footHeight: 2, rimLipHeight: 3, rimLipOverhang: 0,
+      brandReference: 'YETI Rambler 10oz Stackable Mug'},
+  ),
+
+  'yeti-rambler-14-mug': lib(
+    'YETI Rambler 14 oz Stackable Mug', 'mug', 'Drinking Vessels', 'Coffee Mugs',
+    // 5.3"H (~135mm) x 3.5" lip dia (89mm). Taller version of the 10oz mug.
+    [
+      [37, 0], [37.5, 5], [38.5, 15], [39.5, 28], [40.5, 42],
+      [41.5, 56], [42, 68], [42.5, 80], [43, 90], [43.5, 100],
+      [44, 110], [44.3, 118], [44.5, 124],
+    ],
+    { rimDiameter: 89, wallThickness: 8, interiorDepth: 110, floorThickness: 7,
+      footOuter: 37, footInner: 32, footHeight: 2, rimLipHeight: 3, rimLipOverhang: 0,
       brandReference: 'YETI Rambler 14oz Stackable Mug'},
   ),
 
-  'yeti-rambler-20': lib(
-    'YETI Rambler 20 oz Tumbler', 'tumbler', 'Drinking Vessels', 'Cups & Tumblers',
+  'yeti-rambler-16-cup': lib(
+    'YETI Rambler 16 oz Stackable Cup', 'tumbler', 'Drinking Vessels', 'Cups & Tumblers',
+    // 5.0"H (127mm) x 3.5"W (89mm rim dia).
     [
-      [35, 0], [35.5, 8], [36.5, 20], [37.5, 35], [38.5, 50],
-      [39.5, 65], [40.5, 80], [41, 95], [41.5, 110], [42, 125],
-      [43, 140], [43.5, 155], [44, 165], [44.5, 175],
+      [35.5, 0], [35.8, 5], [36.5, 14], [37.5, 26], [38.5, 38],
+      [39.5, 50], [40.5, 62], [41.5, 74], [42.3, 86], [43, 96],
+      [43.6, 106], [44.1, 114], [44.5, 118],
     ],
-    { rimDiameter: 89, wallThickness: 8, interiorDepth: 160, floorThickness: 7,
-      footOuter: 35, footInner: 30, footHeight: 2, rimLipHeight: 3, rimLipOverhang: 0 ,
+    { rimDiameter: 89, wallThickness: 8, interiorDepth: 105, floorThickness: 7,
+      footOuter: 35.5, footInner: 30, footHeight: 2, rimLipHeight: 3, rimLipOverhang: 0,
+      brandReference: 'YETI Rambler 16oz Stackable Cup'},
+  ),
+
+  'yeti-rambler-20-tumbler': lib(
+    'YETI Rambler 20 oz Tumbler', 'tumbler', 'Drinking Vessels', 'Cups & Tumblers',
+    // 6.6"H (168mm) x 3.5"W (89mm rim dia). Classic tapered tumbler.
+    [
+      [35, 0], [35.3, 6], [36, 16], [37, 30], [38, 44],
+      [39, 58], [40, 72], [41, 86], [41.8, 100], [42.5, 114],
+      [43.2, 128], [43.8, 142], [44.2, 152], [44.5, 159],
+    ],
+    { rimDiameter: 89, wallThickness: 8, interiorDepth: 145, floorThickness: 7,
+      footOuter: 35, footInner: 30, footHeight: 2, rimLipHeight: 3, rimLipOverhang: 0,
       brandReference: 'YETI Rambler 20oz Tumbler'},
+  ),
+
+  'yeti-rambler-20-cup': lib(
+    'YETI Rambler 20 oz Stackable Cup', 'tumbler', 'Drinking Vessels', 'Cups & Tumblers',
+    // 6.5"H (165mm) x 3.5"W (89mm rim dia). Slightly shorter than 20oz tumbler.
+    [
+      [35.5, 0], [35.8, 6], [36.5, 16], [37.5, 30], [38.5, 44],
+      [39.5, 58], [40.5, 72], [41.2, 86], [42, 100], [42.8, 114],
+      [43.4, 128], [43.8, 140], [44.2, 150], [44.5, 156],
+    ],
+    { rimDiameter: 89, wallThickness: 8, interiorDepth: 142, floorThickness: 7,
+      footOuter: 35.5, footInner: 30, footHeight: 2, rimLipHeight: 3, rimLipOverhang: 0,
+      brandReference: 'YETI Rambler 20oz Stackable Cup'},
+  ),
+
+  'yeti-rambler-20-travel': lib(
+    'YETI Rambler 20 oz Travel Mug', 'mug', 'Drinking Vessels', 'Coffee Mugs',
+    // 7.4"H (188mm) x 3.5" body dia (89mm). StrongHold lid. Handle adds width.
+    [
+      [36, 0], [36.3, 6], [37, 18], [38, 34], [39, 50],
+      [40, 66], [41, 82], [41.5, 98], [42, 114], [42.5, 130],
+      [43, 146], [43.5, 158], [44, 168], [44.5, 178],
+    ],
+    { rimDiameter: 89, wallThickness: 8, interiorDepth: 165, floorThickness: 7,
+      footOuter: 36, footInner: 31, footHeight: 2, rimLipHeight: 3, rimLipOverhang: 0,
+      brandReference: 'YETI Rambler 20oz Travel Mug'},
+  ),
+
+  'yeti-rambler-24-mug': lib(
+    'YETI Rambler 24 oz Mug', 'mug', 'Drinking Vessels', 'Coffee Mugs',
+    // 6.4"H (163mm) x 3.8" body dia (~97mm). Wide camp mug with handle.
+    [
+      [40, 0], [40.5, 6], [41.5, 16], [42.5, 30], [43.5, 44],
+      [44.5, 58], [45.5, 72], [46, 86], [46.5, 100], [47, 112],
+      [47.5, 124], [48, 136], [48.3, 146], [48.5, 154],
+    ],
+    { rimDiameter: 97, wallThickness: 8, interiorDepth: 138, floorThickness: 7,
+      footOuter: 40, footInner: 35, footHeight: 2, rimLipHeight: 3, rimLipOverhang: 0,
+      brandReference: 'YETI Rambler 24oz Mug'},
+  ),
+
+  'yeti-rambler-30-tumbler': lib(
+    'YETI Rambler 30 oz Tumbler', 'tumbler', 'Drinking Vessels', 'Cups & Tumblers',
+    // 7.8"H (198mm) x 4.0"W (102mm rim dia).
+    [
+      [40, 0], [40.3, 6], [41, 18], [42, 34], [43, 50],
+      [44, 66], [45, 82], [46, 98], [46.8, 114], [47.5, 130],
+      [48.2, 146], [48.8, 162], [49.8, 178], [50.5, 188],
+    ],
+    { rimDiameter: 102, wallThickness: 8, interiorDepth: 175, floorThickness: 7,
+      footOuter: 40, footInner: 35, footHeight: 2, rimLipHeight: 3, rimLipOverhang: 0,
+      brandReference: 'YETI Rambler 30oz Tumbler'},
+  ),
+
+  'yeti-rambler-30-cup': lib(
+    'YETI Rambler 30 oz Stackable Cup', 'tumbler', 'Drinking Vessels', 'Cups & Tumblers',
+    // 7.8"H (198mm) x 4.0"W (102mm rim dia). Same dims as 30oz tumbler.
+    [
+      [40.5, 0], [40.8, 6], [41.5, 18], [42.5, 34], [43.5, 50],
+      [44.5, 66], [45.5, 82], [46.2, 98], [47, 114], [47.8, 130],
+      [48.5, 146], [49.2, 162], [50, 178], [50.5, 188],
+    ],
+    { rimDiameter: 102, wallThickness: 8, interiorDepth: 175, floorThickness: 7,
+      footOuter: 40.5, footInner: 35, footHeight: 2, rimLipHeight: 3, rimLipOverhang: 0,
+      brandReference: 'YETI Rambler 30oz Stackable Cup'},
+  ),
+
+  'yeti-rambler-30-travel': lib(
+    'YETI Rambler 30 oz Travel Mug', 'mug', 'Drinking Vessels', 'Coffee Mugs',
+    // 8.3"H (211mm) x 4.0" body dia (102mm). StrongHold lid. Tallest travel mug.
+    [
+      [40, 0], [40.3, 6], [41, 20], [42, 38], [43, 56],
+      [44, 74], [45, 92], [45.8, 110], [46.5, 128], [47.2, 146],
+      [48, 164], [49, 178], [50, 190], [50.5, 200],
+    ],
+    { rimDiameter: 102, wallThickness: 8, interiorDepth: 190, floorThickness: 7,
+      footOuter: 40, footInner: 35, footHeight: 2, rimLipHeight: 3, rimLipOverhang: 0,
+      brandReference: 'YETI Rambler 30oz Travel Mug'},
+  ),
+
+  'yeti-rambler-35-straw': lib(
+    'YETI Rambler 35 oz Straw Mug', 'tumbler', 'Drinking Vessels', 'Cups & Tumblers',
+    // 9.8"H (249mm) x 4.0" body dia (~102mm). Handle + straw lid.
+    [
+      [40, 0], [40.3, 6], [41, 20], [42, 40], [43, 60],
+      [44, 80], [45, 100], [46, 120], [47, 140], [47.8, 160],
+      [48.5, 180], [49.5, 200], [50.2, 220], [50.5, 234],
+    ],
+    { rimDiameter: 102, wallThickness: 8, interiorDepth: 225, floorThickness: 7,
+      footOuter: 40, footInner: 35, footHeight: 2, rimLipHeight: 3, rimLipOverhang: 0,
+      brandReference: 'YETI Rambler 35oz Straw Mug'},
+  ),
+
+  'yeti-rambler-42-straw': lib(
+    'YETI Rambler 42 oz Straw Mug', 'tumbler', 'Drinking Vessels', 'Cups & Tumblers',
+    // 10.8"H (274mm) x 4.0" body dia (~102mm). Largest Rambler.
+    [
+      [40, 0], [40.3, 6], [41, 22], [42, 44], [43, 66],
+      [44, 88], [45, 110], [46, 132], [46.8, 154], [47.5, 176],
+      [48.2, 198], [49, 220], [50, 244], [50.5, 265],
+    ],
+    { rimDiameter: 102, wallThickness: 8, interiorDepth: 250, floorThickness: 7,
+      footOuter: 40, footInner: 35, footHeight: 2, rimLipHeight: 3, rimLipOverhang: 0,
+      brandReference: 'YETI Rambler 42oz Straw Mug'},
+  ),
+
+  'yeti-rambler-jr-10': lib(
+    'YETI Rambler Jr. 10 oz Kids Tumbler', 'tumbler', 'Drinking Vessels', 'Cups & Tumblers',
+    // 6.8"H (173mm) x 3.0"W (76mm rim dia). Tall narrow kids tumbler.
+    [
+      [30, 0], [30.3, 6], [31, 16], [31.8, 30], [32.5, 44],
+      [33.2, 58], [33.8, 72], [34.5, 86], [35, 100], [35.5, 114],
+      [36, 128], [36.8, 142], [37.5, 155], [38, 164],
+    ],
+    { rimDiameter: 76, wallThickness: 7, interiorDepth: 150, floorThickness: 6,
+      footOuter: 30, footInner: 26, footHeight: 2, rimLipHeight: 2.5, rimLipOverhang: 0,
+      brandReference: 'YETI Rambler Jr. 10oz Kids Tumbler'},
   ),
 
   'sake-cup': lib(
