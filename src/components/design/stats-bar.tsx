@@ -22,6 +22,10 @@ export function StatsBar({ volumes, validationWarning, design, className = '' }:
   const imperial = fmt(25.4).includes('in');
   const [batchCount, setBatchCount] = useState(1);
   const [batchOpen, setBatchOpen] = useState(false);
+  const [clayCostPerKg, setClayCostPerKg] = useState(0);
+  const [firingCost, setFiringCost] = useState(0);
+  const [laborMinutes, setLaborMinutes] = useState(0);
+  const [hourlyRate, setHourlyRate] = useState(0);
 
   const vol = imperial
     ? `${(volumes.interiorMl / ML_PER_FLOZ).toFixed(1)} fl oz`
@@ -44,6 +48,12 @@ export function StatsBar({ volumes, validationWarning, design, className = '' }:
   const throwBase = design ? design.vessel.baseDiameterMm * gs : 0;
   const totalClayG = volumes.clayWeightG * batchCount;
   const totalGlazeArea = volumes.glazeAreaCm2 * batchCount;
+
+  // Pricing
+  const materialCost = (volumes.clayWeightG / 1000) * clayCostPerKg;
+  const laborCost = (laborMinutes / 60) * hourlyRate;
+  const pieceCost = materialCost + firingCost + laborCost;
+  const hasPricing = clayCostPerKg > 0 || firingCost > 0 || hourlyRate > 0;
 
   return (
     <div className={`border-b border-[var(--border)] ${className}`} data-print-hide>
@@ -109,8 +119,42 @@ export function StatsBar({ volumes, validationWarning, design, className = '' }:
                 : `${totalGlazeArea.toFixed(0)} cm²`}
             />
           </div>
+
+          <div className="flex flex-wrap gap-3 mt-2 pt-2 border-t border-[var(--border)] items-end">
+            <PricingInput label="Clay $/kg" value={clayCostPerKg} onChange={setClayCostPerKg} />
+            <PricingInput label="Firing $/pc" value={firingCost} onChange={setFiringCost} />
+            <PricingInput label="Min/piece" value={laborMinutes} onChange={setLaborMinutes} />
+            <PricingInput label="$/hour" value={hourlyRate} onChange={setHourlyRate} />
+            {hasPricing && (
+              <>
+                <Stat label="Cost/piece" value={`$${pieceCost.toFixed(2)}`} />
+                <Stat label={`Batch (${batchCount})`} value={`$${(pieceCost * batchCount).toFixed(2)}`} />
+                <Stat label="2x retail" value={`$${(pieceCost * 2).toFixed(2)}`} />
+                <Stat label="3x retail" value={`$${(pieceCost * 3).toFixed(2)}`} />
+              </>
+            )}
+          </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function PricingInput({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      <span className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] uppercase tracking-wide">
+        {label}
+      </span>
+      <input
+        type="number"
+        min={0}
+        step="any"
+        value={value || ''}
+        placeholder="0"
+        onChange={(e) => onChange(Math.max(0, parseFloat(e.target.value) || 0))}
+        className="w-16 px-1.5 py-0.5 text-sm font-[family-name:var(--font-ibm-plex-mono)] bg-[var(--paper)] border border-[var(--border)] rounded-sm text-[var(--text)] outline-none"
+      />
     </div>
   );
 }
