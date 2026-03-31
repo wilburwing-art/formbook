@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
 import { CustomProfileEditor } from '@/components/design/custom-profile-editor';
@@ -83,6 +84,7 @@ export function BodyPanel({ design, dispatch }: PanelProps) {
         step={0.5}
         onChange={(v) => patch('wallThicknessMm', v)}
       />
+      <VariableWallThickness vessel={vessel} dispatch={dispatch} />
       <Slider
         label="Floor thickness"
         value={vessel.floorThicknessMm}
@@ -150,5 +152,127 @@ export function BodyPanel({ design, dispatch }: PanelProps) {
         </div>
       )}
     </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Variable wall thickness sub-component
+// ---------------------------------------------------------------------------
+
+function VariableWallThickness({
+  vessel,
+  dispatch,
+}: {
+  vessel: PotteryDesign['vessel'];
+  dispatch: React.Dispatch<DesignAction>;
+}) {
+  const profile = vessel.wallThicknessProfile;
+  const isVariable = !!profile?.length;
+
+  function toggle(checked: boolean) {
+    if (checked) {
+      // Default: thicker at base (1.3x), thinner at rim (0.85x)
+      const base = vessel.wallThicknessMm * 1.3;
+      const rim = vessel.wallThicknessMm * 0.85;
+      dispatch({
+        type: 'SET_BODY',
+        patch: { wallThicknessProfile: [[0, base], [1, rim]] },
+      });
+    } else {
+      dispatch({
+        type: 'SET_BODY',
+        patch: { wallThicknessProfile: undefined },
+      });
+    }
+  }
+
+  function updatePoint(idx: number, field: 'height' | 'thickness', value: number) {
+    if (!profile) return;
+    const next = profile.map((p, i): [number, number] =>
+      i === idx
+        ? field === 'height' ? [value, p[1]] : [p[0], value]
+        : [p[0], p[1]],
+    );
+    dispatch({ type: 'SET_BODY', patch: { wallThicknessProfile: next } });
+  }
+
+  function addMidpoint() {
+    if (!profile || profile.length < 2) return;
+    const sorted = [...profile].sort((a, b) => a[0] - b[0]);
+    // Find the largest gap and add a midpoint
+    let maxGap = 0;
+    let gapIdx = 0;
+    for (let i = 1; i < sorted.length; i++) {
+      const gap = sorted[i][0] - sorted[i - 1][0];
+      if (gap > maxGap) { maxGap = gap; gapIdx = i; }
+    }
+    const midH = (sorted[gapIdx - 1][0] + sorted[gapIdx][0]) / 2;
+    const midT = (sorted[gapIdx - 1][1] + sorted[gapIdx][1]) / 2;
+    const next: [number, number][] = [...sorted.slice(0, gapIdx), [midH, midT], ...sorted.slice(gapIdx)];
+    dispatch({ type: 'SET_BODY', patch: { wallThicknessProfile: next } });
+  }
+
+  function removePoint(idx: number) {
+    if (!profile || profile.length <= 2) return;
+    const next = profile.filter((_, i) => i !== idx);
+    dispatch({ type: 'SET_BODY', patch: { wallThicknessProfile: next } });
+  }
+
+  return (
+    <>
+      <Checkbox
+        label="Variable wall"
+        checked={isVariable}
+        onChange={toggle}
+      />
+      {isVariable && profile && (
+        <div className="flex flex-col gap-2 pl-2 border-l-2 border-[var(--border)]">
+          {profile.map((pt, i) => {
+            const isEndpoint = pt[0] === 0 || pt[0] === 1;
+            return (
+              <div key={i} className="flex flex-col gap-1">
+                <div className="flex items-center gap-1">
+                  <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] w-12">
+                    {pt[0] === 0 ? 'Base' : pt[0] === 1 ? 'Rim' : `${(pt[0] * 100).toFixed(0)}%`}
+                  </span>
+                  {!isEndpoint && (
+                    <button
+                      onClick={() => removePoint(i)}
+                      className="text-[10px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                    >
+                      x
+                    </button>
+                  )}
+                </div>
+                {!isEndpoint && (
+                  <Slider
+                    label="Height"
+                    value={pt[0]}
+                    min={0.05}
+                    max={0.95}
+                    step={0.05}
+                    onChange={(v) => updatePoint(i, 'height', v)}
+                  />
+                )}
+                <Slider
+                  label="Thickness"
+                  value={pt[1]}
+                  min={2}
+                  max={15}
+                  step={0.5}
+                  onChange={(v) => updatePoint(i, 'thickness', v)}
+                />
+              </div>
+            );
+          })}
+          <button
+            onClick={addMidpoint}
+            className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer text-left"
+          >
+            + Add control point
+          </button>
+        </div>
+      )}
+    </>
   );
 }

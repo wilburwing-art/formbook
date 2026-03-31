@@ -139,7 +139,9 @@ export function catmullRomResample(
  * and applies a fillet at the floor junction.
  *
  * @param outer        - Outer wall [radius, height] pairs
- * @param wt           - Wall thickness in mm
+ * @param wt           - Wall thickness in mm, or a function (normH: 0–1) => mm
+ *                        for variable thickness. When a number, a 30% taper is
+ *                        applied (thicker at base, thinner at rim).
  * @param filletRadius - Fillet radius at the floor junction (default 5)
  * @param floorY       - Y coordinate of the floor surface (default 0).
  *                        When > 0, inner wall points below floorY are removed
@@ -147,14 +149,18 @@ export function catmullRomResample(
  */
 export function genInner(
   outer: ProfilePoint[],
-  wt: number,
+  wt: number | ((normH: number) => number),
   filletRadius: number = 5,
   floorY: number = 0,
 ): ProfilePoint[] {
-  const raw: ProfilePoint[] = outer.map(([x, y], i) => [
-    Math.max(x - wt * (1 + 0.3 * (1 - i / (outer.length - 1))), 2),
-    y,
-  ]);
+  const n = outer.length - 1;
+  const raw: ProfilePoint[] = outer.map(([x, y], i) => {
+    const normH = n > 0 ? i / n : 0;
+    const thickness = typeof wt === 'function'
+      ? wt(normH)
+      : wt * (1 + 0.3 * (1 - normH)); // legacy 30% taper
+    return [Math.max(x - thickness, 2), y] as ProfilePoint;
+  });
 
   let adjusted = raw;
   if (floorY > 0) {
@@ -173,6 +179,30 @@ export function genInner(
   }
 
   return filletRadius > 0 ? applyInnerFillet(adjusted, filletRadius, floorY) : adjusted;
+}
+
+/**
+ * Builds a thickness lookup function from a wall thickness profile.
+ * Linearly interpolates between control points.
+ * @param profile - Sorted [[normHeight 0–1, thicknessMm], ...] pairs
+ */
+export function wallThicknessFn(profile: [number, number][]): (normH: number) => number {
+  if (profile.length === 0) return () => 5;
+  if (profile.length === 1) return () => profile[0][1];
+
+  const sorted = [...profile].sort((a, b) => a[0] - b[0]);
+  return (normH: number): number => {
+    if (normH <= sorted[0][0]) return sorted[0][1];
+    if (normH >= sorted[sorted.length - 1][0]) return sorted[sorted.length - 1][1];
+
+    for (let i = 1; i < sorted.length; i++) {
+      if (normH <= sorted[i][0]) {
+        const t = (normH - sorted[i - 1][0]) / (sorted[i][0] - sorted[i - 1][0]);
+        return sorted[i - 1][1] + t * (sorted[i][1] - sorted[i - 1][1]);
+      }
+    }
+    return sorted[sorted.length - 1][1];
+  };
 }
 
 // ---- SVG path from Catmull-Rom spline -------------------------------------

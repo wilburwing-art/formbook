@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from 'react';
 import { PROFILES } from '@/lib/geometry/profiles';
+import type { ProfileData } from '@/lib/geometry/profiles';
 import type { ProfilePoint } from '@/lib/geometry/types';
+import { computeVolumes } from '@/lib/geometry/volumes';
 
 interface FormSelectorProps {
   currentProfileKey: string;
@@ -46,9 +48,23 @@ function MiniProfile({ outer, size = 60 }: { outer: ProfilePoint[]; size?: numbe
   );
 }
 
+function profileVolumeMl(p: ProfileData): number {
+  const result = computeVolumes({
+    outer: p.outer.map((pt): ProfilePoint => [pt[0], pt[1]]),
+    wallThickness: p.wallThickness,
+    foot: {
+      outerRadius: p.foot.outerRadius,
+      innerRadius: p.foot.innerRadius,
+      height: p.foot.height,
+    },
+    floor: { thickness: p.floor.thickness },
+  });
+  return result.interiorMl;
+}
+
 interface CategoryGroup {
   category: string;
-  entries: { key: string; name: string; outer: ProfilePoint[] }[];
+  entries: { key: string; name: string; outer: ProfilePoint[]; volumeMl: number; brandReference?: string }[];
 }
 
 export function FormSelector({ currentProfileKey, onSelect, className = '' }: FormSelectorProps) {
@@ -71,6 +87,8 @@ export function FormSelector({ currentProfileKey, onSelect, className = '' }: Fo
         key,
         name: profile.name,
         outer: profile.outer.map((p): ProfilePoint => [p[0], p[1]]),
+        volumeMl: profileVolumeMl(profile),
+        brandReference: profile.brandReference,
       });
     }
     return Array.from(groups.values());
@@ -144,7 +162,7 @@ export function FormSelector({ currentProfileKey, onSelect, className = '' }: Fo
                     <button
                       key={entry.key}
                       onClick={() => onSelect(entry.key)}
-                      title={entry.name}
+                      title={entry.brandReference ? `${entry.name}\nRef: ${entry.brandReference}` : entry.name}
                       className={`flex flex-col items-center gap-1 p-1.5 rounded-sm border cursor-pointer transition-colors ${
                         isSelected
                           ? 'border-[var(--accent)] bg-[var(--surface)]'
@@ -155,6 +173,11 @@ export function FormSelector({ currentProfileKey, onSelect, className = '' }: Fo
                       <span className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] truncate w-full text-center">
                         {entry.name}
                       </span>
+                      {entry.volumeMl > 0 && (
+                        <span className="text-[10px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--ink-faint)]">
+                          {Math.round(entry.volumeMl)}ml
+                        </span>
+                      )}
                     </button>
                   );
                 })}

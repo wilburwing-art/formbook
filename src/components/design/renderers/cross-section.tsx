@@ -1145,10 +1145,12 @@ function renderDimensions(
   {
     const midIdx = Math.floor(primary.outerWall.length / 2);
     const outerMid = primary.outerWall[midIdx];
-    const innerMidR = outerMid[0] - wallThickness;
+    // Measure actual wall thickness from inner wall geometry (handles variable thickness)
+    const innerMidPt = primary.innerWall[Math.min(midIdx, primary.innerWall.length - 1)];
+    const actualMidWt = innerMidPt ? outerMid[0] - innerMidPt[0] : wallThickness;
     const midH = outerMid[1];
     const y = ty(midH);
-    const x0 = tx(innerMidR);
+    const x0 = tx(innerMidPt ? innerMidPt[0] : outerMid[0] - wallThickness);
     const x1 = tx(outerMid[0]);
 
     annotations.push(
@@ -1162,6 +1164,20 @@ function renderDimensions(
         strokeWidth={STROKE.annotation.width}
       />,
     );
+
+    // Measure min/max wall thickness from geometry for range display
+    let minWt = Infinity;
+    let maxWt = 0;
+    const len = Math.min(primary.outerWall.length, primary.innerWall.length);
+    for (let j = 0; j < len; j++) {
+      const wt = primary.outerWall[j][0] - primary.innerWall[j][0];
+      if (wt > 0) { minWt = Math.min(minWt, wt); maxWt = Math.max(maxWt, wt); }
+    }
+    const isVariable = maxWt - minWt > 0.5;
+    const wtLabel = isVariable
+      ? `${fmtDim(minWt)}\u2013${fmtDim(maxWt)} wall`
+      : `${fmtDim(actualMidWt)} wall`;
+
     annotations.push(
       <text
         key="dim-wt-label"
@@ -1171,7 +1187,7 @@ function renderDimensions(
         fontSize={FONT_SIZE}
         fill={INK}
       >
-        {`${fmtDim(wallThickness)} wall`}
+        {wtLabel}
       </text>,
     );
   }
@@ -1374,6 +1390,65 @@ function renderDimensions(
         {`${fmtDim(footR * 2)} foot`}
       </text>,
     );
+  }
+
+  // ---- Base diameter (outer wall at floor) ----
+  {
+    const baseR = outerBottom[0];
+    const footR = foot.outerPath.length >= 2 ? foot.outerPath[0][0] : 0;
+    // Only show if base is meaningfully different from foot diameter
+    if (Math.abs(baseR - footR) > 2) {
+      const y = ty(outerBottom[1]) + (foot.outerPath.length >= 2 ? 34 : 18);
+      const x0 = tx(0);
+      const x1 = tx(baseR);
+
+      annotations.push(
+        <line
+          key="dim-base-d-line"
+          x1={x0}
+          y1={y}
+          x2={x1}
+          y2={y}
+          stroke={INK}
+          strokeWidth={STROKE.annotation.width}
+        />,
+      );
+      annotations.push(
+        <line
+          key="dim-base-d-tick-l"
+          x1={x0}
+          y1={y - tickLen}
+          x2={x0}
+          y2={y + tickLen}
+          stroke={INK}
+          strokeWidth={STROKE.annotation.width}
+        />,
+      );
+      annotations.push(
+        <line
+          key="dim-base-d-tick-r"
+          x1={x1}
+          y1={y - tickLen}
+          x2={x1}
+          y2={y + tickLen}
+          stroke={INK}
+          strokeWidth={STROKE.annotation.width}
+        />,
+      );
+      annotations.push(
+        <text
+          key="dim-base-d-label"
+          x={(x0 + x1) / 2}
+          y={y + 12}
+          textAnchor="middle"
+          fontFamily={FONT_FAMILY}
+          fontSize={FONT_SIZE}
+          fill={INK}
+        >
+          {`${fmtDim(baseR * 2)} base`}
+        </text>,
+      );
+    }
   }
 }
 

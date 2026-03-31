@@ -12,6 +12,7 @@ import type {
 import { designReducer } from '@/lib/geometry/reducer';
 import { composeAssembly, createDefaultDesign } from '@/lib/geometry/assembly';
 import { computeVolumes } from '@/lib/geometry/volumes';
+import { wallThicknessFn } from '@/lib/geometry/curves';
 import { exportComposedSvgString } from '@/lib/export/composed-page';
 import { generateRibSVG, generateFabricationGuide, getFabricationPreset, type RibBowlGeometry, type RibDesignParams } from '@/lib/export/rib-tool';
 import { createClient } from '@/lib/supabase/client';
@@ -111,10 +112,15 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
     // Use the first profile's outerWall — already scaled by composeAssembly
     const scaledOuter = assembly.profiles[0].outerWall;
 
+    const wtProfile = design.vessel.wallThicknessProfile;
+    const wt: number | ((normH: number) => number) = wtProfile?.length
+      ? wallThicknessFn(wtProfile)
+      : design.vessel.wallThicknessMm;
+
     const result = computeVolumes(
       {
         outer: scaledOuter,
-        wallThickness: design.vessel.wallThicknessMm,
+        wallThickness: wt,
         foot: {
           outerRadius: design.foot.diameterMm / 2,
           innerRadius: design.foot.innerDiameterMm / 2,

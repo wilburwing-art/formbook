@@ -14,7 +14,7 @@ import type {
   LidSeatType,
 } from './types';
 import { PROFILES, validateCustomPoints } from './profiles';
-import { genInner } from './curves';
+import { genInner, wallThicknessFn } from './curves';
 import { CLAY_BODIES } from './clay-bodies';
 
 function pointsToProfile(pts: Point[]): ProfilePoint[] {
@@ -1248,10 +1248,14 @@ function buildSingleProfile(
   offsetY: number,
   label: string,
   radiusOffset: number = 0,
+  wallThicknessFnOpt?: (normH: number) => number,
 ): RenderedProfile {
   const scaled: ProfilePoint[] = outerWall.map(([r, h]) => [r * scale + radiusOffset, h * scale]);
   const floorY = scaled[0][1] + floorThicknessMm * scale;
-  const innerWall = genInner(scaled, wallThicknessMm * scale, 5, floorY);
+  const wtArg: number | ((normH: number) => number) = wallThicknessFnOpt
+    ? (normH: number) => wallThicknessFnOpt(normH) * scale
+    : wallThicknessMm * scale;
+  const innerWall = genInner(scaled, wtArg, 5, floorY);
   const floorLine = buildFloorLine(innerWall, scaled);
   const rimPath = buildRimPoints(scaled, innerWall);
 
@@ -1339,7 +1343,11 @@ function buildCompanionGeometry(
     }
 
     // Generate inner wall for the combined profile
-    const innerWall = genInner(combinedOuter, design.vessel.wallThicknessMm);
+    const companionWtFn = design.vessel.wallThicknessProfile?.length
+      ? wallThicknessFn(design.vessel.wallThicknessProfile)
+      : undefined;
+    const companionWt: number | ((normH: number) => number) = companionWtFn ?? design.vessel.wallThicknessMm;
+    const innerWall = genInner(combinedOuter, companionWt);
 
     results.push({
       outerPath: combinedOuter,
@@ -1358,6 +1366,9 @@ export function composeAssembly(
   const outerWall = resolveOuterWall(design);
   const { vessel } = design;
   const config = setConfig ?? design.setConfig;
+  const wtFn = vessel.wallThicknessProfile?.length
+    ? wallThicknessFn(vessel.wallThicknessProfile)
+    : undefined;
 
   const profiles: RenderedProfile[] = [];
 
@@ -1365,7 +1376,7 @@ export function composeAssembly(
     const count = Math.max(config.count, 1);
     // Build the base profile to measure the actual maximum inner-wall inset,
     // which varies due to taper and floor fillet in genInner.
-    const base = buildSingleProfile(outerWall, vessel.wallThicknessMm, vessel.floorThicknessMm, 1, 0, '', 0);
+    const base = buildSingleProfile(outerWall, vessel.wallThicknessMm, vessel.floorThicknessMm, 1, 0, '', 0, wtFn);
     let maxInset = 0;
     const len = Math.min(base.outerWall.length, base.innerWall.length);
     for (let j = 0; j < len; j++) {
@@ -1382,6 +1393,7 @@ export function composeAssembly(
           0,
           `${i + 1} of ${count}`,
           rOffset,
+          wtFn,
         ),
       );
     }
@@ -1398,6 +1410,8 @@ export function composeAssembly(
           1,
           stackOffset * i,
           `${i + 1} of ${count}`,
+          0,
+          wtFn,
         ),
       );
     }
@@ -1410,6 +1424,8 @@ export function composeAssembly(
         1,
         0,
         '1 of 1',
+        0,
+        wtFn,
       ),
     );
   }

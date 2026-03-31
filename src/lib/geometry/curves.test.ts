@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyInnerFillet, catmullRomResample, genInner, catmullRomPath } from './curves';
+import { applyInnerFillet, catmullRomResample, genInner, catmullRomPath, wallThicknessFn } from './curves';
 import type { ProfilePoint } from './types';
 
 describe('applyInnerFillet', () => {
@@ -73,6 +73,29 @@ describe('genInner', () => {
     }
   });
 
+  it('accepts a thickness function for variable wall thickness', () => {
+    const outer: ProfilePoint[] = [
+      [30, 0],
+      [40, 20],
+      [50, 40],
+      [55, 60],
+    ];
+    // Thick at base (10mm), thin at rim (3mm)
+    const wtFn = (normH: number) => 10 - 7 * normH;
+    const inner = genInner(outer, wtFn, 0);
+    expect(inner).toHaveLength(outer.length);
+    // Base should be inset by ~10mm
+    expect(outer[0][0] - inner[0][0]).toBeCloseTo(10, 0);
+    // Rim should be inset by ~3mm
+    const last = outer.length - 1;
+    expect(outer[last][0] - inner[last][0]).toBeCloseTo(3, 0);
+    // Mid-height should be between
+    const mid = Math.floor(outer.length / 2);
+    const midInset = outer[mid][0] - inner[mid][0];
+    expect(midInset).toBeGreaterThan(3);
+    expect(midInset).toBeLessThan(10);
+  });
+
   it('starts inner wall at floorY when floorY > 0', () => {
     const outer: ProfilePoint[] = [
       [30, 0],
@@ -89,6 +112,45 @@ describe('genInner', () => {
     }
     // The bottom-most inner point should be at floorY
     expect(inner[0][1]).toBeCloseTo(floorY, 5);
+  });
+});
+
+describe('wallThicknessFn', () => {
+  it('interpolates linearly between two points', () => {
+    const fn = wallThicknessFn([[0, 8], [1, 4]]);
+    expect(fn(0)).toBe(8);
+    expect(fn(1)).toBe(4);
+    expect(fn(0.5)).toBe(6);
+    expect(fn(0.25)).toBe(7);
+  });
+
+  it('handles three control points', () => {
+    const fn = wallThicknessFn([[0, 10], [0.5, 6], [1, 4]]);
+    expect(fn(0)).toBe(10);
+    expect(fn(0.5)).toBe(6);
+    expect(fn(1)).toBe(4);
+    expect(fn(0.25)).toBe(8); // midpoint between 10 and 6
+  });
+
+  it('clamps below first point and above last point', () => {
+    const fn = wallThicknessFn([[0.2, 8], [0.8, 4]]);
+    expect(fn(0)).toBe(8);
+    expect(fn(0.1)).toBe(8);
+    expect(fn(0.9)).toBe(4);
+    expect(fn(1)).toBe(4);
+  });
+
+  it('returns constant for single point', () => {
+    const fn = wallThicknessFn([[0.5, 7]]);
+    expect(fn(0)).toBe(7);
+    expect(fn(1)).toBe(7);
+  });
+
+  it('sorts unsorted input points', () => {
+    const fn = wallThicknessFn([[1, 4], [0, 8]]);
+    expect(fn(0)).toBe(8);
+    expect(fn(1)).toBe(4);
+    expect(fn(0.5)).toBe(6);
   });
 });
 

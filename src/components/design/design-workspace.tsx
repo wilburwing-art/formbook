@@ -118,6 +118,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
   const [exploded, setExploded] = useState(false);
   const [showShrinkage, setShowShrinkage] = useState(false);
   const [selectedGlazeKey, setSelectedGlazeKey] = useState<string | null>(null);
+  const [ghostProfileKey, setGhostProfileKey] = useState<string | null>(null);
 
   // Dev hook: expose dispatch for Playwright-driven automation
   const designRef = useRef(design);
@@ -307,19 +308,43 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                 />
               )}
               {activeView === 'profile' && (
-                <ElevationView
-                  assembly={assembly}
-                  profile={profile}
-                  wallThickness={design.vessel.wallThicknessMm}
-                  showShrinkage={showShrinkage}
-                  shrinkage={design.clayBody.shrinkage}
-                  showDims={showDims}
-                  design={design}
-                  volumes={volumes}
-                  formatDim={fmt}
-                  width={containerSize.width}
-                  height={containerSize.height}
-                />
+                <div className="flex flex-col items-center gap-2" style={{ maxWidth: containerSize.width }}>
+                  <div className="flex items-center gap-2" data-print-hide>
+                    <select
+                      value={ghostProfileKey ?? ''}
+                      onChange={(e) => setGhostProfileKey(e.target.value || null)}
+                      className="text-[11px] px-1.5 py-0.5 font-[family-name:var(--font-ibm-plex-mono)] bg-[var(--surface)] border border-[var(--border)] rounded-sm text-[var(--text-secondary)] outline-none"
+                    >
+                      <option value="">Compare to...</option>
+                      {Object.entries(PROFILES).map(([key, p]) => (
+                        <option key={key} value={key}>{p.name}</option>
+                      ))}
+                    </select>
+                    {ghostProfileKey && (
+                      <button
+                        onClick={() => setGhostProfileKey(null)}
+                        className="text-[11px] px-1.5 py-0.5 font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                  <ElevationView
+                    assembly={assembly}
+                    profile={profile}
+                    wallThickness={design.vessel.wallThicknessMm}
+                    showShrinkage={showShrinkage}
+                    shrinkage={design.clayBody.shrinkage}
+                    showDims={showDims}
+                    design={design}
+                    volumes={volumes}
+                    formatDim={fmt}
+                    ghostProfile={ghostProfileKey ? PROFILES[ghostProfileKey]?.outer.map((p): ProfilePoint => [p[0], p[1]]) : undefined}
+                    ghostLabel={ghostProfileKey ? PROFILES[ghostProfileKey]?.name : undefined}
+                    width={containerSize.width}
+                    height={containerSize.height}
+                  />
+                </div>
               )}
               {activeView === 'rendered' && (() => {
                 // Resolve which glaze to preview

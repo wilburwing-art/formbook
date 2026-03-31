@@ -10,8 +10,8 @@ import type { ProfilePoint } from './types';
 export interface VolumeProfile {
   /** Outer wall as [radius, height] pairs, floor-to-rim order. All in mm. */
   outer: ProfilePoint[];
-  /** Wall thickness in mm. */
-  wallThickness: number;
+  /** Wall thickness in mm, or function (normH: 0–1) => mm for variable. */
+  wallThickness: number | ((normH: number) => number);
   foot: {
     outerRadius: number;
     innerRadius: number;
@@ -61,7 +61,7 @@ export function computeVolumes(
   density: number = 1.8,
 ): VolumeOutput {
   const outer = p.outer;
-  const wt = p.wallThickness * scale;
+  const wtInput = p.wallThickness;
   const footH = p.foot.height * scale;
   const floorT = p.floor.thickness * scale;
   const footOR = p.foot.outerRadius * scale;
@@ -69,6 +69,12 @@ export function computeVolumes(
   const scaledOuter: ProfilePoint[] = outer.map(
     ([r, h]) => [r * scale, h * scale],
   );
+  const n = scaledOuter.length - 1;
+  // Resolve wall thickness at each point index
+  const wtAt = (i: number): number => {
+    const normH = n > 0 ? i / n : 0;
+    return (typeof wtInput === 'function' ? wtInput(normH) : wtInput) * scale;
+  };
 
   // Frustum volume for a conical section of a solid of revolution.
   // V = (pi/3) * |dh| * (r1^2 + r1*r2 + r2^2)
@@ -76,9 +82,6 @@ export function computeVolumes(
     (Math.PI / 3) * Math.abs(dh) * (r1 * r1 + r1 * r2 + r2 * r2);
 
   // Interior volume: sum of frustum slices along the inner wall.
-  // Inner wall radius = outer wall radius (no wall thickness subtracted here
-  // because the outer[] points already represent the inner profile boundary
-  // in the throwform convention).
   let interiorV = 0;
   const wallBaseR = scaledOuter[0][0];
   interiorV += frustumV(0, wallBaseR, 0.01);
@@ -93,11 +96,11 @@ export function computeVolumes(
   // Outer volume: foot ring + floor slab + outer wall.
   let outerV = 0;
   outerV += Math.PI * (footOR * footOR - footIR * footIR) * footH;
-  outerV += frustumV(footIR, wallBaseR + wt, floorT);
+  outerV += frustumV(footIR, wallBaseR + wtAt(0), floorT);
   for (let i = 1; i < scaledOuter.length; i++) {
     outerV += frustumV(
-      scaledOuter[i - 1][0] + wt,
-      scaledOuter[i][0] + wt,
+      scaledOuter[i - 1][0] + wtAt(i - 1),
+      scaledOuter[i][0] + wtAt(i),
       scaledOuter[i][1] - scaledOuter[i - 1][1],
     );
   }
@@ -135,9 +138,9 @@ export function computeVolumes(
     );
     // Outer wall surface
     glazeArea += surfSlice(
-      scaledOuter[i - 1][0] + wt,
+      scaledOuter[i - 1][0] + wtAt(i - 1),
       scaledOuter[i - 1][1],
-      scaledOuter[i][0] + wt,
+      scaledOuter[i][0] + wtAt(i),
       scaledOuter[i][1],
     );
   }

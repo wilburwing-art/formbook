@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PROFILES, validateCustomPoints } from './profiles';
+import { PROFILES, validateCustomPoints, hashProfileOuter } from './profiles';
 
 describe('PROFILES', () => {
   const profileKeys = Object.keys(PROFILES);
@@ -57,5 +57,34 @@ describe('validateCustomPoints', () => {
       [30, 20],
     ]);
     expect(result).toEqual({ valid: true });
+  });
+});
+
+describe('hashProfileOuter', () => {
+  it('returns a non-empty string', () => {
+    const hash = hashProfileOuter([[10, 0], [20, 10], [30, 20]]);
+    expect(typeof hash).toBe('string');
+    expect(hash.length).toBeGreaterThan(0);
+  });
+
+  it('returns the same hash for identical points', () => {
+    const points: [number, number][] = [[10, 0], [20, 10], [30, 20]];
+    expect(hashProfileOuter(points)).toBe(hashProfileOuter(points));
+  });
+
+  it('returns different hashes for different points', () => {
+    const a: [number, number][] = [[10, 0], [20, 10], [30, 20]];
+    const b: [number, number][] = [[10, 0], [20, 10], [30, 25]];
+    expect(hashProfileOuter(a)).not.toBe(hashProfileOuter(b));
+  });
+
+  it('is stable for each built-in profile', () => {
+    // Hashing the same profile twice should give the same result
+    for (const key of Object.keys(PROFILES)) {
+      const profile = PROFILES[key];
+      const h1 = hashProfileOuter(profile.outer);
+      const h2 = hashProfileOuter(profile.outer);
+      expect(h1).toBe(h2);
+    }
   });
 });

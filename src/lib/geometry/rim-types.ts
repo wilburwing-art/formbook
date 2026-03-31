@@ -81,6 +81,18 @@ export const RIM_TYPES = {
     icon: '\u2293',
     vessels: ['mug', 'cup', 'tumbler'],
   },
+  squared: {
+    name: 'Squared',
+    desc: 'Sharp flat top \u2014 architectural feel, crisp shadow line',
+    icon: '\u25A1',
+    vessels: ['mug', 'cup', 'tumbler', 'bowl', 'serving'],
+  },
+  beaded: {
+    name: 'Beaded',
+    desc: 'Small rounded bead at edge \u2014 decorative, strengthened lip',
+    icon: '\u25CB',
+    vessels: ['bowl', 'serving', 'plate', 'mug', 'cup'],
+  },
 } as const satisfies Record<string, RimTypeDef>;
 
 export type RimTypeKey = keyof typeof RIM_TYPES;
@@ -230,6 +242,28 @@ export function rimGeometry(
       return {
         path: `M${X(iR)},${ty(h)} L${X(iR)},${ty(stepH)} L${X(stepIR)},${ty(stepH)} L${X(stepIR)},${ty(topH)} L${X(oR)},${ty(topH)} L${X(oR)},${ty(h)}`,
         topH,
+      };
+    }
+
+    case 'squared': {
+      // Sharp flat top with slight chamfer on inner edge
+      const topH = h + lh;
+      const chamfer = lh * 0.15;
+      return {
+        path: `M${X(iR)},${ty(h)} L${X(iR)},${ty(topH - chamfer)} L${X(iR + wt * 0.1)},${ty(topH)} L${X(oR)},${ty(topH)} L${X(oR)},${ty(h)}`,
+        topH,
+      };
+    }
+
+    case 'beaded': {
+      // Small rounded bead sits on top of the wall
+      const beadR = lh * 0.45;
+      const beadCenterH = h + lh - beadR;
+      const beadCenterR = (iR + oR) / 2;
+      const topH = h + lh;
+      return {
+        path: `M${X(iR)},${ty(h)} L${X(iR)},${ty(beadCenterH)} C${X(iR)},${ty(topH + beadR * 0.3)} ${X(beadCenterR - wt * 0.1)},${ty(topH + beadR * 0.3)} ${X(beadCenterR)},${ty(topH + beadR * 0.3)} C${X(beadCenterR + wt * 0.1)},${ty(topH + beadR * 0.3)} ${X(oR)},${ty(topH + beadR * 0.3)} ${X(oR)},${ty(beadCenterH)} L${X(oR)},${ty(h)}`,
+        topH: topH + beadR * 0.3,
       };
     }
 

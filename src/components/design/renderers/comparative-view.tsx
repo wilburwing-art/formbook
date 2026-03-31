@@ -40,7 +40,7 @@ const FONT_SIZE = 10;
 const PADDING = 40;
 const GAP = 20;
 
-type CompareMode = 'variations' | 'library';
+type CompareMode = 'variations' | 'library' | 'overlay';
 
 interface Variation {
   label: string;
@@ -206,9 +206,9 @@ export function ComparativeView({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const library = useLibraryEntries();
 
-  // Load library entries when switching to library mode
+  // Load library entries when switching to library or overlay mode
   useEffect(() => {
-    if (mode === 'library') {
+    if (mode === 'library' || mode === 'overlay') {
       library.load();
     }
   }, [mode, library.load]);
@@ -222,7 +222,7 @@ export function ComparativeView({
   const items: Variation[] = useMemo(() => {
     if (mode === 'variations') return variations;
 
-    // Library mode: current + selected entries
+    // Library or overlay mode: current + selected entries
     const current: Variation = {
       label: design.meta.name || 'current',
       outerWall: assembly.profiles[0]?.outerWall ?? [],
@@ -249,8 +249,7 @@ export function ComparativeView({
 
     const n = items.length;
     const drawW = width - PADDING * 2;
-    const drawH = height - PADDING * 2 - 60; // leave room for labels and controls
-    const slotW = (drawW - GAP * (n - 1)) / n;
+    const drawH = height - PADDING * 2 - 60;
 
     // Find global max height and max radius for uniform scaling
     let globalMaxH = 0;
@@ -265,66 +264,124 @@ export function ComparativeView({
 
     if (globalMaxH <= 0 || globalMaxR <= 0) return null;
 
-    // Uniform scale: each form fits in slotW × drawH
-    const scaleX = slotW / (globalMaxR * 2.2);
-    const scaleY = drawH / (globalMaxH * 1.1);
-    const scale = Math.min(scaleX, scaleY);
-
     const elements: React.ReactElement[] = [];
-
-    // Baseline
     const baselineY = PADDING + drawH;
-    elements.push(
-      <line key="baseline"
-        x1={PADDING} y1={baselineY}
-        x2={width - PADDING} y2={baselineY}
-        stroke={INK_FAINT} strokeWidth={STROKE.construction.width} strokeDasharray={STROKE.construction.dash} />,
-    );
 
-    items.forEach((item, i) => {
-      if (item.outerWall.length < 2) return;
+    if (mode === 'overlay') {
+      // Overlay mode: all profiles on same axes, centered
+      const centerX = width / 2;
+      const scaleX = drawW / (globalMaxR * 2.2);
+      const scaleY = drawH / (globalMaxH * 1.1);
+      const scale = Math.min(scaleX, scaleY);
 
-      const slotX = PADDING + i * (slotW + GAP) + slotW / 2;
-      const baseH = item.outerWall[0][1];
-
-      const tx = (r: number) => slotX + r * scale;
-      const ty = (h: number) => baselineY - (h - baseH) * scale;
-
-      const sil = buildSilhouettePaths(item.outerWall, tx, ty);
-
-      const strokeW = item.isCurrent ? STROKE.outline.width : STROKE.structural.width;
-      const color = item.isCurrent ? INK : INK_LIGHT;
-
+      // Baseline
       elements.push(
-        <path key={`r-${i}`} d={sil.rightPath} fill="none" stroke={color} strokeWidth={strokeW} />,
-        <path key={`l-${i}`} d={sil.leftPath} fill="none" stroke={color} strokeWidth={strokeW} />,
-        <line key={`b-${i}`} {...sil.baseLine} stroke={color} strokeWidth={strokeW} />,
-      );
-
-      // Centerline
-      const topY = ty(item.outerWall[item.outerWall.length - 1][1]);
-      elements.push(
-        <line key={`cl-${i}`} x1={slotX} y1={baselineY} x2={slotX} y2={topY}
+        <line key="baseline"
+          x1={PADDING} y1={baselineY}
+          x2={width - PADDING} y2={baselineY}
           stroke={INK_FAINT} strokeWidth={STROKE.construction.width} strokeDasharray={STROKE.construction.dash} />,
       );
 
-      // Label
+      // Centerline
       elements.push(
-        <text key={`lbl-${i}`} x={slotX} y={baselineY + 16}
-          fill={item.isCurrent ? INK : INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY}
-          textAnchor="middle" fontWeight={item.isCurrent ? 600 : 400}>
-          {item.label}
-        </text>,
+        <line key="cl" x1={centerX} y1={baselineY} x2={centerX} y2={PADDING}
+          stroke={INK_FAINT} strokeWidth={STROKE.construction.width} strokeDasharray={STROKE.construction.dash} />,
       );
 
-      // Dimensions
+      // Render non-current items first (behind), then current on top
+      const sorted = [...items].sort((a, b) => (a.isCurrent ? 1 : 0) - (b.isCurrent ? 1 : 0));
+
+      sorted.forEach((item, i) => {
+        if (item.outerWall.length < 2) return;
+        const baseH = item.outerWall[0][1];
+        const tx = (r: number) => centerX + r * scale;
+        const ty = (h: number) => baselineY - (h - baseH) * scale;
+        const sil = buildSilhouettePaths(item.outerWall, tx, ty);
+
+        const strokeW = item.isCurrent ? STROKE.outline.width : STROKE.construction.width;
+        const color = item.isCurrent ? INK : INK_LIGHT;
+        const opacity = item.isCurrent ? 1 : 0.35;
+
+        elements.push(
+          <path key={`r-${i}`} d={sil.rightPath} fill="none" stroke={color} strokeWidth={strokeW} opacity={opacity} />,
+          <path key={`l-${i}`} d={sil.leftPath} fill="none" stroke={color} strokeWidth={strokeW} opacity={opacity} />,
+          <line key={`b-${i}`} {...sil.baseLine} stroke={color} strokeWidth={strokeW} opacity={opacity} />,
+        );
+      });
+
+      // Labels listed below
+      let labelY = baselineY + 14;
+      for (const item of items) {
+        const weight = item.isCurrent ? 600 : 400;
+        const color = item.isCurrent ? INK : INK_LIGHT;
+        elements.push(
+          <text key={`lbl-${item.label}`} x={centerX} y={labelY}
+            fill={color} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY}
+            textAnchor="middle" fontWeight={weight}>
+            {item.label} ({fmt(item.rimDiameterMm)} x {fmt(item.heightMm)})
+          </text>,
+        );
+        labelY += 14;
+      }
+    } else {
+      // Side-by-side mode (variations or library)
+      const slotW = (drawW - GAP * (n - 1)) / n;
+      const scaleX = slotW / (globalMaxR * 2.2);
+      const scaleY = drawH / (globalMaxH * 1.1);
+      const scale = Math.min(scaleX, scaleY);
+
       elements.push(
-        <text key={`dim-${i}`} x={slotX} y={baselineY + 28}
-          fill={INK_LIGHT} fontSize={9} fontFamily={FONT_FAMILY} textAnchor="middle">
-          {fmt(item.rimDiameterMm)} x {fmt(item.heightMm)}
-        </text>,
+        <line key="baseline"
+          x1={PADDING} y1={baselineY}
+          x2={width - PADDING} y2={baselineY}
+          stroke={INK_FAINT} strokeWidth={STROKE.construction.width} strokeDasharray={STROKE.construction.dash} />,
       );
-    });
+
+      items.forEach((item, i) => {
+        if (item.outerWall.length < 2) return;
+
+        const slotX = PADDING + i * (slotW + GAP) + slotW / 2;
+        const baseH = item.outerWall[0][1];
+
+        const tx = (r: number) => slotX + r * scale;
+        const ty = (h: number) => baselineY - (h - baseH) * scale;
+
+        const sil = buildSilhouettePaths(item.outerWall, tx, ty);
+
+        const strokeW = item.isCurrent ? STROKE.outline.width : STROKE.structural.width;
+        const color = item.isCurrent ? INK : INK_LIGHT;
+
+        elements.push(
+          <path key={`r-${i}`} d={sil.rightPath} fill="none" stroke={color} strokeWidth={strokeW} />,
+          <path key={`l-${i}`} d={sil.leftPath} fill="none" stroke={color} strokeWidth={strokeW} />,
+          <line key={`b-${i}`} {...sil.baseLine} stroke={color} strokeWidth={strokeW} />,
+        );
+
+        // Centerline
+        const topY = ty(item.outerWall[item.outerWall.length - 1][1]);
+        elements.push(
+          <line key={`cl-${i}`} x1={slotX} y1={baselineY} x2={slotX} y2={topY}
+            stroke={INK_FAINT} strokeWidth={STROKE.construction.width} strokeDasharray={STROKE.construction.dash} />,
+        );
+
+        // Label
+        elements.push(
+          <text key={`lbl-${i}`} x={slotX} y={baselineY + 16}
+            fill={item.isCurrent ? INK : INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY}
+            textAnchor="middle" fontWeight={item.isCurrent ? 600 : 400}>
+            {item.label}
+          </text>,
+        );
+
+        // Dimensions
+        elements.push(
+          <text key={`dim-${i}`} x={slotX} y={baselineY + 28}
+            fill={INK_LIGHT} fontSize={9} fontFamily={FONT_FAMILY} textAnchor="middle">
+            {fmt(item.rimDiameterMm)} x {fmt(item.heightMm)}
+          </text>,
+        );
+      });
+    }
 
     // View label
     elements.push(
@@ -335,7 +392,7 @@ export function ComparativeView({
     );
 
     return elements;
-  }, [items, width, height, fmt]);
+  }, [items, width, height, fmt, mode]);
 
   const toggleEntry = (id: string) => {
     setSelectedIds((prev) => {
@@ -366,10 +423,18 @@ export function ComparativeView({
         >
           Library
         </button>
+        <button
+          onClick={() => setMode('overlay')}
+          className={`text-[12px] px-3 py-1 font-[family-name:var(--font-ibm-plex-mono)] transition-colors cursor-pointer ${
+            mode === 'overlay' ? 'bg-[var(--ink)] text-[var(--paper)]' : 'text-[var(--text-secondary)] hover:bg-[var(--border)]'
+          }`}
+        >
+          Overlay
+        </button>
       </div>
 
       {/* Library entry picker */}
-      {mode === 'library' && (
+      {(mode === 'library' || mode === 'overlay') && (
         <div className="flex flex-wrap gap-1.5 justify-center max-w-full px-2" data-print-hide>
           {library.loading && (
             <span className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">

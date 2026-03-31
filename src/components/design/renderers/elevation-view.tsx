@@ -18,6 +18,10 @@ interface ElevationViewProps {
   design?: PotteryDesign;
   volumes?: VolumeResult;
   formatDim?: (mm: number) => string;
+  /** Ghost profile for comparison overlay (rendered behind main form). */
+  ghostProfile?: ProfilePoint[];
+  /** Label for the ghost profile (e.g., profile name). */
+  ghostLabel?: string;
   width?: number;
   height?: number;
   className?: string;
@@ -54,6 +58,8 @@ export function ElevationView({
   design,
   volumes,
   formatDim,
+  ghostProfile,
+  ghostLabel,
   width = 600,
   height = 600,
   className,
@@ -156,6 +162,53 @@ export function ElevationView({
         strokeDasharray={STROKE.construction.dash}
       />,
     );
+
+    // Ghost profile overlay (behind main form)
+    if (ghostProfile && ghostProfile.length >= 2) {
+      const ghostMaxH = ghostProfile[ghostProfile.length - 1][1];
+      const ghostMinH = ghostProfile[0][1];
+      const ghostH = ghostMaxH - ghostMinH;
+      const ghostMaxR = Math.max(...ghostProfile.map(([r]) => r));
+
+      // Scale ghost to match current form's height, preserving aspect ratio
+      const ghostScaleY = profileH / ghostH;
+      const ghostScaleR = ghostScaleY; // preserve aspect ratio
+
+      const scaledGhost: ProfilePoint[] = ghostProfile.map(([r, h]): ProfilePoint => [
+        r * ghostScaleR,
+        ghostMinH + (h - ghostMinH) * ghostScaleY,
+      ]);
+
+      // Adjust vertical position to align bases
+      const ghostBaseH = scaledGhost[0][1];
+      const offsetH = minH - ghostBaseH;
+      const alignedGhost: ProfilePoint[] = scaledGhost.map(([r, h]): ProfilePoint => [r, h + offsetH]);
+
+      const ghostRightD = catmullRomPath(alignedGhost, tx, ty);
+      const ghostLeftD = catmullRomPath(alignedGhost, txMirror, ty);
+      const ghostBaseR = alignedGhost[0][0];
+      const ghostBaseHAligned = alignedGhost[0][1];
+
+      constructionEls.push(
+        <path key="ghost-r" d={ghostRightD} fill="none" stroke="var(--ink-faint)" strokeWidth={STROKE.construction.width} strokeDasharray="6 3" />,
+        <path key="ghost-l" d={ghostLeftD} fill="none" stroke="var(--ink-faint)" strokeWidth={STROKE.construction.width} strokeDasharray="6 3" />,
+        <line key="ghost-base" x1={txMirror(ghostBaseR)} y1={ty(ghostBaseHAligned)} x2={tx(ghostBaseR)} y2={ty(ghostBaseHAligned)}
+          stroke="var(--ink-faint)" strokeWidth={STROKE.construction.width} strokeDasharray="6 3" />,
+      );
+
+      // Ghost label
+      if (ghostLabel) {
+        const ghostTopH = alignedGhost[alignedGhost.length - 1][1];
+        const ghostTopR = alignedGhost[alignedGhost.length - 1][0] * ghostScaleR;
+        annotationEls.push(
+          <text key="ghost-label"
+            x={tx(ghostMaxR * ghostScaleR) + 8} y={ty(ghostTopH) + 4}
+            fill="var(--ink-faint)" fontSize={9} fontFamily={FONT_FAMILY}>
+            {ghostLabel}
+          </text>,
+        );
+      }
+    }
 
     // Outer wall silhouette — right side
     const rightD = catmullRomPath(outerWall, tx, ty);

@@ -8,6 +8,7 @@ import type {
   DesignAction,
   HandleStyle,
   HandleComponent,
+  HandleCrossSection,
   Point,
 } from '@/lib/geometry/types';
 
@@ -108,7 +109,7 @@ export function HandlePanel({ design, dispatch }: PanelProps) {
     setHandle({ ...handle, ...updates });
   }
 
-  function patchLoop(field: string, value: number) {
+  function patchLoop(field: string, value: number | string) {
     if (!handle) return;
     setHandle({
       ...handle,
@@ -116,6 +117,7 @@ export function HandlePanel({ design, dispatch }: PanelProps) {
         projectionMm: handle.loopParams?.projectionMm ?? 25,
         widthMm: handle.loopParams?.widthMm ?? 15,
         thicknessMm: handle.loopParams?.thicknessMm ?? 8,
+        ...handle.loopParams,
         [field]: value,
       },
     });
@@ -232,6 +234,26 @@ export function HandlePanel({ design, dispatch }: PanelProps) {
                 step={0.5}
                 onChange={(v) => patchLoop('thicknessMm', v)}
               />
+              <div className="flex flex-col gap-1">
+                <span className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
+                  Cross-section
+                </span>
+                <div className="flex gap-1">
+                  {(['round', 'oval', 'flat', 'D-section'] as HandleCrossSection[]).map((cs) => (
+                    <button
+                      key={cs}
+                      onClick={() => patchLoop('crossSection', cs)}
+                      className={`text-[11px] px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] cursor-pointer transition-colors ${
+                        (handle.loopParams?.crossSection ?? 'oval') === cs
+                          ? 'bg-[var(--ink)] text-[var(--paper)]'
+                          : 'text-[var(--text-secondary)] hover:text-[var(--text)]'
+                      }`}
+                    >
+                      {cs}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </>
           )}
           {usesLugParams && (

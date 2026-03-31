@@ -479,3 +479,44 @@ describe('createDefaultDesign', () => {
     expect(design.meta.updatedAt).toBeTruthy();
   });
 });
+
+describe('variable wall thickness', () => {
+  it('wallThicknessProfile produces variable inner wall', () => {
+    const design = makeDesign({
+      vessel: {
+        ...createDefaultDesign().vessel,
+        wallThicknessProfile: [[0, 8], [1, 3]],
+      },
+    });
+    const result = composeAssembly(design);
+    const outer = result.profiles[0].outerWall;
+    const inner = result.profiles[0].innerWall;
+
+    // Inner wall should exist with variable inset
+    expect(inner.length).toBeGreaterThan(0);
+
+    // Measure insets at multiple heights — inner wall may start above
+    // the outer wall base due to floor clipping, so compare at matching heights
+    const insets: number[] = [];
+    for (let i = 0; i < inner.length; i++) {
+      // Find closest outer wall point by height
+      const ih = inner[i][1];
+      let closest = 0;
+      let minDist = Infinity;
+      for (let j = 0; j < outer.length; j++) {
+        const d = Math.abs(outer[j][1] - ih);
+        if (d < minDist) { minDist = d; closest = j; }
+      }
+      insets.push(outer[closest][0] - inner[i][0]);
+    }
+    // Insets should generally decrease from bottom to top
+    expect(insets[0]).toBeGreaterThan(insets[insets.length - 1]);
+  });
+
+  it('absent wallThicknessProfile uses uniform thickness', () => {
+    const design = makeDesign();
+    // No wallThicknessProfile set
+    const result = composeAssembly(design);
+    expect(result.profiles[0].innerWall.length).toBeGreaterThan(0);
+  });
+});

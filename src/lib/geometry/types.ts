@@ -30,11 +30,17 @@ export interface DesignMeta {
 
 export interface VesselComponent {
   profileKey: string;               // key into PROFILES, or 'custom'
+  /** Hash of the profile's outer wall at save time. Used to detect geometry
+   *  changes in the profile library between saves. */
+  profileHash?: string;
   customPoints?: Point[];
   heightMm: number;
   rimDiameterMm: number;
   baseDiameterMm: number;
   wallThicknessMm: number;
+  /** Variable wall thickness: [[normHeight 0–1, thicknessMm], ...].
+   *  Overrides uniform wallThicknessMm when present. Linearly interpolated. */
+  wallThicknessProfile?: [number, number][];
   floorThicknessMm: number;
   interiorDepthMm: number;
   perforations?: PerforationConfig;
@@ -124,10 +130,14 @@ export interface HandleComponent {
   customOuterPoints?: Point[];      // overrides style-based outerPath when present
 }
 
+export type HandleCrossSection = 'round' | 'oval' | 'flat' | 'D-section';
+
 export interface LoopParams {
   projectionMm: number;
   widthMm: number;
   thicknessMm: number;
+  /** Cross-section shape of the handle body. Default: 'oval'. */
+  crossSection?: HandleCrossSection;
 }
 
 export interface LugParams {

@@ -58,6 +58,8 @@ export interface ProfileData {
   rimLip: { height: number; overhang: number };
   /** Outer wall profile as [radius, height] pairs from foot to rim. */
   outer: ProfilePoint[];
+  /** Brand/product this profile was validated against (e.g. "Le Creuset 7oz ramekin"). */
+  brandReference?: string;
   /** Whether this profile is user-editable. */
   custom?: boolean;
 }
@@ -518,4 +520,21 @@ export function validateCustomPoints(
   }
 
   return { valid: true };
+}
+
+/**
+ * Computes a short hash of a profile's outer wall geometry.
+ * Used to detect when a profile definition has changed between saves.
+ */
+export function hashProfileOuter(outer: readonly ProfilePoint[]): string {
+  // Simple FNV-1a 32-bit hash of point coordinates rounded to 1 decimal
+  let hash = 0x811c9dc5;
+  for (const [r, h] of outer) {
+    const str = `${Math.round(r * 10)},${Math.round(h * 10)};`;
+    for (let i = 0; i < str.length; i++) {
+      hash ^= str.charCodeAt(i);
+      hash = Math.imul(hash, 0x01000193);
+    }
+  }
+  return (hash >>> 0).toString(36);
 }

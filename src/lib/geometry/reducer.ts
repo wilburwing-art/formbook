@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 
 import type { PotteryDesign, DesignAction, SetConfig, CompanionComponent } from './types';
-import { PROFILES } from './profiles';
+import { PROFILES, hashProfileOuter } from './profiles';
 import { CLAY_BODIES } from './clay-bodies';
 import { GLAZES } from './glazes';
 import { FIRING_SCHEDULES } from './firing-schedules';
@@ -37,6 +37,7 @@ export function designReducer(
         vessel: {
           ...state.vessel,
           profileKey: action.profileKey,
+          profileHash: hashProfileOuter(profile.outer),
           customPoints,
           rimDiameterMm: profile.rimDiameter,
           wallThicknessMm: profile.wallThickness,
