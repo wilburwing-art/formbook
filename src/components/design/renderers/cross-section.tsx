@@ -767,6 +767,20 @@ function renderFoot(
     );
   }
 
+  // Drain flange collar (pourover/dripper)
+  if (foot.drainFlangePath && foot.drainFlangePath.length >= 2) {
+    const d = polylinePath(foot.drainFlangePath, tx, ty);
+    structural.push(
+      <path
+        key="foot-drain-flange"
+        d={d}
+        fill="none"
+        stroke={INK}
+        strokeWidth={STROKE.structural.width}
+      />,
+    );
+  }
+
   // Pedestal stem (Gap 1)
   if (foot.style === 'pedestal' && foot.pedestalPath) {
     const d = catmullRomPath(foot.pedestalPath, tx, ty);

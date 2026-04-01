@@ -83,16 +83,20 @@ export function resolveOuterWall(design: PotteryDesign): ProfilePoint[] {
 function buildFloorLine(
   innerWall: ProfilePoint[],
   outerWall: ProfilePoint[],
+  holeRadius: number = 0,
 ): ProfilePoint[] {
   if (innerWall.length === 0 || outerWall.length === 0) return [];
   const innerBottom = innerWall[0];
   const outerBottom = outerWall[0];
   // Trace the complete floor cross-section:
-  // interior surface → centerline → exterior bottom surface → outer wall base
+  // interior surface → hole edge (or centerline) → exterior bottom → outer wall base
+  // When holeRadius > 0 the floor stops at the hole edge instead of the centerline,
+  // leaving the drain hole visible in cross-section.
+  const edge = Math.min(holeRadius, innerBottom[0]);
   return [
     [innerBottom[0], innerBottom[1]],   // inner wall bottom (right edge of interior floor)
-    [0, innerBottom[1]],                // centerline at interior floor level
-    [0, outerBottom[1]],                // centerline at exterior floor level
+    [edge, innerBottom[1]],             // hole edge at interior floor level
+    [edge, outerBottom[1]],             // hole edge at exterior floor level
     [outerBottom[0], outerBottom[1]],    // outer wall base (connects to outer wall path)
   ];
 }
@@ -164,6 +168,16 @@ function buildFootGeometry(design: PotteryDesign): FootGeometry {
     outerPath,
     innerPath,
   };
+
+  // Drain flange: collar extending below the puck around the drain hole (pourover/dripper)
+  if (foot.drainFlangeMm && foot.drainFlangeMm > 0 && innerR > 0) {
+    const flangeBottom = -h - foot.drainFlangeMm;
+    result.drainFlangePath = [
+      [innerR, -h],            // top of flange (bottom of puck at inner edge)
+      [innerR, flangeBottom],   // flange wall
+      [0, flangeBottom],        // base of flange to center
+    ];
+  }
 
   if (foot.style === 'pedestal' && foot.pedestalParams) {
     const pp = foot.pedestalParams;
@@ -1277,6 +1291,7 @@ function buildSingleProfile(
   label: string,
   radiusOffset: number = 0,
   wallThicknessFnOpt?: (normH: number) => number,
+  holeRadius: number = 0,
 ): RenderedProfile {
   const scaled: ProfilePoint[] = outerWall.map(([r, h]) => [r * scale + radiusOffset, h * scale]);
   const floorY = scaled[0][1] + floorThicknessMm * scale;
@@ -1284,7 +1299,7 @@ function buildSingleProfile(
     ? (normH: number) => wallThicknessFnOpt(normH) * scale
     : wallThicknessMm * scale;
   const innerWall = genInner(scaled, wtArg, 5, floorY);
-  const floorLine = buildFloorLine(innerWall, scaled);
+  const floorLine = buildFloorLine(innerWall, scaled, holeRadius);
   const rimPath = buildRimPoints(scaled, innerWall);
 
   return {
@@ -1398,6 +1413,12 @@ export function composeAssembly(
     ? wallThicknessFn(vessel.wallThicknessProfile)
     : undefined;
 
+  // Compute drain hole radius: when the foot inner opening is narrower than
+  // the vessel interior floor, the floor should stop at the hole edge.
+  const footInnerR = design.foot.style !== 'flat' ? design.foot.innerDiameterMm / 2 : 0;
+  const baseOuterR = outerWall.length > 0 ? outerWall[0][0] : 0;
+  const holeRadius = footInnerR > 0 && footInnerR < baseOuterR ? footInnerR : 0;
+
   const profiles: RenderedProfile[] = [];
 
   if (config?.mode === 'nesting') {
@@ -1422,6 +1443,7 @@ export function composeAssembly(
           `${i + 1} of ${count}`,
           rOffset,
           wtFn,
+          i === 0 ? holeRadius : 0,
         ),
       );
     }
@@ -1440,6 +1462,7 @@ export function composeAssembly(
           `${i + 1} of ${count}`,
           0,
           wtFn,
+          i === 0 ? holeRadius : 0,
         ),
       );
     }
@@ -1454,6 +1477,7 @@ export function composeAssembly(
         '1 of 1',
         0,
         wtFn,
+        holeRadius,
       ),
     );
   }

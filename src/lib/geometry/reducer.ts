@@ -51,6 +51,7 @@ export function designReducer(
           heightMm: profile.foot.height,
           diameterMm: profile.foot.outerRadius * 2,
           innerDiameterMm: profile.foot.innerRadius * 2,
+          drainFlangeMm: profile.foot.drainFlangeMm,
         },
         rim: {
           ...state.rim,
@@ -209,6 +210,25 @@ export function designReducer(
         ...state,
         firedPhotos: photos.length > 0 ? photos : undefined,
         firedPhotoUrl: photos[0] ?? undefined,
+        meta: { ...state.meta, updatedAt: now() },
+      };
+    }
+
+    case 'ADD_INSPO_PHOTO': {
+      const photos = [...(state.inspoPhotos ?? []), action.path];
+      return {
+        ...state,
+        inspoPhotos: photos,
+        meta: { ...state.meta, updatedAt: now() },
+      };
+    }
+
+    case 'REMOVE_INSPO_PHOTO': {
+      const photos = [...(state.inspoPhotos ?? [])];
+      photos.splice(action.index, 1);
+      return {
+        ...state,
+        inspoPhotos: photos.length > 0 ? photos : undefined,
         meta: { ...state.meta, updatedAt: now() },
       };
     }

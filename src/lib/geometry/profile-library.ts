@@ -45,6 +45,7 @@ function lib(
     footHeight?: number;
     rimLipHeight?: number;
     rimLipOverhang?: number;
+    drainFlange?: number;
     brandReference?: string;
   },
 ): ProfileData {
@@ -64,6 +65,7 @@ function lib(
       outerRadius: opts.footOuter ?? opts.rimDiameter * footDef.outerFrac,
       innerRadius: opts.footInner ?? opts.rimDiameter * footDef.innerFrac,
       height: opts.footHeight ?? footDef.height,
+      ...(opts.drainFlange != null ? { drainFlangeMm: opts.drainFlange } : {}),
     },
     rimLip: {
       height: opts.rimLipHeight ?? 2,
@@ -1189,7 +1191,7 @@ export const LIBRARY_PROFILES: Record<string, ProfileData> = {
       [48, 82],
     ],
     { rimDiameter: 95, wallThickness: 4, interiorDepth: 72, floorThickness: 5,
-      footOuter: 16, footInner: 12, footHeight: 2 ,
+      footOuter: 16, footInner: 12, footHeight: 2, drainFlange: 5,
       brandReference: 'Hario V60-01 Ceramic'},
   ),
 
@@ -1200,7 +1202,7 @@ export const LIBRARY_PROFILES: Record<string, ProfileData> = {
       [52, 73], [57.5, 84], [62.5, 93], [66, 101], [68.5, 108], [69.5, 111],
     ],
     { rimDiameter: 137, wallThickness: 3, interiorDepth: 75.6, floorThickness: 3,
-      footOuter: 40, footInner: 17.5, footHeight: 8, rimLipHeight: 2, rimLipOverhang: 1 ,
+      footOuter: 40, footInner: 17.5, footHeight: 8, drainFlange: 8, rimLipHeight: 2, rimLipOverhang: 1,
       brandReference: 'Hario V60-03'},
   ),
 

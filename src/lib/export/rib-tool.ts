@@ -434,6 +434,11 @@ export function generateRibPolygon(
     points.push([-sweep, innerWall[i][1]]);
   }
 
+  // Mirror horizontally: negate all X so the curved profile edge is on the right
+  for (let i = 0; i < points.length; i++) {
+    points[i] = [-points[i][0], points[i][1]];
+  }
+
   const allX = points.map(([x]) => x);
   const allY = points.map(([, y]) => y);
   const minX = Math.min(...allX);

@@ -53,7 +53,7 @@ export interface ProfileData {
   /** Floor configuration. */
   floor: { thickness: number };
   /** Foot ring configuration. */
-  foot: { outerRadius: number; innerRadius: number; height: number };
+  foot: { outerRadius: number; innerRadius: number; height: number; drainFlangeMm?: number };
   /** Rim lip configuration. */
   rimLip: { height: number; overhang: number };
   /** Outer wall profile as [radius, height] pairs from foot to rim. */

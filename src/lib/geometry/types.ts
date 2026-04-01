@@ -67,6 +67,7 @@ export interface FootComponent {
   heightMm: number;
   diameterMm: number;
   innerDiameterMm: number;
+  drainFlangeMm?: number;           // collar height below puck around drain hole (pourover/dripper)
   pedestalParams?: PedestalParams;  // active when style === 'pedestal' (Gap 1)
   customPath?: Point[];             // overrides style-based geometry when present
 }
@@ -376,6 +377,8 @@ export interface FootGeometry {
   pedestalPath?: ProfilePoint[];
   /** Base disc path for pedestal foot. */
   basePath?: ProfilePoint[];
+  /** Drain collar path extending below the puck (pourover/dripper). */
+  drainFlangePath?: ProfilePoint[];
 }
 
 export interface RimModification {
