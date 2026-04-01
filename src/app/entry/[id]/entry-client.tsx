@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { track } from '@vercel/analytics';
 import { createClient } from '@/lib/supabase/client';
 import { getPublicUrl } from '@/lib/supabase/storage';
+import { Avatar } from '@/components/avatar';
+import { useFollow } from '@/hooks/use-follow';
 
 interface EntryData {
   id: string;
@@ -19,7 +21,7 @@ interface EntryData {
   fired_photo_path: string | null;
   fired_photos: string[] | null;
   forked_from: string | null;
-  author: { username: string; display_name: string } | null;
+  author: { username: string; display_name: string; avatar_path: string | null } | null;
 }
 
 export default function EntryClient({ id }: { id: string }) {
@@ -38,6 +40,7 @@ export default function EntryClient({ id }: { id: string }) {
   const [inquirySending, setInquirySending] = useState(false);
   const [inquirySent, setInquirySent] = useState(false);
   const [ribPreset, setRibPreset] = useState('laser-delrin');
+  const { isFollowing, toggleFollow, isAuthenticated: followAuthed } = useFollow(entry?.user_id ?? null);
 
   useEffect(() => {
     async function load() {
@@ -54,7 +57,7 @@ export default function EntryClient({ id }: { id: string }) {
         .select(`
           id, user_id, name, design, composed_svg, updated_at, created_at,
           inspiration_url, fired_photo_path, fired_photos, forked_from,
-          profiles!entries_profile_id_fkey ( username, display_name )
+          profiles!entries_profile_id_fkey ( username, display_name, avatar_path )
         `)
         .eq('id', id)
         .eq('is_public', true)
@@ -81,7 +84,7 @@ export default function EntryClient({ id }: { id: string }) {
         setBookmarked(!!bm);
       }
 
-      const profile = data.profiles as unknown as { username: string; display_name: string } | null;
+      const profile = data.profiles as unknown as { username: string; display_name: string; avatar_path: string | null } | null;
       const forkedFrom = (data as Record<string, unknown>).forked_from as string | null;
       setEntry({
         id: data.id,
@@ -296,12 +299,23 @@ export default function EntryClient({ id }: { id: string }) {
         </button>
         <div className="flex items-center gap-2 text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
           {entry.author && (
-            <Link
-              href={`/profile/${entry.author.username}`}
-              className="text-[var(--accent)] underline"
-            >
-              {entry.author.display_name || entry.author.username}
-            </Link>
+            <span className="flex items-center gap-2">
+              <Link
+                href={`/profile/${entry.author.username}`}
+                className="flex items-center gap-1.5 text-[var(--accent)] underline"
+              >
+                <Avatar avatarPath={entry.author.avatar_path} displayName={entry.author.display_name || entry.author.username} size="sm" />
+                {entry.author.display_name || entry.author.username}
+              </Link>
+              {!isOwner && followAuthed && (
+                <button
+                  onClick={toggleFollow}
+                  className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] hover:underline cursor-pointer"
+                >
+                  {isFollowing ? 'Following' : 'Follow'}
+                </button>
+              )}
+            </span>
           )}
           <span>{new Date(entry.created_at).toLocaleDateString()}</span>
         </div>

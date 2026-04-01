@@ -29,7 +29,7 @@ export default function FeedPage() {
         .from('entries')
         .select(`
           id, name, design, composed_svg, fired_photo_path, updated_at, lifecycle_stage,
-          profiles!entries_profile_id_fkey ( username, display_name )
+          profiles!entries_profile_id_fkey ( username, display_name, avatar_path )
         `)
         .eq('is_public', true)
         .order('updated_at', { ascending: false })
@@ -38,7 +38,7 @@ export default function FeedPage() {
       if (data) {
         setEntries(
           data.map((row) => {
-            const profile = row.profiles as unknown as { username: string; display_name: string } | null;
+            const profile = row.profiles as unknown as { username: string; display_name: string; avatar_path: string | null } | null;
             const design = row.design as Record<string, unknown>;
             const vessel = design.vessel as Record<string, unknown> | undefined;
             const clayBody = design.clayBody as Record<string, unknown> | undefined;
@@ -53,7 +53,7 @@ export default function FeedPage() {
               lifecycle_stage: (row as Record<string, unknown>).lifecycle_stage as string | undefined,
               category: vessel?.profileKey as string | undefined,
               clay_name: clayBody?.name as string | undefined,
-              author: profile ? { username: profile.username, display_name: profile.display_name } : undefined,
+              author: profile ? { username: profile.username, display_name: profile.display_name, avatar_path: profile.avatar_path } : undefined,
             };
           }),
         );

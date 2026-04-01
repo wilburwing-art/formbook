@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getPublicUrl } from '@/lib/supabase/storage';
 import { STAGE_LABELS, STAGE_COLORS, type LifecycleStage } from '@/lib/geometry/types';
+import { Avatar } from '@/components/avatar';
 
 export interface EntryCardData {
   id: string;
@@ -13,7 +14,7 @@ export interface EntryCardData {
   updated_at: string;
   design: Record<string, unknown>;
   lifecycle_stage?: string;
-  author?: { username: string; display_name: string };
+  author?: { username: string; display_name: string; avatar_path?: string | null };
 }
 
 interface EntryCardProps {
@@ -115,8 +116,9 @@ export function EntryCard({
             {showAuthor && entry.author && (
               <button
                 onClick={() => router.push(`/profile/${entry.author!.username}`)}
-                className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] underline cursor-pointer"
+                className="flex items-center gap-1 text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] underline cursor-pointer"
               >
+                <Avatar avatarPath={entry.author.avatar_path ?? null} displayName={entry.author.display_name || entry.author.username} size="sm" />
                 {entry.author.display_name || entry.author.username}
               </button>
             )}
