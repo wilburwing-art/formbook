@@ -199,7 +199,7 @@ function buildLidGeometry(design: PotteryDesign): LidGeometry | undefined {
   const topY = outerWall[outerWall.length - 1][1];
   const rimR = vessel.rimDiameterMm / 2;
   const wt = vessel.wallThicknessMm;
-  const lidWt = wt * 0.7;
+  const lidWt = params.lidWallThicknessMm ?? wt * 0.7;
   const iR = rimR - wt; // inner radius at rim
   const lipH = rim.lipHeightMm;
   const seatType: LidSeatType = params.seatType ?? 'cap';
@@ -214,21 +214,19 @@ function buildLidGeometry(design: PotteryDesign): LidGeometry | undefined {
   switch (seatType) {
     case 'gallery': {
       const galleryDepth = params.galleryDepthMm ?? 5;
-      const galleryWidth = wt * 0.5;
-      const galleryR = iR + galleryWidth; // outer edge of gallery shelf
+      const galleryWidth = Math.max(wt * 0.8, 3); // at least 3mm shelf
+      const galleryR = iR + galleryWidth;
       const rimTopY = topY + lipH;
 
-      // Lid drops into the gallery
       baseY = rimTopY - galleryDepth;
-      seatOuterR = galleryR - 0.5; // small clearance
-      // Lid seat: a short flange that sits on the gallery shelf
+      seatOuterR = galleryR - 0.5;
+      // Flange that drops into the gallery and sits on the shelf
       seatPath = [
         [seatOuterR, baseY],
         [seatOuterR, baseY - galleryDepth * 0.6],
         [seatOuterR - lidWt, baseY - galleryDepth * 0.6],
         [seatOuterR - lidWt, baseY],
       ];
-      // Gallery ledge cut into the vessel rim inner wall
       rimModification = {
         galleryPath: [
           [iR, rimTopY],
@@ -242,28 +240,32 @@ function buildLidGeometry(design: PotteryDesign): LidGeometry | undefined {
 
     case 'flange': {
       const flangeDepth = params.flangeDepthMm ?? 8;
-      const flangeR = iR - 1; // 1mm clearance inside inner wall
+      const flangeR = iR - 2; // 2mm clearance inside inner wall
+      const flangeWt = Math.max(lidWt, 2);
       baseY = topY + lipH;
       seatOuterR = rimR + params.overlapMm;
-      // Downward ring from lid underside
+      // Downward ring with inner step
       seatPath = [
         [flangeR, baseY],
         [flangeR, baseY - flangeDepth],
-        [flangeR - lidWt, baseY - flangeDepth],
-        [flangeR - lidWt, baseY],
+        [flangeR - flangeWt, baseY - flangeDepth],
+        [flangeR - flangeWt, baseY - flangeDepth * 0.3],
+        [flangeR - flangeWt * 0.5, baseY - flangeDepth * 0.3],
+        [flangeR - flangeWt * 0.5, baseY],
       ];
       break;
     }
 
     case 'inset': {
-      const insetDepth = params.overlapMm;
+      const insetDepth = params.insetDepthMm ?? 5;
       baseY = topY + lipH - insetDepth;
-      seatOuterR = iR - 1;
-      // Contact edge where lid meets inner wall
+      seatOuterR = iR - 0.5; // tight fit, 0.5mm clearance
+      // Rectangular step sitting inside the rim
       seatPath = [
+        [seatOuterR, baseY + insetDepth],
         [seatOuterR, baseY],
-        [seatOuterR, baseY + lidWt * 0.5],
-        [seatOuterR - lidWt, baseY + lidWt * 0.5],
+        [seatOuterR - lidWt, baseY],
+        [seatOuterR - lidWt, baseY + insetDepth],
       ];
       break;
     }
@@ -273,13 +275,12 @@ function buildLidGeometry(design: PotteryDesign): LidGeometry | undefined {
       const plugR = iR - 1;
       baseY = topY + lipH;
       seatOuterR = rimR + params.overlapMm;
-      // Solid cylindrical plug
+      // Hollow cylindrical plug
       seatPath = [
         [plugR, baseY],
         [plugR, baseY - plugDepth],
-        [plugR * 0.4, baseY - plugDepth],
-        [0, baseY - plugDepth + 2],
-        [0, baseY],
+        [plugR - lidWt, baseY - plugDepth],
+        [plugR - lidWt, baseY],
       ];
       break;
     }
@@ -288,12 +289,13 @@ function buildLidGeometry(design: PotteryDesign): LidGeometry | undefined {
     default: {
       baseY = topY + lipH;
       seatOuterR = rimR + params.overlapMm;
-      // Skirt that wraps over the outside of the rim
-      const skirtDepth = lipH * 0.7;
+      // Skirt wrapping over the rim — at least 5mm deep
+      const skirtDepth = Math.max(lipH * 1.2, 5);
       seatPath = [
         [seatOuterR, baseY],
         [seatOuterR, baseY - skirtDepth],
-        [seatOuterR - lidWt, baseY - skirtDepth],
+        [seatOuterR - 0.5, baseY - skirtDepth],
+        [seatOuterR - lidWt, baseY - skirtDepth + 1],
         [seatOuterR - lidWt, baseY],
       ];
       break;
@@ -309,19 +311,26 @@ function buildLidGeometry(design: PotteryDesign): LidGeometry | undefined {
     outerPath = params.customOuterPath.map((p): ProfilePoint => [p.x, p.y]);
   } else {
     switch (lid.style) {
-      case 'domed':
+      case 'domed': {
+        const c = params.domeCurvature ?? 0.5;
+        const midR = seatOuterR * (1 - c * 0.4);
+        const midY = baseY + h * (0.3 + c * 0.3);
+        const upperR = seatOuterR * (0.2 + (1 - c) * 0.3);
+        const upperY = baseY + h * (0.7 + c * 0.15);
         outerPath = [
           [seatOuterR, baseY],
-          [rimR * 0.8, baseY + h * 0.5],
-          [rimR * 0.4, baseY + h * 0.85],
+          [midR, midY],
+          [upperR, upperY],
           [0, baseY + h],
         ];
         break;
+      }
       case 'flat':
       default:
         outerPath = [
           [seatOuterR, baseY],
-          [seatOuterR, baseY + h * 0.3],
+          [seatOuterR, baseY + h * 0.15],
+          [seatOuterR - h * 0.2, baseY + h * 0.3],
           [0, baseY + h * 0.3],
         ];
         break;
@@ -341,50 +350,68 @@ function buildLidGeometry(design: PotteryDesign): LidGeometry | undefined {
   const knobStyle = params.knobStyle ?? 'button';
 
   let knobPath: ProfilePoint[];
+  let knobInnerPath: ProfilePoint[] | undefined;
   switch (knobStyle) {
     case 'mushroom':
       knobPath = [
-        [knobR * 0.3, knobBaseY],
-        [knobR * 0.25, knobBaseY + params.knobHeightMm * 0.5],
-        [knobR * 0.5, knobBaseY + params.knobHeightMm * 0.55],
-        [knobR * 1.1, knobBaseY + params.knobHeightMm * 0.6],
-        [knobR * 1.0, knobBaseY + params.knobHeightMm * 0.85],
+        [knobR * 0.35, knobBaseY],
+        [knobR * 0.35, knobBaseY + params.knobHeightMm * 0.45],
+        [knobR * 0.4, knobBaseY + params.knobHeightMm * 0.5],
+        [knobR * 1.3, knobBaseY + params.knobHeightMm * 0.55],
+        [knobR * 1.3, knobBaseY + params.knobHeightMm * 0.7],
+        [knobR * 1.0, knobBaseY + params.knobHeightMm * 0.9],
         [knobR * 0.4, knobTopY],
         [0, knobTopY],
       ];
       break;
-    case 'loop':
+    case 'loop': {
+      const loopWt = Math.max(knobR * 0.3, 2);
       knobPath = [
-        [knobR * 0.5, knobBaseY],
-        [knobR, knobBaseY + params.knobHeightMm * 0.3],
-        [knobR * 0.8, knobBaseY + params.knobHeightMm * 0.8],
-        [knobR * 0.3, knobTopY],
+        [knobR, knobBaseY],
+        [knobR, knobBaseY + params.knobHeightMm * 0.4],
+        [knobR * 0.7, knobBaseY + params.knobHeightMm * 0.85],
         [0, knobTopY],
       ];
+      const innerR = knobR - loopWt;
+      const innerH = params.knobHeightMm - loopWt;
+      if (innerR > 0 && innerH > 0) {
+        knobInnerPath = [
+          [innerR, knobBaseY],
+          [innerR, knobBaseY + innerH * 0.4],
+          [innerR * 0.6, knobBaseY + innerH * 0.85],
+          [0, knobBaseY + innerH],
+        ];
+      }
       break;
+    }
     case 'sculptural':
       knobPath = [
-        [knobR * 0.5, knobBaseY],
-        [knobR * 1.2, knobBaseY + params.knobHeightMm * 0.2],
-        [knobR * 1.3, knobBaseY + params.knobHeightMm * 0.5],
-        [knobR * 0.9, knobBaseY + params.knobHeightMm * 0.8],
-        [knobR * 0.3, knobTopY],
+        [knobR * 0.6, knobBaseY],
+        [knobR * 1.1, knobBaseY + params.knobHeightMm * 0.15],
+        [knobR * 0.7, knobBaseY + params.knobHeightMm * 0.35],
+        [knobR * 1.2, knobBaseY + params.knobHeightMm * 0.55],
+        [knobR * 0.8, knobBaseY + params.knobHeightMm * 0.75],
+        [knobR * 0.5, knobBaseY + params.knobHeightMm * 0.9],
         [0, knobTopY],
       ];
       break;
     case 'recessed':
       knobPath = [
         [knobR, knobBaseY],
-        [knobR * 0.8, knobBaseY - params.knobHeightMm * 0.3],
-        [0, knobBaseY - params.knobHeightMm * 0.3],
+        [knobR, knobBaseY - 1],
+        [knobR - 1.5, knobBaseY - 1],
+        [knobR - 1.5, knobBaseY - params.knobHeightMm * 0.6],
+        [knobR * 0.3, knobBaseY - params.knobHeightMm * 0.7],
+        [0, knobBaseY - params.knobHeightMm * 0.7],
       ];
       break;
     case 'button':
     default:
       knobPath = [
-        [knobR, knobBaseY],
-        [knobR * 1.1, knobBaseY + params.knobHeightMm * 0.3],
-        [knobR * 0.8, knobBaseY + params.knobHeightMm * 0.8],
+        [knobR * 0.8, knobBaseY],
+        [knobR, knobBaseY + params.knobHeightMm * 0.1],
+        [knobR, knobBaseY + params.knobHeightMm * 0.6],
+        [knobR * 0.7, knobBaseY + params.knobHeightMm * 0.85],
         [0, knobTopY],
       ];
       break;
@@ -398,6 +425,7 @@ function buildLidGeometry(design: PotteryDesign): LidGeometry | undefined {
     outerPath,
     innerPath,
     knobPath,
+    knobInnerPath,
     seatPath,
     liftOffsetMm: 0,
     rimModification,

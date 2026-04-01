@@ -108,6 +108,9 @@ export interface LidParams {
   seatType: LidSeatType;
   galleryDepthMm?: number;    // active when seatType === 'gallery'
   flangeDepthMm?: number;     // active when seatType === 'flange' or 'plug'
+  insetDepthMm?: number;      // active when seatType === 'inset' (default 5)
+  lidWallThicknessMm?: number; // overrides default (vessel wt * 0.7)
+  domeCurvature?: number;     // 0 = barely curved, 1 = hemispherical (default 0.5)
   customOuterPath?: Point[];  // overrides style-based outerPath when present
 }
 
@@ -300,6 +303,7 @@ export interface PotteryDesign {
   inspirationUrl?: string;
   firedPhotoUrl?: string;
   firedPhotos?: string[];
+  inspoPhotos?: string[];
   lifecycleStage: LifecycleStage;
   lifecycleHistory: LifecycleEvent[];
 }
@@ -388,6 +392,8 @@ export interface LidGeometry {
   innerPath: ProfilePoint[];
   /** Knob outline as [radius, height] pairs. */
   knobPath: ProfilePoint[];
+  /** Inner arch for loop-style knobs (renders the hole). */
+  knobInnerPath?: ProfilePoint[];
   /** Seat contact geometry (flange, plug, skirt, or contact edge). */
   seatPath: ProfilePoint[];
   /** Vent hole notch path, present when ventHole is configured. */
@@ -542,6 +548,8 @@ export type DesignAction =
   | { type: 'SET_FIRED_PHOTO_URL'; url: string }
   | { type: 'ADD_FIRED_PHOTO'; path: string }
   | { type: 'REMOVE_FIRED_PHOTO'; index: number }
+  | { type: 'ADD_INSPO_PHOTO'; path: string }
+  | { type: 'REMOVE_INSPO_PHOTO'; index: number }
   | { type: 'ADD_COMPANION'; companion: CompanionComponent }
   | { type: 'REMOVE_COMPANION'; index: number }
   | { type: 'SET_COMPANION'; index: number; patch: Partial<CompanionComponent> }

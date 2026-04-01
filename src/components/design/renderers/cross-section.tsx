@@ -850,6 +850,20 @@ function renderLid(
     );
   }
 
+  // Knob inner path (loop hole) — structural weight
+  if (lid.knobInnerPath && lid.knobInnerPath.length >= 2) {
+    const d = catmullRomPath(lid.knobInnerPath, tx, ty);
+    structural.push(
+      <path
+        key="lid-knob-inner"
+        d={d}
+        fill="none"
+        stroke={INK}
+        strokeWidth={STROKE.structural.width}
+      />,
+    );
+  }
+
   // Seat — structural weight
   if (lid.seatPath.length >= 2) {
     const d = polylinePath(lid.seatPath, tx, ty);

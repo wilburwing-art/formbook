@@ -93,6 +93,24 @@ export function LidPanel({ design, dispatch }: PanelProps) {
             max={50}
             onChange={(v) => patchParams('heightMm', v)}
           />
+          {lid.style === 'domed' && (
+            <Slider
+              label="Dome curvature"
+              value={lid.params.domeCurvature ?? 0.5}
+              min={0}
+              max={1}
+              step={0.05}
+              onChange={(v) => patchParams('domeCurvature', v)}
+            />
+          )}
+          <Slider
+            label="Lid thickness"
+            value={lid.params.lidWallThicknessMm ?? (design.vessel.wallThicknessMm * 0.7)}
+            min={2}
+            max={12}
+            step={0.5}
+            onChange={(v) => patchParams('lidWallThicknessMm', v)}
+          />
           <Slider
             label="Overlap"
             value={lid.params.overlapMm}
@@ -101,6 +119,16 @@ export function LidPanel({ design, dispatch }: PanelProps) {
             step={0.5}
             onChange={(v) => patchParams('overlapMm', v)}
           />
+          {lid.params.seatType === 'inset' && (
+            <Slider
+              label="Inset depth"
+              value={lid.params.insetDepthMm ?? 5}
+              min={2}
+              max={12}
+              step={0.5}
+              onChange={(v) => patchParams('insetDepthMm', v)}
+            />
+          )}
           {lid.params.seatType === 'gallery' && (
             <Slider
               label="Gallery depth"

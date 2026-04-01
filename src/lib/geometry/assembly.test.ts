@@ -465,6 +465,94 @@ describe('lid seat types', () => {
   });
 });
 
+describe('lid geometry refinement', () => {
+  function makeLidDesign(overrides: Record<string, unknown> = {}) {
+    const design = createDefaultDesign();
+    design.lid = {
+      style: 'domed',
+      params: {
+        heightMm: 20,
+        overlapMm: 5,
+        knobHeightMm: 15,
+        knobDiameterMm: 20,
+        seatType: 'cap',
+        ...overrides,
+      },
+    };
+    return design;
+  }
+
+  it('plug seatPath has no point at radius 0', () => {
+    const design = makeLidDesign({ seatType: 'plug', flangeDepthMm: 15 });
+    const result = composeAssembly(design);
+    const seat = result.lidGeometry!.seatPath;
+    for (const [r] of seat) {
+      expect(r).toBeGreaterThan(0);
+    }
+  });
+
+  it('cap skirt has at least 4mm vertical extent', () => {
+    const design = makeLidDesign({ seatType: 'cap' });
+    const result = composeAssembly(design);
+    const seat = result.lidGeometry!.seatPath;
+    const ys = seat.map(([, y]) => y);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThanOrEqual(4);
+  });
+
+  it('gallery shelf is at least 3mm wide', () => {
+    const design = makeLidDesign({ seatType: 'gallery', galleryDepthMm: 8 });
+    const result = composeAssembly(design);
+    const gp = result.lidGeometry!.rimModification!.galleryPath;
+    const rs = gp.map(([r]) => r);
+    expect(Math.max(...rs) - Math.min(...rs)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('button knob max radius does not exceed knobDiameterMm/2', () => {
+    const design = makeLidDesign({ knobStyle: 'button', knobDiameterMm: 20 });
+    const result = composeAssembly(design);
+    const knob = result.lidGeometry!.knobPath;
+    for (const [r] of knob) {
+      expect(r).toBeLessThanOrEqual(10);
+    }
+  });
+
+  it('loop knob produces knobInnerPath', () => {
+    const design = makeLidDesign({ knobStyle: 'loop', knobDiameterMm: 20, knobHeightMm: 15 });
+    const result = composeAssembly(design);
+    expect(result.lidGeometry!.knobInnerPath).toBeDefined();
+    expect(result.lidGeometry!.knobInnerPath!.length).toBeGreaterThanOrEqual(3);
+  });
+
+  it('recessed knob has negative-Y extent >= 50% of knobHeight', () => {
+    const design = makeLidDesign({ knobStyle: 'recessed', knobHeightMm: 15 });
+    const result = composeAssembly(design);
+    const knob = result.lidGeometry!.knobPath;
+    const baseY = result.lidGeometry!.outerPath[result.lidGeometry!.outerPath.length - 1][1];
+    const minY = Math.min(...knob.map(([, y]) => y));
+    expect(baseY - minY).toBeGreaterThanOrEqual(15 * 0.5);
+  });
+
+  it('lid wall thickness parameter is respected', () => {
+    const design = makeLidDesign({ lidWallThicknessMm: 8 });
+    const result = composeAssembly(design);
+    const outer = result.lidGeometry!.outerPath;
+    const inner = result.lidGeometry!.innerPath;
+    // Check a point that isn't at the center (r=0)
+    const idx = outer.findIndex(([r]) => r > 10);
+    if (idx >= 0) {
+      const diff = outer[idx][0] - inner[idx][0];
+      expect(diff).toBeCloseTo(8, 0);
+    }
+  });
+
+  it('flat lid outerPath has 4+ points (bevel)', () => {
+    const design = makeLidDesign({});
+    design.lid!.style = 'flat';
+    const result = composeAssembly(design);
+    expect(result.lidGeometry!.outerPath.length).toBeGreaterThanOrEqual(4);
+  });
+});
+
 describe('createDefaultDesign', () => {
   it('returns a valid PotteryDesign with current schemaVersion', () => {
     const design = createDefaultDesign();
