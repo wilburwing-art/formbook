@@ -3,6 +3,8 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { ensureJpeg } from '@/lib/utils/convert-heic';
+import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/ui/button';
 
 const CATEGORIES = [
@@ -51,6 +53,13 @@ export default function SettingsPage() {
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [bio, setBio] = useState('');
+  const [avatarPath, setAvatarPath] = useState<string | null>(null);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [websiteUrl, setWebsiteUrl] = useState('');
+  const [location, setLocation] = useState('');
+  const [instagram, setInstagram] = useState('');
+  const [etsyUrl, setEtsyUrl] = useState('');
 
   const [prefs, setPrefs] = useState<NotifPrefs>(DEFAULT_PREFS);
   const [newSearch, setNewSearch] = useState('');
@@ -67,7 +76,7 @@ export default function SettingsPage() {
 
       const { data: profile } = await supabase
         .from('profiles')
-        .select('username, display_name, bio')
+        .select('username, display_name, bio, avatar_path, website_url, location, instagram, etsy_url')
         .eq('id', user.id)
         .single();
 
@@ -75,6 +84,11 @@ export default function SettingsPage() {
         setUsername(profile.username);
         setDisplayName(profile.display_name);
         setBio(profile.bio);
+        setAvatarPath(profile.avatar_path);
+        setWebsiteUrl(profile.website_url ?? '');
+        setLocation(profile.location ?? '');
+        setInstagram(profile.instagram ?? '');
+        setEtsyUrl(profile.etsy_url ?? '');
       }
 
       const { data: notifPrefs } = await supabase
@@ -150,6 +164,22 @@ export default function SettingsPage() {
       return;
     }
 
+    // Upload avatar if changed
+    let finalAvatarPath = avatarPath;
+    if (avatarFile) {
+      const ext = avatarFile.name.split('.').pop() ?? 'jpg';
+      const path = `${user.id}/avatar.${ext}`;
+      const { error: uploadError } = await supabase.storage
+        .from('profile-avatars')
+        .upload(path, avatarFile, { upsert: true });
+      if (uploadError) {
+        setError(uploadError.message);
+        setSaving(false);
+        return;
+      }
+      finalAvatarPath = path;
+    }
+
     // Save profile
     const { error: profileError } = await supabase
       .from('profiles')
@@ -157,6 +187,11 @@ export default function SettingsPage() {
         username: username.trim().toLowerCase(),
         display_name: displayName.trim(),
         bio: bio.trim(),
+        avatar_path: finalAvatarPath,
+        website_url: websiteUrl.trim() || null,
+        location: location.trim(),
+        instagram: instagram.trim().replace(/^@/, ''),
+        etsy_url: etsyUrl.trim() || null,
         updated_at: new Date().toISOString(),
       })
       .eq('id', user.id);
@@ -183,6 +218,12 @@ export default function SettingsPage() {
     if (prefsError) {
       setError(prefsError.message);
     } else {
+      setAvatarPath(finalAvatarPath);
+      setAvatarFile(null);
+      if (avatarPreview) {
+        URL.revokeObjectURL(avatarPreview);
+        setAvatarPreview(null);
+      }
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
     }
@@ -212,6 +253,34 @@ export default function SettingsPage() {
           {/* ---- Profile ---- */}
           <section className="flex flex-col gap-3">
             <h2 className={sectionClass}>Profile</h2>
+
+            {/* Avatar */}
+            <div className="flex items-center gap-3">
+              {avatarPreview ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={avatarPreview} alt="Preview" className="w-16 h-16 rounded-full object-cover shrink-0" />
+              ) : (
+                <Avatar avatarPath={avatarPath} displayName={displayName || username} size="lg" />
+              )}
+              <label className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] underline cursor-pointer">
+                Change photo
+                <input
+                  type="file"
+                  accept="image/*,.heic,.heif"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const converted = await ensureJpeg(file);
+                    setAvatarFile(converted);
+                    if (avatarPreview) URL.revokeObjectURL(avatarPreview);
+                    setAvatarPreview(URL.createObjectURL(converted));
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </div>
+
             <label className="flex flex-col gap-1">
               <span className={labelClass}>Username</span>
               <input type="text" value={username} onChange={(e) => setUsername(e.target.value)}
@@ -227,6 +296,26 @@ export default function SettingsPage() {
               <span className={labelClass}>Bio</span>
               <textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={3}
                 className={`${inputClass} resize-none`} />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className={labelClass}>Website</span>
+              <input type="url" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)}
+                placeholder="https://yoursite.com" className={inputClass} />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className={labelClass}>Location</span>
+              <input type="text" value={location} onChange={(e) => setLocation(e.target.value)}
+                placeholder="Portland, OR" className={inputClass} />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className={labelClass}>Instagram</span>
+              <input type="text" value={instagram} onChange={(e) => setInstagram(e.target.value)}
+                placeholder="your_handle" className={inputClass} />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className={labelClass}>Etsy shop</span>
+              <input type="url" value={etsyUrl} onChange={(e) => setEtsyUrl(e.target.value)}
+                placeholder="https://etsy.com/shop/..." className={inputClass} />
             </label>
           </section>
 
