@@ -9,6 +9,7 @@ interface BowlRenderedProps {
   profile: ProfilePoint[];
   wallThickness: number;
   glazeHex: string;
+  monochrome?: boolean;
   width?: number;
   height?: number;
 }
@@ -18,6 +19,7 @@ export function BowlRendered({
   profile,
   wallThickness,
   glazeHex,
+  monochrome = false,
   width: containerW = 500,
   height: containerH = 400,
 }: BowlRenderedProps) {
@@ -95,13 +97,13 @@ export function BowlRendered({
   const step = 360 / slices;
   const elements: { z: number; el: React.ReactElement }[] = [];
 
-  const baseColor = glazeHex;
-  const highlight = shadeColor(baseColor, 25);
-  const midLight = shadeColor(baseColor, 10);
-  const midShadow = shadeColor(baseColor, -10);
-  const shadow = shadeColor(baseColor, -25);
-  const deepShadow = shadeColor(baseColor, -35);
-  const edgeColor = shadeColor(baseColor, -45);
+  const baseColor = monochrome ? '#9e9e9e' : glazeHex;
+  const highlight = monochrome ? '#d0d0d0' : shadeColor(baseColor, 25);
+  const midLight = monochrome ? '#b8b8b8' : shadeColor(baseColor, 10);
+  const midShadow = monochrome ? '#868686' : shadeColor(baseColor, -10);
+  const shadow = monochrome ? '#6a6a6a' : shadeColor(baseColor, -25);
+  const deepShadow = monochrome ? '#505050' : shadeColor(baseColor, -35);
+  const edgeColor = monochrome ? '#3a3a3a' : shadeColor(baseColor, -45);
 
   // Outer wall strips
   for (let i = 0; i < slices; i++) {

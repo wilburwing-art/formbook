@@ -119,6 +119,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
   const [exploded, setExploded] = useState(false);
   const [showShrinkage, setShowShrinkage] = useState(false);
   const [selectedGlazeKey, setSelectedGlazeKey] = useState<string | null>(null);
+  const [renderedMonochrome, setRenderedMonochrome] = useState(false);
   const [ghostProfileKey, setGhostProfileKey] = useState<string | null>(null);
 
   // Dev hook: expose dispatch for Playwright-driven automation
@@ -366,35 +367,52 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                       profile={profile}
                       wallThickness={design.vessel.wallThicknessMm}
                       glazeHex={glazeHex}
+                      monochrome={renderedMonochrome}
                       width={containerSize.width}
                       height={containerSize.height}
                     />
-                    {/* Glaze swatch picker */}
+                    {/* Color / B&W toggle + Glaze swatch picker */}
                     <div className="flex items-center gap-1.5 flex-wrap justify-center">
-                      <span className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] mr-1">glaze</span>
-                      {glazeKeys.map((key) => {
-                        const g = GLAZES[key];
-                        if (!g) return null;
-                        const isActive = key === activeKey;
-                        return (
-                          <button
-                            key={key}
-                            onClick={() => setSelectedGlazeKey(key)}
-                            title={g.code ? `${g.code} ${g.name}` : g.name}
-                            className="rounded-full cursor-pointer p-0 border-2 transition-shadow"
-                            style={{
-                              width: 16,
-                              height: 16,
-                              background: g.hex || '#888',
-                              borderColor: isActive ? 'var(--ink)' : 'var(--border)',
-                              boxShadow: isActive ? '0 0 0 1.5px var(--paper)' : 'none',
-                            }}
-                          />
-                        );
-                      })}
+                      <button
+                        onClick={() => setRenderedMonochrome(!renderedMonochrome)}
+                        title={renderedMonochrome ? 'Switch to color' : 'Switch to B&W'}
+                        className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] px-1.5 py-0.5 rounded border cursor-pointer transition-colors mr-1"
+                        style={{
+                          borderColor: 'var(--border)',
+                          background: renderedMonochrome ? 'var(--ink)' : 'var(--surface)',
+                          color: renderedMonochrome ? 'var(--paper)' : 'var(--text-muted)',
+                        }}
+                      >
+                        B&W
+                      </button>
+                      {!renderedMonochrome && (
+                        <>
+                          <span className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] mr-1">glaze</span>
+                          {glazeKeys.map((key) => {
+                            const g = GLAZES[key];
+                            if (!g) return null;
+                            const isActive = key === activeKey;
+                            return (
+                              <button
+                                key={key}
+                                onClick={() => setSelectedGlazeKey(key)}
+                                title={g.code ? `${g.code} ${g.name}` : g.name}
+                                className="rounded-full cursor-pointer p-0 border-2 transition-shadow"
+                                style={{
+                                  width: 16,
+                                  height: 16,
+                                  background: g.hex || '#888',
+                                  borderColor: isActive ? 'var(--ink)' : 'var(--border)',
+                                  boxShadow: isActive ? '0 0 0 1.5px var(--paper)' : 'none',
+                                }}
+                              />
+                            );
+                          })}
+                        </>
+                      )}
                     </div>
                     {/* Glaze detail card */}
-                    {activeGlaze && (
+                    {!renderedMonochrome && activeGlaze && (
                       <div className="w-full max-w-[500px] border border-[var(--border)] rounded-sm p-2.5 bg-[var(--surface)]">
                         <div className="flex items-center gap-2 mb-1.5">
                           <div
