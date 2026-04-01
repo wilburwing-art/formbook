@@ -207,13 +207,13 @@ export function PlanView({
     const dimY = cy + rimOuterR * scale + 24;
     elements.push(
       <line key="dim-line" x1={cx - rimOuterR * scale} y1={dimY} x2={cx + rimOuterR * scale} y2={dimY}
-        stroke={INK_LIGHT} strokeWidth={STROKE.annotation.width} />,
+        stroke={INK} strokeWidth={STROKE.annotation.width} />,
       <line key="dim-tick-l" x1={cx - rimOuterR * scale} y1={dimY - 4} x2={cx - rimOuterR * scale} y2={dimY + 4}
-        stroke={INK_LIGHT} strokeWidth={STROKE.annotation.width} />,
+        stroke={INK} strokeWidth={STROKE.annotation.width} />,
       <line key="dim-tick-r" x1={cx + rimOuterR * scale} y1={dimY - 4} x2={cx + rimOuterR * scale} y2={dimY + 4}
-        stroke={INK_LIGHT} strokeWidth={STROKE.annotation.width} />,
+        stroke={INK} strokeWidth={STROKE.annotation.width} />,
       <text key="dim-label" x={cx} y={dimY + 14}
-        fill={INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY} textAnchor="middle">
+        fill={INK} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY} textAnchor="middle">
         {fmt(rimOuterR * 2)} rim dia
       </text>,
     );

@@ -427,13 +427,19 @@ export function ElevationView({
       const rimH = outerWall[outerWall.length - 1][1];
 
       // Rim diameter
+      const rimDimY = ty(rimH) - 8;
+      const tickLen = 3;
       annotationEls.push(
-        <line key="dim-rim" x1={txMirror(rimR)} y1={ty(rimH) - 8} x2={tx(rimR)} y2={ty(rimH) - 8}
-          stroke={INK_LIGHT} strokeWidth={STROKE.annotation.width} />,
+        <line key="dim-rim" x1={txMirror(rimR)} y1={rimDimY} x2={tx(rimR)} y2={rimDimY}
+          stroke={INK} strokeWidth={STROKE.annotation.width} />,
+        <line key="dim-rim-tick-l" x1={txMirror(rimR)} y1={rimDimY - tickLen} x2={txMirror(rimR)} y2={rimDimY + tickLen}
+          stroke={INK} strokeWidth={STROKE.annotation.width} />,
+        <line key="dim-rim-tick-r" x1={tx(rimR)} y1={rimDimY - tickLen} x2={tx(rimR)} y2={rimDimY + tickLen}
+          stroke={INK} strokeWidth={STROKE.annotation.width} />,
       );
       annotationEls.push(
-        <text key="dim-rim-t" x={centerX} y={ty(rimH) - 12} textAnchor="middle"
-          fill={INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY}>
+        <text key="dim-rim-t" x={centerX} y={rimDimY - 4} textAnchor="middle"
+          fill={INK} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY}>
           {fmt(rimR * 2)} rim
         </text>,
       );
@@ -442,11 +448,15 @@ export function ElevationView({
       const hx = tx(maxR) + 12;
       annotationEls.push(
         <line key="dim-h" x1={hx} y1={ty(minH)} x2={hx} y2={ty(maxH)}
-          stroke={INK_LIGHT} strokeWidth={STROKE.annotation.width} />,
+          stroke={INK} strokeWidth={STROKE.annotation.width} />,
+        <line key="dim-h-tick-t" x1={hx - tickLen} y1={ty(maxH)} x2={hx + tickLen} y2={ty(maxH)}
+          stroke={INK} strokeWidth={STROKE.annotation.width} />,
+        <line key="dim-h-tick-b" x1={hx - tickLen} y1={ty(minH)} x2={hx + tickLen} y2={ty(minH)}
+          stroke={INK} strokeWidth={STROKE.annotation.width} />,
       );
       annotationEls.push(
         <text key="dim-h-t" x={hx + 4} y={ty((minH + maxH) / 2)} dominantBaseline="middle"
-          fill={INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY}>
+          fill={INK} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY}>
           {fmt(profileH)}
         </text>,
       );
@@ -501,7 +511,7 @@ export function ElevationView({
     }
 
     return { constructionEls, structuralEls, outlineEls, annotationEls };
-  }, [assembly, profile, wallThickness, showShrinkage, shrinkage, showDims, design, volumes, width, height, fmt]);
+  }, [assembly, profile, wallThickness, showShrinkage, shrinkage, showDims, design, volumes, width, height, fmt, ghostProfile, ghostLabel]);
 
   return (
     <svg

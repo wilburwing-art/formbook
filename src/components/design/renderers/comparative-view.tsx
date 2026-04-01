@@ -36,7 +36,7 @@ const INK = 'var(--ink)';
 const INK_LIGHT = 'var(--ink-light)';
 const INK_FAINT = 'var(--ink-faint)';
 const FONT_FAMILY = "'IBM Plex Mono', monospace";
-const FONT_SIZE = 10;
+const FONT_SIZE = 11;
 const PADDING = 40;
 const GAP = 20;
 

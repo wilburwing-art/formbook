@@ -172,13 +172,13 @@ export function SurfaceView({
       <line key="dim-top"
         x1={tx(-rimHalfCirc)} y1={ty(vesselH) - 14}
         x2={tx(rimHalfCirc)} y2={ty(vesselH) - 14}
-        stroke={INK_LIGHT} strokeWidth={STROKE.annotation.width} />,
+        stroke={INK} strokeWidth={STROKE.annotation.width} />,
       <line key="dim-top-tl" x1={tx(-rimHalfCirc)} y1={ty(vesselH) - 18} x2={tx(-rimHalfCirc)} y2={ty(vesselH) - 10}
-        stroke={INK_LIGHT} strokeWidth={STROKE.annotation.width} />,
+        stroke={INK} strokeWidth={STROKE.annotation.width} />,
       <line key="dim-top-tr" x1={tx(rimHalfCirc)} y1={ty(vesselH) - 18} x2={tx(rimHalfCirc)} y2={ty(vesselH) - 10}
-        stroke={INK_LIGHT} strokeWidth={STROKE.annotation.width} />,
+        stroke={INK} strokeWidth={STROKE.annotation.width} />,
       <text key="dim-top-label" x={cx} y={ty(vesselH) - 20}
-        fill={INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY} textAnchor="middle">
+        fill={INK} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY} textAnchor="middle">
         {fmt(rimCirc)} circ
       </text>,
     );
@@ -191,13 +191,13 @@ export function SurfaceView({
       <line key="dim-bot"
         x1={tx(-baseHalfCirc)} y1={ty(0) + 14}
         x2={tx(baseHalfCirc)} y2={ty(0) + 14}
-        stroke={INK_LIGHT} strokeWidth={STROKE.annotation.width} />,
+        stroke={INK} strokeWidth={STROKE.annotation.width} />,
       <line key="dim-bot-tl" x1={tx(-baseHalfCirc)} y1={ty(0) + 10} x2={tx(-baseHalfCirc)} y2={ty(0) + 18}
-        stroke={INK_LIGHT} strokeWidth={STROKE.annotation.width} />,
+        stroke={INK} strokeWidth={STROKE.annotation.width} />,
       <line key="dim-bot-tr" x1={tx(baseHalfCirc)} y1={ty(0) + 10} x2={tx(baseHalfCirc)} y2={ty(0) + 18}
-        stroke={INK_LIGHT} strokeWidth={STROKE.annotation.width} />,
+        stroke={INK} strokeWidth={STROKE.annotation.width} />,
       <text key="dim-bot-label" x={cx} y={ty(0) + 28}
-        fill={INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY} textAnchor="middle">
+        fill={INK} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY} textAnchor="middle">
         {fmt(baseCirc)} circ
       </text>,
     );
@@ -206,13 +206,13 @@ export function SurfaceView({
     const rightX = tx(maxHalfCirc) + 14;
     elements.push(
       <line key="dim-h" x1={rightX} y1={ty(0)} x2={rightX} y2={ty(vesselH)}
-        stroke={INK_LIGHT} strokeWidth={STROKE.annotation.width} />,
+        stroke={INK} strokeWidth={STROKE.annotation.width} />,
       <line key="dim-h-tb" x1={rightX - 4} y1={ty(0)} x2={rightX + 4} y2={ty(0)}
-        stroke={INK_LIGHT} strokeWidth={STROKE.annotation.width} />,
+        stroke={INK} strokeWidth={STROKE.annotation.width} />,
       <line key="dim-h-tt" x1={rightX - 4} y1={ty(vesselH)} x2={rightX + 4} y2={ty(vesselH)}
-        stroke={INK_LIGHT} strokeWidth={STROKE.annotation.width} />,
+        stroke={INK} strokeWidth={STROKE.annotation.width} />,
       <text key="dim-h-label" x={rightX + 4} y={ty(vesselH / 2)}
-        fill={INK_LIGHT} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY} dominantBaseline="middle"
+        fill={INK} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY} dominantBaseline="middle"
         transform={`rotate(-90 ${rightX + 4} ${ty(vesselH / 2)})`} textAnchor="middle">
         {fmt(vesselH)} h
       </text>,
