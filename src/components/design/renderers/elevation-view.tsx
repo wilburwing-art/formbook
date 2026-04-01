@@ -383,11 +383,49 @@ export function ElevationView({
         const dL = catmullRomPath(lid.outerPath, txMirror, ty);
         structuralEls.push(<path key="lid-l" d={dL} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
       }
+      // Lid inner surface — shows lid wall thickness
+      if (lid.innerPath.length >= 2) {
+        const d = catmullRomPath(lid.innerPath, tx, ty);
+        structuralEls.push(<path key="lid-inner-r" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+        const dL = catmullRomPath(lid.innerPath, txMirror, ty);
+        structuralEls.push(<path key="lid-inner-l" d={dL} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+      }
+      // Lid rim cap — connects outer to inner at the lid edge on each side
+      if (lid.outerPath.length >= 2 && lid.innerPath.length >= 2) {
+        const outerBase = lid.outerPath[0];
+        const innerBase = lid.innerPath[0];
+        structuralEls.push(
+          <line key="lid-cap-r" x1={tx(outerBase[0])} y1={ty(outerBase[1])} x2={tx(innerBase[0])} y2={ty(innerBase[1])}
+            stroke={INK} strokeWidth={STROKE.structural.width} />,
+        );
+        structuralEls.push(
+          <line key="lid-cap-l" x1={txMirror(outerBase[0])} y1={ty(outerBase[1])} x2={txMirror(innerBase[0])} y2={ty(innerBase[1])}
+            stroke={INK} strokeWidth={STROKE.structural.width} />,
+        );
+        // Lid top connecting line (outer to inner at the top)
+        const outerTop = lid.outerPath[lid.outerPath.length - 1];
+        const innerTop = lid.innerPath[lid.innerPath.length - 1];
+        structuralEls.push(
+          <line key="lid-top-r" x1={tx(outerTop[0])} y1={ty(outerTop[1])} x2={tx(innerTop[0])} y2={ty(innerTop[1])}
+            stroke={INK} strokeWidth={STROKE.structural.width} />,
+        );
+        structuralEls.push(
+          <line key="lid-top-l" x1={txMirror(outerTop[0])} y1={ty(outerTop[1])} x2={txMirror(innerTop[0])} y2={ty(innerTop[1])}
+            stroke={INK} strokeWidth={STROKE.structural.width} />,
+        );
+      }
       if (lid.knobPath.length >= 2) {
         const d = catmullRomPath(lid.knobPath, tx, ty);
         structuralEls.push(<path key="knob-r" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
         const dL = catmullRomPath(lid.knobPath, txMirror, ty);
         structuralEls.push(<path key="knob-l" d={dL} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+      }
+      // Knob inner path
+      if (lid.knobInnerPath && lid.knobInnerPath.length >= 2) {
+        const d = catmullRomPath(lid.knobInnerPath, tx, ty);
+        structuralEls.push(<path key="knob-inner-r" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+        const dL = catmullRomPath(lid.knobInnerPath, txMirror, ty);
+        structuralEls.push(<path key="knob-inner-l" d={dL} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
       }
     }
 
