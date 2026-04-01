@@ -46,13 +46,7 @@ export function BowlRendered({
   const footOR = foot.outerPath.length > 0
     ? Math.max(...foot.outerPath.map((p) => p[0]))
     : outer[0][0] + wallThickness;
-  const floorT = assembly.profiles[0]
-    ? (assembly.profiles[0].floorLine.length > 0
-      ? Math.max(...assembly.profiles[0].floorLine.map((p) => p[1])) - Math.min(...assembly.profiles[0].floorLine.map((p) => p[1]))
-      : 3)
-    : 3;
-
-  const maxH = outer[outer.length - 1][1] + footH + floorT;
+  const maxH = outer[outer.length - 1][1] + footH;
   const maxR = Math.max(...outer.map((q) => q[0])) + wallThickness;
   const sc = Math.min((w - 40) / (maxR * 2), (h - 40) / maxH) * 0.8;
   const cx = w / 2;
@@ -130,8 +124,8 @@ export function BowlRendered({
     else if (lit > 0.12) fillColor = shadow;
     else fillColor = deepShadow;
 
-    const leftPts = outer.map(([r, ht]) => project(r + wallThickness, ht + footH + floorT, a1));
-    const rightPts = outer.map(([r, ht]) => project(r + wallThickness, ht + footH + floorT, a2));
+    const leftPts = outer.map(([r, ht]) => project(r + wallThickness, ht + footH, a1));
+    const rightPts = outer.map(([r, ht]) => project(r + wallThickness, ht + footH, a2));
     const polyPts = [...leftPts, ...rightPts.slice().reverse()];
     const pathD = polyPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
     const avgZ = polyPts.reduce((s, pt) => s + pt[2], 0) / polyPts.length;
@@ -203,8 +197,8 @@ export function BowlRendered({
     const dotInner = rnx * lightDir[0] + 0.3 * lightDir[1] + (nx * sinY + nz * cosY) * lightDir[2];
     const litInner = Math.max(0, Math.min(1, (dotInner + 1) / 2));
 
-    const leftPts = outer.map(([r, ht]) => project(r, ht + footH + floorT, a1));
-    const rightPts = outer.map(([r, ht]) => project(r, ht + footH + floorT, a2));
+    const leftPts = outer.map(([r, ht]) => project(r, ht + footH, a1));
+    const rightPts = outer.map(([r, ht]) => project(r, ht + footH, a2));
     const polyPts = [...leftPts, ...rightPts.slice().reverse()];
     const pathD = polyPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
     const avgZ = polyPts.reduce((s, pt) => s + pt[2], 0) / polyPts.length;
@@ -217,7 +211,7 @@ export function BowlRendered({
 
   // Rim ring highlight
   const rimR = outer[outer.length - 1][0];
-  const rimH = outer[outer.length - 1][1] + footH + floorT;
+  const rimH = outer[outer.length - 1][1] + footH;
   const rimPtsOuter: [number, number, number][] = [];
   const rimPtsInner: [number, number, number][] = [];
   for (let a = 0; a <= 360; a += 5) {
@@ -272,8 +266,8 @@ export function BowlRendered({
         const lit = Math.max(0, Math.min(1, (dot + 1) / 2));
         const fill = lit > 0.6 ? lidHighlight : lit > 0.3 ? lidColor : lidShadow;
 
-        const leftPts = lidOuter.map(([r, ht]) => project(r, ht + footH + floorT - lidOuter[0][1] + lidBase, a1));
-        const rightPts = lidOuter.map(([r, ht]) => project(r, ht + footH + floorT - lidOuter[0][1] + lidBase, a2));
+        const leftPts = lidOuter.map(([r, ht]) => project(r, ht - lidOuter[0][1] + lidBase, a1));
+        const rightPts = lidOuter.map(([r, ht]) => project(r, ht - lidOuter[0][1] + lidBase, a2));
         const polyPts = [...leftPts, ...rightPts.slice().reverse()];
         const pathD = polyPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
         const avgZ = polyPts.reduce((s, pt) => s + pt[2], 0) / polyPts.length;
@@ -285,7 +279,7 @@ export function BowlRendered({
     const lidTopPt = lidOuter[lidOuter.length - 1];
     if (lidTopPt && lidTopPt[0] > 1) {
       const discPts: [number, number, number][] = [];
-      const discY = lidTopPt[1] + footH + floorT - lidOuter[0][1] + lidBase;
+      const discY = lidTopPt[1] - lidOuter[0][1] + lidBase;
       for (let a = 0; a <= 360; a += 10) discPts.push(project(lidTopPt[0], discY, a));
       const dPath = discPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
       elements.push({ z: -301, el: <path key="lid-top" d={dPath} fill={lidHighlight} stroke={edgeColor} strokeWidth={0.4} opacity={0.85} /> });
@@ -305,8 +299,8 @@ export function BowlRendered({
         const lit = Math.max(0, Math.min(1, (dot + 1) / 2));
         const fill = lit > 0.5 ? knobHL : knobColor;
 
-        const leftPts = knob.map(([r, ht]) => project(r, ht + footH + floorT - lidOuter[0][1] + lidBase, a1));
-        const rightPts = knob.map(([r, ht]) => project(r, ht + footH + floorT - lidOuter[0][1] + lidBase, a2));
+        const leftPts = knob.map(([r, ht]) => project(r, ht - lidOuter[0][1] + lidBase, a1));
+        const rightPts = knob.map(([r, ht]) => project(r, ht - lidOuter[0][1] + lidBase, a2));
         const polyPts = [...leftPts, ...rightPts.slice().reverse()];
         const pathD = polyPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
         const avgZ = polyPts.reduce((s, pt) => s + pt[2], 0) / polyPts.length;
@@ -338,10 +332,10 @@ export function BowlRendered({
 
         // Outer path forms one edge, inner path forms the other — combine into a strip
         const leftPts = outer2d.map(({ x: hx, y: hy }) =>
-          project(hx + wallThickness, hy + footH + floorT, a1),
+          project(hx + wallThickness, hy + footH, a1),
         );
         const rightPts = outer2d.map(({ x: hx, y: hy }) =>
-          project(hx + wallThickness, hy + footH + floorT, a2),
+          project(hx + wallThickness, hy + footH, a2),
         );
         const polyPts = [...leftPts, ...rightPts.slice().reverse()];
         const pathD = polyPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
@@ -369,10 +363,10 @@ export function BowlRendered({
       const fill = lit > 0.5 ? spoutHL : spoutColor;
 
       const leftPts = spout.outerPath.map(({ x: sx, y: sy }) =>
-        project(sx + wallThickness, sy + footH + floorT, a1),
+        project(sx + wallThickness, sy + footH, a1),
       );
       const rightPts = spout.outerPath.map(({ x: sx, y: sy }) =>
-        project(sx + wallThickness, sy + footH + floorT, a2),
+        project(sx + wallThickness, sy + footH, a2),
       );
       const polyPts = [...leftPts, ...rightPts.slice().reverse()];
       const pathD = polyPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
@@ -485,7 +479,7 @@ export function BowlRendered({
     // Render holes as dark circles on the vessel surface
     for (let hi = 0; hi < holes.length; hi++) {
       const hole = holes[hi];
-      const center = project(hole.radius, hole.height + footH + floorT, hole.angle);
+      const center = project(hole.radius, hole.height + footH, hole.angle);
       // Only render front-facing holes (z < 0 means facing viewer)
       if (center[2] < 0) {
         const screenR = holeR * sc * 0.8;
