@@ -3,6 +3,11 @@ export interface ProfileRow {
   username: string;
   display_name: string;
   bio: string;
+  avatar_path: string | null;
+  website_url: string | null;
+  location: string;
+  instagram: string;
+  etsy_url: string | null;
   created_at: string;
   updated_at: string;
 }
