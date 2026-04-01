@@ -261,16 +261,33 @@ export function ElevationView({
       );
     }
 
-    // Floor line (structural weight)
+    // Floor rendering — in the elevation view the floor is visible as:
+    // 1. Interior floor surface: horizontal line across the vessel interior at floorY
+    // 2. Floor edge on each side: short segment connecting inner wall bottom to outer wall base
     const floorLine = primary.floorLine;
-    if (floorLine.length >= 2) {
-      const floorR = catmullRomPath(floorLine, tx, ty);
+    if (floorLine.length >= 4) {
+      const innerR = floorLine[0][0];
+      const floorY = floorLine[0][1];
+      const outerBase = floorLine[floorLine.length - 1][1];
+
+      // Interior floor surface — horizontal line from -innerR to +innerR at floorY
       structuralEls.push(
-        <path key="floor-r" d={floorR} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />,
+        <line key="floor-interior"
+          x1={txMirror(innerR)} y1={ty(floorY)} x2={tx(innerR)} y2={ty(floorY)}
+          stroke={INK} strokeWidth={STROKE.structural.width} />,
       );
-      const floorL = catmullRomPath(floorLine, txMirror, ty);
+
+      // Floor edge — right side: vertical from inner wall bottom down to outer wall base level
       structuralEls.push(
-        <path key="floor-l" d={floorL} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />,
+        <line key="floor-edge-r"
+          x1={tx(innerR)} y1={ty(floorY)} x2={tx(innerR)} y2={ty(outerBase)}
+          stroke={INK} strokeWidth={STROKE.structural.width} />,
+      );
+      // Floor edge — left side (mirrored)
+      structuralEls.push(
+        <line key="floor-edge-l"
+          x1={txMirror(innerR)} y1={ty(floorY)} x2={txMirror(innerR)} y2={ty(outerBase)}
+          stroke={INK} strokeWidth={STROKE.structural.width} />,
       );
     }
 
@@ -288,6 +305,33 @@ export function ElevationView({
       structuralEls.push(<path key="foot-inner-r" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
       const dL = catmullRomPath(foot.innerPath, txMirror, ty);
       structuralEls.push(<path key="foot-inner-l" d={dL} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+    }
+
+    // Foot base line (bottom of foot ring) and foot top line (top of foot ring)
+    if (foot.outerPath.length >= 2 && foot.innerPath.length >= 2) {
+      const outerBottom = foot.outerPath[foot.outerPath.length - 1];
+      const innerBottom = foot.innerPath[foot.innerPath.length - 1];
+      // Bottom of foot ring — right side
+      structuralEls.push(
+        <line key="foot-base-r" x1={tx(outerBottom[0])} y1={ty(outerBottom[1])} x2={tx(innerBottom[0])} y2={ty(innerBottom[1])}
+          stroke={INK} strokeWidth={STROKE.structural.width} />,
+      );
+      // Bottom of foot ring — left side
+      structuralEls.push(
+        <line key="foot-base-l" x1={txMirror(outerBottom[0])} y1={ty(outerBottom[1])} x2={txMirror(innerBottom[0])} y2={ty(innerBottom[1])}
+          stroke={INK} strokeWidth={STROKE.structural.width} />,
+      );
+      // Top of foot ring (connecting outer to inner at y=0)
+      const outerTop = foot.outerPath[0];
+      const innerTop = foot.innerPath[0];
+      structuralEls.push(
+        <line key="foot-top-r" x1={tx(outerTop[0])} y1={ty(outerTop[1])} x2={tx(innerTop[0])} y2={ty(innerTop[1])}
+          stroke={INK} strokeWidth={STROKE.structural.width} />,
+      );
+      structuralEls.push(
+        <line key="foot-top-l" x1={txMirror(outerTop[0])} y1={ty(outerTop[1])} x2={txMirror(innerTop[0])} y2={ty(innerTop[1])}
+          stroke={INK} strokeWidth={STROKE.structural.width} />,
+      );
     }
 
     // Rim cap — connects outer wall top to inner wall top on each side
