@@ -250,6 +250,105 @@ export function BowlRendered({
     ),
   });
 
+  // ---- Lid ----
+  const lid = assembly.lidGeometry;
+  if (lid) {
+    const lidBase = rimH;
+    const lidColor = monochrome ? '#b0b0b0' : shadeColor(baseColor, 8);
+    const lidShadow = monochrome ? '#8a8a8a' : shadeColor(baseColor, -8);
+    const lidHighlight = monochrome ? '#c8c8c8' : shadeColor(baseColor, 20);
+
+    // Lid body strips — revolve the outer path
+    const lidOuter = lid.outerPath;
+    if (lidOuter.length >= 2) {
+      for (let i = 0; i < slices; i++) {
+        const a1 = i * step, a2 = (i + 1) * step;
+        const aMidRad = ((a1 + a2) / 2 * Math.PI) / 180;
+        const nx = Math.cos(aMidRad), nz = Math.sin(aMidRad);
+        const rnx = nx * cosY - nz * sinY;
+        const dot = rnx * lightDir[0] + 0.3 * lightDir[1] + (nx * sinY + nz * cosY) * lightDir[2];
+        const lit = Math.max(0, Math.min(1, (dot + 1) / 2));
+        const fill = lit > 0.6 ? lidHighlight : lit > 0.3 ? lidColor : lidShadow;
+
+        const leftPts = lidOuter.map(([r, ht]) => project(r, ht + footH + floorT - lidOuter[0][1] + lidBase, a1));
+        const rightPts = lidOuter.map(([r, ht]) => project(r, ht + footH + floorT - lidOuter[0][1] + lidBase, a2));
+        const polyPts = [...leftPts, ...rightPts.slice().reverse()];
+        const pathD = polyPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
+        const avgZ = polyPts.reduce((s, pt) => s + pt[2], 0) / polyPts.length;
+        elements.push({ z: avgZ, el: <path key={`lid${i}`} d={pathD} fill={fill} stroke={edgeColor} strokeWidth={0.2} opacity={0.88} /> });
+      }
+    }
+
+    // Lid top disc
+    const lidTopPt = lidOuter[lidOuter.length - 1];
+    if (lidTopPt && lidTopPt[0] > 1) {
+      const discPts: [number, number, number][] = [];
+      const discY = lidTopPt[1] + footH + floorT - lidOuter[0][1] + lidBase;
+      for (let a = 0; a <= 360; a += 10) discPts.push(project(lidTopPt[0], discY, a));
+      const dPath = discPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
+      elements.push({ z: -301, el: <path key="lid-top" d={dPath} fill={lidHighlight} stroke={edgeColor} strokeWidth={0.4} opacity={0.85} /> });
+    }
+
+    // Knob strips
+    const knob = lid.knobPath;
+    if (knob.length >= 2) {
+      const knobColor = monochrome ? '#a0a0a0' : shadeColor(baseColor, -5);
+      const knobHL = monochrome ? '#c0c0c0' : shadeColor(baseColor, 12);
+      for (let i = 0; i < slices; i++) {
+        const a1 = i * step, a2 = (i + 1) * step;
+        const aMidRad = ((a1 + a2) / 2 * Math.PI) / 180;
+        const nx = Math.cos(aMidRad), nz = Math.sin(aMidRad);
+        const rnx = nx * cosY - nz * sinY;
+        const dot = rnx * lightDir[0] + 0.5 * lightDir[1] + (nx * sinY + nz * cosY) * lightDir[2];
+        const lit = Math.max(0, Math.min(1, (dot + 1) / 2));
+        const fill = lit > 0.5 ? knobHL : knobColor;
+
+        const leftPts = knob.map(([r, ht]) => project(r, ht + footH + floorT - lidOuter[0][1] + lidBase, a1));
+        const rightPts = knob.map(([r, ht]) => project(r, ht + footH + floorT - lidOuter[0][1] + lidBase, a2));
+        const polyPts = [...leftPts, ...rightPts.slice().reverse()];
+        const pathD = polyPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
+        const avgZ = polyPts.reduce((s, pt) => s + pt[2], 0) / polyPts.length;
+        elements.push({ z: avgZ - 0.1, el: <path key={`knob${i}`} d={pathD} fill={fill} stroke={edgeColor} strokeWidth={0.2} opacity={0.9} /> });
+      }
+    }
+  }
+
+  // ---- Handle ----
+  const handle = assembly.handleGeometry;
+  if (handle) {
+    const handleColor = monochrome ? '#9a9a9a' : shadeColor(baseColor, -10);
+    const handleHL = monochrome ? '#b8b8b8' : shadeColor(baseColor, 5);
+    const outer2d = handle.outerPath;
+    const inner2d = handle.innerPath;
+    if (outer2d.length >= 2 && inner2d.length >= 2) {
+      // Handle is a 2D profile at a fixed angle — render as a flat slab at 0° and 180°
+      const handleAngle = 0; // handle sits at front
+      const handleSlabAngles = [-8, -3, 3, 8]; // thin slab of strips
+      for (let si = 0; si < handleSlabAngles.length - 1; si++) {
+        const a1 = handleAngle + handleSlabAngles[si];
+        const a2 = handleAngle + handleSlabAngles[si + 1];
+        const aMidRad = ((handleAngle) * Math.PI) / 180;
+        const nx = Math.cos(aMidRad), nz = Math.sin(aMidRad);
+        const rnx = nx * cosY - nz * sinY;
+        const dot = rnx * lightDir[0] + 0.2 * lightDir[1] + (nx * sinY + nz * cosY) * lightDir[2];
+        const lit = Math.max(0, Math.min(1, (dot + 1) / 2));
+        const fill = lit > 0.5 ? handleHL : handleColor;
+
+        // Outer path forms one edge, inner path forms the other — combine into a strip
+        const leftPts = outer2d.map(({ x: hx, y: hy }) =>
+          project(hx + wallThickness, hy + footH + floorT, a1),
+        );
+        const rightPts = outer2d.map(({ x: hx, y: hy }) =>
+          project(hx + wallThickness, hy + footH + floorT, a2),
+        );
+        const polyPts = [...leftPts, ...rightPts.slice().reverse()];
+        const pathD = polyPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
+        const avgZ = polyPts.reduce((s, pt) => s + pt[2], 0) / polyPts.length;
+        elements.push({ z: avgZ - 0.05, el: <path key={`handle-o${si}`} d={pathD} fill={fill} stroke={edgeColor} strokeWidth={0.3} opacity={0.9} /> });
+      }
+    }
+  }
+
   // Sort back-to-front
   elements.sort((a, b) => b.z - a.z);
 
