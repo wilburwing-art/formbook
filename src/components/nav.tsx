@@ -5,10 +5,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTheme } from '@/hooks/use-theme';
 import { createClient } from '@/lib/supabase/client';
+import { Avatar } from '@/components/avatar';
 
 export function Nav() {
   const { theme, toggleTheme } = useTheme();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [profileUsername, setProfileUsername] = useState<string | null>(null);
+  const [avatarPath, setAvatarPath] = useState<string | null>(null);
   const router = useRouter();
 
   const handleSignOut = useCallback(async () => {
@@ -19,8 +22,19 @@ export function Nav() {
 
   useEffect(() => {
     const supabase = createClient();
-    supabase.auth.getUser().then(({ data: { user } }) => {
+    supabase.auth.getUser().then(async ({ data: { user } }) => {
       setIsAuthenticated(!!user);
+      if (user) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('username, avatar_path')
+          .eq('id', user.id)
+          .single();
+        if (profile) {
+          setProfileUsername(profile.username);
+          setAvatarPath(profile.avatar_path);
+        }
+      }
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -59,6 +73,14 @@ export function Nav() {
         </Link>
         {isAuthenticated && (
           <>
+            {profileUsername && (
+              <Link
+                href={`/profile/${profileUsername}`}
+                className="flex items-center"
+              >
+                <Avatar avatarPath={avatarPath} displayName={profileUsername} size="sm" />
+              </Link>
+            )}
             <Link
               href="/settings"
               className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)]"
