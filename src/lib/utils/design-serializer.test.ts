@@ -158,7 +158,7 @@ describe('design-serializer', () => {
       lid: { style: 'inset', heightMm: 15, params: {} },
     };
     const restored = deserialize(JSON.stringify(v1Data));
-    expect(restored.schemaVersion).toBe(4);
+    expect(restored.schemaVersion).toBe(CURRENT_SCHEMA_VERSION);
     // v2 migration: companions exists
     expect(restored.meta.name).toBe('Old Bowl');
     // v3 migration: lid seat separated

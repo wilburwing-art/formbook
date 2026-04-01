@@ -201,6 +201,7 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
         inspiration_url: design.inspirationUrl || null,
         fired_photo_path: design.firedPhotoUrl || null,
         fired_photos: design.firedPhotos?.length ? design.firedPhotos : [],
+        inspo_photos: design.inspoPhotos?.length ? design.inspoPhotos : [],
         forked_from: design.forkedFrom || null,
         lifecycle_stage: design.lifecycleStage ?? 'throwing',
         lifecycle_history: design.lifecycleHistory ?? [],

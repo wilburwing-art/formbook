@@ -22,12 +22,13 @@ export async function uploadEntryPhotos(
   userId: string,
   entryId: string,
   files: File[],
+  prefix = 'fired',
 ): Promise<string[]> {
   const paths: string[] = [];
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
     const ext = file.name.split('.').pop() ?? 'jpg';
-    const path = `${userId}/${entryId}/fired-${i}.${ext}`;
+    const path = `${userId}/${entryId}/${prefix}-${i}.${ext}`;
     const supabase = createClient();
 
     const { error } = await supabase.storage
@@ -38,6 +39,14 @@ export async function uploadEntryPhotos(
     paths.push(path);
   }
   return paths;
+}
+
+export function getAvatarUrl(path: string): string {
+  const supabase = createClient();
+  const { data } = supabase.storage
+    .from('profile-avatars')
+    .getPublicUrl(path);
+  return data.publicUrl;
 }
 
 export function getPublicUrl(path: string): string {

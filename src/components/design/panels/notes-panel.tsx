@@ -16,6 +16,8 @@ interface PanelProps {
 export function NotesPanel({ design, dispatch }: PanelProps) {
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [inspoUploading, setInspoUploading] = useState(false);
+  const [inspoUploadError, setInspoUploadError] = useState<string | null>(null);
 
   const handlePhotoUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -70,6 +72,58 @@ export function NotesPanel({ design, dispatch }: PanelProps) {
   const handleRemovePhoto = useCallback((index: number) => {
     dispatch({ type: 'REMOVE_FIRED_PHOTO', index });
   }, [dispatch]);
+
+  const handleInspoUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    setInspoUploadError(null);
+    setInspoUploading(true);
+
+    try {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        setInspoUploadError('Sign in to upload photos');
+        return;
+      }
+      if (!design.id) {
+        setInspoUploadError('Save the entry first');
+        return;
+      }
+
+      const existingCount = design.inspoPhotos?.length ?? 0;
+
+      for (let i = 0; i < files.length; i++) {
+        const file = await ensureJpeg(files[i]);
+        const ext = file.name.split('.').pop() ?? 'jpg';
+        const index = existingCount + i;
+        const p = `${user.id}/${design.id}/inspo-${index}.${ext}`;
+        const { error } = await supabase.storage
+          .from('entry-attachments')
+          .upload(p, file, { upsert: true });
+        if (error) throw error;
+        dispatch({ type: 'ADD_INSPO_PHOTO', path: p });
+      }
+    } catch (err) {
+      setInspoUploadError(err instanceof Error ? err.message : 'Upload failed');
+    } finally {
+      setInspoUploading(false);
+      e.target.value = '';
+    }
+  }, [design.id, design.inspoPhotos?.length, dispatch]);
+
+  const handleRemoveInspo = useCallback((index: number) => {
+    dispatch({ type: 'REMOVE_INSPO_PHOTO', index });
+  }, [dispatch]);
+
+  // Build inspo gallery URLs
+  const inspoUrls: { path: string; url: string }[] = [];
+  if (design.inspoPhotos && design.inspoPhotos.length > 0) {
+    for (const path of design.inspoPhotos) {
+      inspoUrls.push({ path, url: getPublicUrl(path) });
+    }
+  }
 
   // Build gallery URLs — prefer firedPhotos array, fall back to single
   const photoUrls: { path: string; url: string }[] = [];
@@ -144,6 +198,60 @@ export function NotesPanel({ design, dispatch }: PanelProps) {
           className="w-full px-2 py-1.5 text-xs font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm focus:outline-none focus:border-[var(--accent)]"
         />
       </label>
+
+      {/* Inspiration photos */}
+      <div className="flex flex-col gap-1">
+        <span className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
+          Inspiration photo{inspoUrls.length > 1 ? 's' : ''}
+        </span>
+
+        {inspoUrls.length > 0 && (
+          <div className="flex gap-1.5 overflow-x-auto scrollbar-hide pb-1">
+            {inspoUrls.map((photo, i) => (
+              <div key={photo.path} className="relative shrink-0 group">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={photo.url}
+                  alt={`Inspiration ${i + 1}`}
+                  className="w-20 h-20 object-cover rounded-sm border border-[var(--border)]"
+                />
+                <button
+                  onClick={() => handleRemoveInspo(i)}
+                  className="absolute -top-1 -right-1 w-4 h-4 bg-[var(--ink)] text-[var(--paper)] rounded-full text-[11px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                  aria-label={`Remove inspiration photo ${i + 1}`}
+                >
+                  x
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <label className="flex items-center justify-center gap-2 px-3 py-2 bg-[var(--ink)] text-[var(--paper)] rounded-sm cursor-pointer hover:opacity-90 transition-opacity">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          <span className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] font-medium">
+            {inspoUploading ? 'Uploading...' : inspoUrls.length > 0 ? 'Add more' : 'Upload inspiration photos'}
+          </span>
+          <input
+            type="file"
+            accept="image/*,.heic,.heif"
+            multiple
+            onChange={handleInspoUpload}
+            disabled={inspoUploading}
+            className="hidden"
+          />
+        </label>
+        {inspoUploadError && (
+          <span className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-red-600 dark:text-red-400">
+            {inspoUploadError}
+          </span>
+        )}
+      </div>
+
       <div className="flex flex-col gap-1">
         <span className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
           Fired result photo{photoUrls.length > 1 ? 's' : ''}
