@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { AssemblyResult, ProfilePoint } from '@/lib/geometry/types';
+import type { AssemblyResult, ProfilePoint, PerforationConfig } from '@/lib/geometry/types';
 import { shadeColor } from '@/lib/utils/color';
 
 interface BowlRenderedProps {
@@ -10,6 +10,7 @@ interface BowlRenderedProps {
   wallThickness: number;
   glazeHex: string;
   monochrome?: boolean;
+  perforations?: PerforationConfig;
   width?: number;
   height?: number;
 }
@@ -20,6 +21,7 @@ export function BowlRendered({
   wallThickness,
   glazeHex,
   monochrome = false,
+  perforations,
   width: containerW = 500,
   height: containerH = 400,
 }: BowlRenderedProps) {
@@ -345,6 +347,152 @@ export function BowlRendered({
         const pathD = polyPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
         const avgZ = polyPts.reduce((s, pt) => s + pt[2], 0) / polyPts.length;
         elements.push({ z: avgZ - 0.05, el: <path key={`handle-o${si}`} d={pathD} fill={fill} stroke={edgeColor} strokeWidth={0.3} opacity={0.9} /> });
+      }
+    }
+  }
+
+  // ---- Spout ----
+  const spout = assembly.spoutGeometry;
+  if (spout && spout.outerPath.length >= 2) {
+    const spoutColor = monochrome ? '#9a9a9a' : shadeColor(baseColor, -10);
+    const spoutHL = monochrome ? '#b8b8b8' : shadeColor(baseColor, 5);
+    const spoutAngle = 180; // spout sits opposite the handle
+    const spoutSlabAngles = [-10, -4, 4, 10];
+    for (let si = 0; si < spoutSlabAngles.length - 1; si++) {
+      const a1 = spoutAngle + spoutSlabAngles[si];
+      const a2 = spoutAngle + spoutSlabAngles[si + 1];
+      const aMidRad = (spoutAngle * Math.PI) / 180;
+      const nx = Math.cos(aMidRad), nz = Math.sin(aMidRad);
+      const rnx = nx * cosY - nz * sinY;
+      const dot = rnx * lightDir[0] + 0.2 * lightDir[1] + (nx * sinY + nz * cosY) * lightDir[2];
+      const lit = Math.max(0, Math.min(1, (dot + 1) / 2));
+      const fill = lit > 0.5 ? spoutHL : spoutColor;
+
+      const leftPts = spout.outerPath.map(({ x: sx, y: sy }) =>
+        project(sx + wallThickness, sy + footH + floorT, a1),
+      );
+      const rightPts = spout.outerPath.map(({ x: sx, y: sy }) =>
+        project(sx + wallThickness, sy + footH + floorT, a2),
+      );
+      const polyPts = [...leftPts, ...rightPts.slice().reverse()];
+      const pathD = polyPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
+      const avgZ = polyPts.reduce((s, pt) => s + pt[2], 0) / polyPts.length;
+      elements.push({ z: avgZ - 0.05, el: <path key={`spout${si}`} d={pathD} fill={fill} stroke={edgeColor} strokeWidth={0.3} opacity={0.9} /> });
+    }
+  }
+
+  // ---- Pedestal foot ----
+  const pedestal = foot.pedestalPath;
+  const pedestalBase = foot.basePath;
+  if (pedestal && pedestal.length >= 2) {
+    const pedColor = monochrome ? '#8a8a8a' : shadeColor(baseColor, -15);
+    const pedHL = monochrome ? '#a8a8a8' : shadeColor(baseColor, -3);
+    // Revolve pedestal stem
+    for (let i = 0; i < slices; i++) {
+      const a1 = i * step, a2 = (i + 1) * step;
+      const aMidRad = ((a1 + a2) / 2 * Math.PI) / 180;
+      const nx = Math.cos(aMidRad), nz = Math.sin(aMidRad);
+      const rnx = nx * cosY - nz * sinY;
+      const dot = rnx * lightDir[0] + 0.1 * lightDir[1] + (nx * sinY + nz * cosY) * lightDir[2];
+      const lit = Math.max(0, Math.min(1, (dot + 1) / 2));
+      const fill = lit > 0.4 ? pedHL : pedColor;
+
+      const leftPts = pedestal.map(([r, ht]) => project(r, ht, a1));
+      const rightPts = pedestal.map(([r, ht]) => project(r, ht, a2));
+      const polyPts = [...leftPts, ...rightPts.slice().reverse()];
+      const pathD = polyPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
+      const avgZ = polyPts.reduce((s, pt) => s + pt[2], 0) / polyPts.length;
+      elements.push({ z: avgZ, el: <path key={`ped${i}`} d={pathD} fill={fill} stroke={edgeColor} strokeWidth={0.2} opacity={0.88} /> });
+    }
+
+    // Pedestal base disc
+    if (pedestalBase && pedestalBase.length >= 2) {
+      const baseR = Math.max(...pedestalBase.map(([r]) => r));
+      const baseY2 = Math.min(...pedestalBase.map(([, h]) => h));
+      const discPts: [number, number, number][] = [];
+      for (let a = 0; a <= 360; a += 10) discPts.push(project(baseR, baseY2, a));
+      const dPath = discPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
+      elements.push({ z: 301, el: <path key="ped-base" d={dPath} fill={pedColor} stroke={edgeColor} strokeWidth={0.3} opacity={0.7} /> });
+    }
+  }
+
+  // ---- Drain flange ----
+  const drainFlange = foot.drainFlangePath;
+  if (drainFlange && drainFlange.length >= 2) {
+    const flangeColor = monochrome ? '#8a8a8a' : shadeColor(baseColor, -18);
+    const flangeHL = monochrome ? '#a0a0a0' : shadeColor(baseColor, -5);
+    for (let i = 0; i < slices; i++) {
+      const a1 = i * step, a2 = (i + 1) * step;
+      const aMidRad = ((a1 + a2) / 2 * Math.PI) / 180;
+      const nx = Math.cos(aMidRad), nz = Math.sin(aMidRad);
+      const rnx = nx * cosY - nz * sinY;
+      const dot = rnx * lightDir[0] + (nx * sinY + nz * cosY) * lightDir[2];
+      const lit = Math.max(0, Math.min(1, (dot + 1) / 2));
+      const fill = lit > 0.4 ? flangeHL : flangeColor;
+
+      const leftPts = drainFlange.map(([r, ht]) => project(r, ht, a1));
+      const rightPts = drainFlange.map(([r, ht]) => project(r, ht, a2));
+      const polyPts = [...leftPts, ...rightPts.slice().reverse()];
+      const pathD = polyPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
+      const avgZ = polyPts.reduce((s, pt) => s + pt[2], 0) / polyPts.length;
+      elements.push({ z: avgZ, el: <path key={`drain${i}`} d={pathD} fill={fill} stroke={edgeColor} strokeWidth={0.2} opacity={0.85} /> });
+    }
+  }
+
+  // ---- Perforations ----
+  if (perforations && perforations.holeDiameterMm > 0) {
+    const holeR = perforations.holeDiameterMm / 2;
+    const startH = perforations.startHeightNorm * (outer[outer.length - 1][1]);
+    const endH = perforations.endHeightNorm * (outer[outer.length - 1][1]);
+    const spacing = perforations.spacingMm;
+    const holeColor = 'var(--paper-warm)';
+
+    // Generate hole positions based on pattern
+    const holes: { angle: number; height: number; radius: number }[] = [];
+    if (perforations.pattern === 'radial') {
+      const numRings = Math.max(1, Math.floor((endH - startH) / spacing));
+      for (let ring = 0; ring <= numRings; ring++) {
+        const normH = startH + (ring / numRings) * (endH - startH);
+        // Interpolate radius at this height
+        const pIdx = outer.findIndex(([, h]) => h >= normH);
+        const wallR = pIdx > 0
+          ? outer[pIdx - 1][0] + (outer[pIdx][0] - outer[pIdx - 1][0]) * ((normH - outer[pIdx - 1][1]) / (outer[pIdx][1] - outer[pIdx - 1][1]))
+          : outer[0][0];
+        const circumference = 2 * Math.PI * (wallR + wallThickness);
+        const numHoles = Math.max(4, Math.floor(circumference / spacing));
+        for (let j = 0; j < numHoles; j++) {
+          holes.push({ angle: (j / numHoles) * 360, height: normH, radius: wallR + wallThickness });
+        }
+      }
+    } else {
+      // Grid pattern — rows at fixed heights, columns at fixed angles
+      const numRows = Math.max(1, Math.floor((endH - startH) / spacing));
+      for (let row = 0; row <= numRows; row++) {
+        const normH = startH + (row / numRows) * (endH - startH);
+        const pIdx = outer.findIndex(([, h]) => h >= normH);
+        const wallR = pIdx > 0
+          ? outer[pIdx - 1][0] + (outer[pIdx][0] - outer[pIdx - 1][0]) * ((normH - outer[pIdx - 1][1]) / (outer[pIdx][1] - outer[pIdx - 1][1]))
+          : outer[0][0];
+        const circumference = 2 * Math.PI * (wallR + wallThickness);
+        const numCols = Math.max(4, Math.floor(circumference / spacing));
+        const offset = row % 2 === 0 ? 0 : 0.5 / numCols * 360; // stagger alternate rows
+        for (let col = 0; col < numCols; col++) {
+          holes.push({ angle: (col / numCols) * 360 + offset, height: normH, radius: wallR + wallThickness });
+        }
+      }
+    }
+
+    // Render holes as dark circles on the vessel surface
+    for (let hi = 0; hi < holes.length; hi++) {
+      const hole = holes[hi];
+      const center = project(hole.radius, hole.height + footH + floorT, hole.angle);
+      // Only render front-facing holes (z < 0 means facing viewer)
+      if (center[2] < 0) {
+        const screenR = holeR * sc * 0.8;
+        elements.push({
+          z: center[2] - 0.2,
+          el: <circle key={`perf${hi}`} cx={center[0]} cy={center[1]} r={Math.max(1, screenR)} fill={holeColor} stroke={edgeColor} strokeWidth={0.3} opacity={0.9} />,
+        });
       }
     }
   }

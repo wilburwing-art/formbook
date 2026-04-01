@@ -368,6 +368,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                       wallThickness={design.vessel.wallThicknessMm}
                       glazeHex={glazeHex}
                       monochrome={renderedMonochrome}
+                      perforations={design.vessel.perforations}
                       width={containerSize.width}
                       height={containerSize.height}
                     />
