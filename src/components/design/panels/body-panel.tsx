@@ -130,7 +130,7 @@ export function BodyPanel({ design, dispatch }: PanelProps) {
             label="Spacing"
             value={vessel.perforations.spacingMm}
             min={2}
-            max={30}
+            max={80}
             onChange={(v) => patchPerf('spacingMm', v)}
           />
           <Slider
