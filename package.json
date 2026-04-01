@@ -11,6 +11,7 @@
     "test:e2e": "node --max-old-space-size=2048 node_modules/.bin/playwright test",
     "test:e2e:safe": "./scripts/run-e2e.sh",
     "match-step": "bash scripts/match-form-memcheck.sh",
+    "visual-test": "NODE_OPTIONS='--max-old-space-size=512' tsx scripts/visual-test.ts",
     "build:test": "next build && playwright test",
     "check:signup": "tsx scripts/check-signup.ts",
     "check:save-load": "tsx scripts/check-save-load.ts",
