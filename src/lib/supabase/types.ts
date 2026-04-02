@@ -32,3 +32,19 @@ export interface BookmarkRow {
   entry_id: string;
   created_at: string;
 }
+
+export interface CommentRow {
+  id: string;
+  entry_id: string;
+  user_id: string;
+  body: string;
+  created_at: string;
+}
+
+export interface CommentWithAuthor extends CommentRow {
+  author: {
+    username: string;
+    display_name: string;
+    avatar_path: string | null;
+  } | null;
+}
