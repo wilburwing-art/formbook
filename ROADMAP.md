@@ -18,6 +18,8 @@ Tasks in priority order. The daily agent picks the top `[auto]` task that isn't 
 - [done] Batch/production mode — throw sheet with piece count, throwing dims, total clay
 - [done] Pricing calculator — clay cost, firing cost, labor, retail multiplier suggestions
 - [done] STL export — revolve profile to triangle mesh for 3D printing
+- [needs-input] Enable Google OAuth in Supabase — needs Google Cloud Console OAuth credential (client ID + secret), set redirect URI to Supabase callback
+- [needs-input] Enable Apple OAuth in Supabase — needs Apple Developer account, Services ID, key file
 - [needs-input] Choose domain name and purchase
 - [needs-input] Disable email confirmation in Supabase OR buy domain and verify in Resend (signup is broken for new users)
 - [needs-input] "Order this rib" button — partner with Ponoko or SendCutSend for one-click rib ordering (need API account + referral agreement)
