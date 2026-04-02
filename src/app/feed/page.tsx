@@ -17,6 +17,7 @@ export default function FeedPage() {
   const [loading, setLoading] = useState(true);
   const { isBookmarked, toggleBookmark, isAuthenticated } = useBookmarks();
 
+  const [commentCounts, setCommentCounts] = useState<Map<string, number>>(new Map());
   const [search, setSearch] = useState('');
   const [stageFilter, setStageFilter] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
@@ -58,6 +59,23 @@ export default function FeedPage() {
           }),
         );
       }
+      // Fetch comment counts for visible entries
+      if (data && data.length > 0) {
+        const ids = data.map((r) => r.id);
+        const { data: commentRows } = await supabase
+          .from('comments')
+          .select('entry_id')
+          .in('entry_id', ids);
+
+        if (commentRows) {
+          const counts = new Map<string, number>();
+          for (const row of commentRows) {
+            counts.set(row.entry_id, (counts.get(row.entry_id) ?? 0) + 1);
+          }
+          setCommentCounts(counts);
+        }
+      }
+
       setLoading(false);
     }
     load();
@@ -198,6 +216,7 @@ export default function FeedPage() {
               isBookmarked={isBookmarked(entry.id)}
               onToggleBookmark={toggleBookmark}
               isAuthenticated={isAuthenticated}
+              commentCount={commentCounts.get(entry.id)}
             />
           ))}
         </div>

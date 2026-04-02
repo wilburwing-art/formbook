@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client';
 import { getPublicUrl } from '@/lib/supabase/storage';
 import { Avatar } from '@/components/avatar';
 import { useFollow } from '@/hooks/use-follow';
+import { CommentsSection } from '@/components/comments-section';
 
 interface EntryData {
   id: string;
@@ -40,6 +41,7 @@ export default function EntryClient({ id }: { id: string }) {
   const [inquirySending, setInquirySending] = useState(false);
   const [inquirySent, setInquirySent] = useState(false);
   const [ribPreset, setRibPreset] = useState('laser-delrin');
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const { isFollowing, toggleFollow, isAuthenticated: followAuthed } = useFollow(entry?.user_id ?? null);
 
   useEffect(() => {
@@ -50,6 +52,7 @@ export default function EntryClient({ id }: { id: string }) {
 
       if (user) {
         setIsAuthenticated(true);
+        setCurrentUserId(user.id);
       }
 
       const { data, error } = await supabase
@@ -534,6 +537,18 @@ export default function EntryClient({ id }: { id: string }) {
             )}
           </div>
         </aside>
+      </div>
+
+      {/* Comments */}
+      <div className="max-w-3xl">
+        <CommentsSection
+          entryId={id}
+          entryOwnerId={entry.user_id}
+          entryName={entry.name}
+          isAuthenticated={isAuthenticated}
+          currentUserId={currentUserId}
+          isOwner={isOwner}
+        />
       </div>
     </div>
   );

@@ -23,6 +23,7 @@ interface EntryCardProps {
   isBookmarked?: boolean;
   onToggleBookmark?: (id: string) => void;
   isAuthenticated?: boolean;
+  commentCount?: number;
 }
 
 /**
@@ -43,6 +44,7 @@ export function EntryCard({
   isBookmarked = false,
   onToggleBookmark,
   isAuthenticated = false,
+  commentCount,
 }: EntryCardProps) {
   const router = useRouter();
   const [copied, setCopied] = useState(false);
@@ -127,6 +129,14 @@ export function EntryCard({
             </p>
           </div>
           <div className="flex items-center gap-1.5">
+            {commentCount != null && commentCount > 0 && (
+              <span className="flex items-center gap-0.5 text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M1 3a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H5l-2 2V8H2a1 1 0 0 1-1-1V3z" />
+                </svg>
+                {commentCount}
+              </span>
+            )}
             {onToggleBookmark && (
               <button
                 onClick={handleBookmark}
