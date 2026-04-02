@@ -3,6 +3,7 @@ import { createServerClient } from '@supabase/ssr';
 import { sendEmail } from '@/lib/email/send';
 import { newEntryEmail } from '@/lib/email/templates/new-entry';
 import { bookmarkEmail } from '@/lib/email/templates/bookmark';
+import { commentEmail } from '@/lib/email/templates/comment';
 
 // Force dynamic — this route is called via webhook, not pre-rendered
 export const dynamic = 'force-dynamic';
@@ -163,6 +164,34 @@ export async function POST(request: Request) {
           </div>
         `,
       });
+
+      return NextResponse.json({ sent: 1 });
+    }
+
+    if (type === 'comment') {
+      const { entry_id, entry_name, entry_owner_id, commenter_name, comment_body } = payload;
+      const entryUrl = `${baseUrl}/entry/${entry_id}`;
+
+      const { data: ownerPrefs } = await supabase
+        .from('notification_preferences')
+        .select('email_enabled, notify_commented')
+        .eq('user_id', entry_owner_id)
+        .single();
+
+      if (!ownerPrefs?.email_enabled || !ownerPrefs?.notify_commented) {
+        return NextResponse.json({ sent: 0 });
+      }
+
+      const { data: userData } = await supabase.auth.admin.getUserById(entry_owner_id);
+      if (!userData?.user?.email) return NextResponse.json({ sent: 0 });
+
+      const email = commentEmail({
+        entryName: entry_name,
+        commenterName: commenter_name,
+        commentBody: comment_body,
+        entryUrl,
+      });
+      await sendEmail({ to: userData.user.email, ...email });
 
       return NextResponse.json({ sent: 1 });
     }
