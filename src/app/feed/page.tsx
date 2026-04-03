@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { EntryCard, type EntryCardData } from '@/components/entry-card';
 import { useBookmarks } from '@/hooks/use-bookmarks';
-import { LIFECYCLE_STAGES, STAGE_LABELS, STAGE_COLORS, type LifecycleStage } from '@/lib/geometry/types';
+import { LIFECYCLE_STAGES, STAGE_LABELS, STAGE_COLORS } from '@/lib/geometry/types';
 
 const CATEGORIES = [
   'Bowls', 'Flat Forms', 'Drinking Vessels', 'Bakeware', 'Storage',
