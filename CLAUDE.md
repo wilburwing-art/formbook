@@ -1,8 +1,8 @@
 # CLAUDE.md — formbook
 
-A potter's studio journal. The archive of documented forms is the product. The design session
-is the input mechanism. The cross-section and isometric views are the technical plates in the
-journal entry. The rib tool is what falls out when a journal entry is complete.
+A potter's studio journal. The design session is the input mechanism. The cross-section and
+isometric views are the technical plates in the journal entry. The rib tool is what falls out
+when a journal entry is complete.
 
 Target user: intermediate to expert production potter, 2–10 years throwing seriously, building
 or refining a personal system for documenting and reproducing forms consistently.
