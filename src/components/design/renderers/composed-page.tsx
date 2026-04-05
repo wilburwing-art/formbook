@@ -344,6 +344,7 @@ export function ComposedPage({
         wallThickness={design.vessel.wallThicknessMm}
         rimLipHeight={design.rim.lipHeightMm}
         rimOverhang={design.rim.overHangMm}
+        rimCustomPath={design.rim.customPath}
         perforations={design.vessel.perforations}
         showDims={false}
         showShrinkage={showShrinkage}

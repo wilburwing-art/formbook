@@ -25,6 +25,7 @@ interface CrossSectionProps {
   wallThickness: number;
   rimLipHeight: number;
   rimOverhang: number;
+  rimCustomPath?: import('@/lib/geometry/types').Point[];
   showDims?: boolean;
   showRib?: boolean;
   showShrinkage?: boolean;
@@ -216,6 +217,7 @@ export function CrossSection({
   wallThickness,
   rimLipHeight,
   rimOverhang,
+  rimCustomPath,
   showDims = true,
   showRib: _showRib = false,
   showShrinkage = false,
@@ -394,37 +396,57 @@ export function CrossSection({
       );
     }
 
-    // Rim — call rimGeometry for side 'R' only, structural weight
+    // Rim — custom path overrides rimGeometry when present
     if (profile.outerWall.length > 0 && profile.innerWall.length > 0) {
-      const outerTop = profile.outerWall[profile.outerWall.length - 1];
-      const innerTop = profile.innerWall[profile.innerWall.length - 1];
-      const iR = innerTop[0];
-      const oR = outerTop[0];
-      const h = Math.max(outerTop[1], innerTop[1]);
+      if (rimCustomPath && rimCustomPath.length >= 3) {
+        // Custom rim path: points are in profile coordinates (radius, height).
+        // Offset Y so the rim base aligns with the wall top.
+        const outerTop = profile.outerWall[profile.outerWall.length - 1];
+        const h = outerTop[1];
+        const offsetPts = rimCustomPath.map((p) => ({ x: p.x, y: p.y + h }));
+        const d = pointCatmullRomPath(offsetPts, tx, ty);
+        if (d) {
+          structuralElements.push(
+            <path
+              key={`${key}-rim`}
+              d={d}
+              fill="none"
+              stroke={INK}
+              strokeWidth={STROKE.structural.width}
+            />,
+          );
+        }
+      } else {
+        const outerTop = profile.outerWall[profile.outerWall.length - 1];
+        const innerTop = profile.innerWall[profile.innerWall.length - 1];
+        const iR = innerTop[0];
+        const oR = outerTop[0];
+        const h = Math.max(outerTop[1], innerTop[1]);
 
-      const rimResult = rimGeometry(
-        rimTypeKey as RimTypeKey,
-        iR,
-        oR,
-        h,
-        rimLipHeight,
-        rimOverhang,
-        wallThickness,
-        tx,
-        ty,
-        'R',
-      );
-
-      if (rimResult.path) {
-        structuralElements.push(
-          <path
-            key={`${key}-rim`}
-            d={rimResult.path}
-            fill="none"
-            stroke={INK}
-            strokeWidth={STROKE.structural.width}
-          />,
+        const rimResult = rimGeometry(
+          rimTypeKey as RimTypeKey,
+          iR,
+          oR,
+          h,
+          rimLipHeight,
+          rimOverhang,
+          wallThickness,
+          tx,
+          ty,
+          'R',
         );
+
+        if (rimResult.path) {
+          structuralElements.push(
+            <path
+              key={`${key}-rim`}
+              d={rimResult.path}
+              fill="none"
+              stroke={INK}
+              strokeWidth={STROKE.structural.width}
+            />,
+          );
+        }
       }
     }
   });
