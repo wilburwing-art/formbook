@@ -24,6 +24,9 @@ interface EntryCardProps {
   onToggleBookmark?: (id: string) => void;
   isAuthenticated?: boolean;
   commentCount?: number;
+  likeCount?: number;
+  isLiked?: boolean;
+  onToggleLike?: (id: string) => void;
 }
 
 /**
@@ -45,6 +48,9 @@ export function EntryCard({
   onToggleBookmark,
   isAuthenticated = false,
   commentCount,
+  likeCount,
+  isLiked = false,
+  onToggleLike,
 }: EntryCardProps) {
   const router = useRouter();
   const [copied, setCopied] = useState(false);
@@ -60,6 +66,15 @@ export function EntryCard({
       return;
     }
     onToggleBookmark?.(entry.id);
+  }
+
+  function handleLike(e: React.MouseEvent) {
+    e.stopPropagation();
+    if (!isAuthenticated) {
+      router.push(`/auth?returnTo=${encodeURIComponent(window.location.pathname)}`);
+      return;
+    }
+    onToggleLike?.(entry.id);
   }
 
   function handleShare(e: React.MouseEvent) {
@@ -129,6 +144,26 @@ export function EntryCard({
             </p>
           </div>
           <div className="flex items-center gap-1.5">
+            {onToggleLike && (
+              <button
+                onClick={handleLike}
+                className="flex items-center gap-0.5 text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+                aria-label={isLiked ? 'Unlike' : 'Like'}
+              >
+                {isLiked ? (
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" stroke="currentColor" strokeWidth="0.5">
+                    <path d="M6 10.5l-.9-.8C2.4 7.4 1 6.1 1 4.5 1 3.1 2.1 2 3.5 2c.8 0 1.6.4 2.1 1h.8C6.9 2.4 7.7 2 8.5 2 9.9 2 11 3.1 11 4.5c0 1.6-1.4 2.9-4.1 5.2l-.9.8z" />
+                  </svg>
+                ) : (
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1">
+                    <path d="M6 10.5l-.9-.8C2.4 7.4 1 6.1 1 4.5 1 3.1 2.1 2 3.5 2c.8 0 1.6.4 2.1 1h.8C6.9 2.4 7.7 2 8.5 2 9.9 2 11 3.1 11 4.5c0 1.6-1.4 2.9-4.1 5.2l-.9.8z" />
+                  </svg>
+                )}
+                {likeCount != null && likeCount > 0 && (
+                  <span className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)]">{likeCount}</span>
+                )}
+              </button>
+            )}
             {commentCount != null && commentCount > 0 && (
               <span className="flex items-center gap-0.5 text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
                 <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">

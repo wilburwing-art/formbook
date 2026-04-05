@@ -34,6 +34,8 @@ export default function EntryClient({ id }: { id: string }) {
   const [isOwner, setIsOwner] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [bookmarked, setBookmarked] = useState(false);
+  const [liked, setLiked] = useState(false);
+  const [likeCount, setLikeCount] = useState(0);
   const [copied, setCopied] = useState(false);
   const [parentEntry, setParentEntry] = useState<{ id: string; name: string } | null>(null);
   const [showInquiry, setShowInquiry] = useState(false);
@@ -76,7 +78,7 @@ export default function EntryClient({ id }: { id: string }) {
         setIsOwner(true);
       }
 
-      // Check bookmark status
+      // Check bookmark + like status
       if (user) {
         const { data: bm } = await supabase
           .from('bookmarks')
@@ -85,7 +87,22 @@ export default function EntryClient({ id }: { id: string }) {
           .eq('entry_id', id)
           .maybeSingle();
         setBookmarked(!!bm);
+
+        const { data: lk } = await supabase
+          .from('likes')
+          .select('id')
+          .eq('user_id', user.id)
+          .eq('entry_id', id)
+          .maybeSingle();
+        setLiked(!!lk);
       }
+
+      // Fetch like count
+      const { data: likesData } = await supabase
+        .from('likes')
+        .select('id')
+        .eq('entry_id', id);
+      setLikeCount(likesData?.length ?? 0);
 
       const profile = data.profiles as unknown as { username: string; display_name: string; avatar_path: string | null } | null;
       const forkedFrom = (data as Record<string, unknown>).forked_from as string | null;
@@ -145,8 +162,62 @@ export default function EntryClient({ id }: { id: string }) {
       const { error } = await supabase
         .from('bookmarks')
         .insert({ user_id: user.id, entry_id: id });
-      if (error) setBookmarked(false);
-      else track('entry_bookmarked', { entry_id: id });
+      if (error) {
+        setBookmarked(false);
+      } else {
+        track('entry_bookmarked', { entry_id: id });
+        if (entry && user.id !== entry.user_id) {
+          supabase.from('notifications').insert({
+            user_id: entry.user_id,
+            type: 'bookmark',
+            actor_id: user.id,
+            entry_id: id,
+          }).then(() => {});
+        }
+      }
+    }
+  }
+
+  async function handleToggleLike() {
+    if (!isAuthenticated || !entry) {
+      router.push(`/auth?returnTo=${encodeURIComponent(`/entry/${id}`)}`);
+      return;
+    }
+
+    const supabase = createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const wasLiked = liked;
+    setLiked(!wasLiked);
+    setLikeCount((c) => c + (wasLiked ? -1 : 1));
+
+    if (wasLiked) {
+      const { error } = await supabase.from('likes').delete().eq('user_id', user.id).eq('entry_id', id);
+      if (error) { setLiked(true); setLikeCount((c) => c + 1); }
+    } else {
+      const { error } = await supabase.from('likes').insert({ user_id: user.id, entry_id: id });
+      if (error) {
+        setLiked(false);
+        setLikeCount((c) => c - 1);
+      } else if (user.id !== entry.user_id) {
+        // In-app notification
+        supabase.from('notifications').insert({
+          user_id: entry.user_id,
+          type: 'like',
+          actor_id: user.id,
+          entry_id: id,
+        }).then(() => {});
+        // Email notification
+        fetch('/api/notifications', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'like',
+            payload: { entry_id: id, entry_name: entry.name, entry_owner_id: entry.user_id, liker_name: entry.author?.display_name ?? 'Someone' },
+          }),
+        }).catch(() => {});
+      }
     }
   }
 
@@ -449,6 +520,16 @@ export default function EntryClient({ id }: { id: string }) {
                 Edit
               </Link>
             )}
+            <button
+              onClick={handleToggleLike}
+              className={`w-full px-3 py-2 text-sm font-[family-name:var(--font-ibm-plex-mono)] border rounded-sm cursor-pointer transition-colors ${
+                liked
+                  ? 'text-[var(--paper)] bg-[var(--accent)] border-[var(--accent)]'
+                  : 'text-[var(--text)] bg-[var(--surface)] border-[var(--border)] hover:border-[var(--accent)]'
+              }`}
+            >
+              {liked ? 'Liked' : 'Like'}{likeCount > 0 ? ` (${likeCount})` : ''}
+            </button>
             <button
               onClick={handleToggleBookmark}
               className="w-full px-3 py-2 text-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm hover:border-[var(--accent)] cursor-pointer"

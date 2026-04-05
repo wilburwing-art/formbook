@@ -4,7 +4,8 @@ import { useEffect, useState, useMemo } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { EntryCard, type EntryCardData } from '@/components/entry-card';
 import { useBookmarks } from '@/hooks/use-bookmarks';
-import { LIFECYCLE_STAGES, STAGE_LABELS, STAGE_COLORS } from '@/lib/geometry/types';
+import { useLikes } from '@/hooks/use-likes';
+import { LIFECYCLE_STAGES, STAGE_LABELS, STAGE_COLORS, type LifecycleStage } from '@/lib/geometry/types';
 
 const CATEGORIES = [
   'Bowls', 'Flat Forms', 'Drinking Vessels', 'Bakeware', 'Storage',
@@ -16,8 +17,10 @@ export default function FeedPage() {
   const [entries, setEntries] = useState<(EntryCardData & { lifecycle_stage?: string; category?: string; clay_name?: string })[]>([]);
   const [loading, setLoading] = useState(true);
   const { isBookmarked, toggleBookmark, isAuthenticated } = useBookmarks();
+  const { isLiked, toggleLike } = useLikes();
 
   const [commentCounts, setCommentCounts] = useState<Map<string, number>>(new Map());
+  const [likeCounts, setLikeCounts] = useState<Map<string, number>>(new Map());
   const [search, setSearch] = useState('');
   const [stageFilter, setStageFilter] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
@@ -73,6 +76,19 @@ export default function FeedPage() {
             counts.set(row.entry_id, (counts.get(row.entry_id) ?? 0) + 1);
           }
           setCommentCounts(counts);
+        }
+
+        const { data: likeRows } = await supabase
+          .from('likes')
+          .select('entry_id')
+          .in('entry_id', ids);
+
+        if (likeRows) {
+          const counts = new Map<string, number>();
+          for (const row of likeRows) {
+            counts.set(row.entry_id, (counts.get(row.entry_id) ?? 0) + 1);
+          }
+          setLikeCounts(counts);
         }
       }
 
@@ -217,6 +233,9 @@ export default function FeedPage() {
               onToggleBookmark={toggleBookmark}
               isAuthenticated={isAuthenticated}
               commentCount={commentCounts.get(entry.id)}
+              likeCount={likeCounts.get(entry.id)}
+              isLiked={isLiked(entry.id)}
+              onToggleLike={toggleLike}
             />
           ))}
         </div>
