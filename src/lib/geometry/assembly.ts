@@ -12,6 +12,7 @@ import type {
   ProfilePoint,
   Point,
   LidSeatType,
+  HandleCrossSection,
 } from './types';
 import { PROFILES, validateCustomPoints } from './profiles';
 import { genInner, wallThicknessFn } from './curves';
@@ -25,6 +26,11 @@ function pointsToProfile(pts: Point[]): ProfilePoint[] {
  * Scale raw profile points so that the top of the profile matches
  * vessel.heightMm (overall height including foot + floor) and the
  * max radius matches vessel.rimDiameterMm / 2.
+ *
+ * When vessel.baseDiameterMm differs from the natural base ratio,
+ * each point's radius is adjusted by a height-dependent blend:
+ * points at the bottom get shifted to match baseDiameterMm, points
+ * at the top stay at rimDiameterMm, with smooth interpolation between.
  */
 function scaleProfileToDesign(
   raw: ProfilePoint[],
@@ -43,7 +49,22 @@ function scaleProfileToDesign(
   const scaleY = rawOverallH > 0 ? targetOverallH / rawOverallH : 1;
   const scaleR = rawRimR > 0 ? targetRimR / rawRimR : 1;
 
-  return raw.map(([r, h]): ProfilePoint => [r * scaleR, h * scaleY]);
+  // Base diameter adjustment: shift bottom radius independently
+  const targetBaseR = design.vessel.baseDiameterMm / 2;
+  const naturalBaseR = raw[0][0] * scaleR; // what the base would be without adjustment
+
+  if (rawTopY <= 0 || Math.abs(targetBaseR - naturalBaseR) < 0.5) {
+    // No meaningful adjustment needed
+    return raw.map(([r, h]): ProfilePoint => [r * scaleR, h * scaleY]);
+  }
+
+  const baseOffset = targetBaseR - naturalBaseR;
+  return raw.map(([r, h]): ProfilePoint => {
+    const normH = h / rawTopY; // 0 at base, 1 at rim
+    // Smooth blend: full offset at base, zero at rim
+    const blend = (1 - normH) * (1 - normH); // quadratic ease
+    return [r * scaleR + baseOffset * blend, h * scaleY];
+  });
 }
 
 export function resolveOuterWall(design: PotteryDesign): ProfilePoint[] {
@@ -68,7 +89,19 @@ export function resolveOuterWall(design: PotteryDesign): ProfilePoint[] {
     const scaleY = rawOverallH > 0 ? vessel.heightMm / rawOverallH : 1;
     const scaleR = rawRimR > 0 ? (vessel.rimDiameterMm / 2) / rawRimR : 1;
 
-    return profile.map(([r, h]): ProfilePoint => [r * scaleR, h * scaleY]);
+    const targetBaseR = vessel.baseDiameterMm / 2;
+    const naturalBaseR = profile[0][0] * scaleR;
+    const baseOffset = targetBaseR - naturalBaseR;
+
+    if (rawTopY <= 0 || Math.abs(baseOffset) < 0.5) {
+      return profile.map(([r, h]): ProfilePoint => [r * scaleR, h * scaleY]);
+    }
+
+    return profile.map(([r, h]): ProfilePoint => {
+      const normH = h / rawTopY;
+      const blend = (1 - normH) * (1 - normH);
+      return [r * scaleR + baseOffset * blend, h * scaleY];
+    });
   }
 
   const profileData = PROFILES[vessel.profileKey];
@@ -152,16 +185,58 @@ function buildFootGeometry(design: PotteryDesign): FootGeometry {
     };
   }
 
-  // Trimmed & recessed: standard rectangular foot ring cross-section
-  const outerPath: ProfilePoint[] = [
-    [outerR, 0],
-    [outerR, -h],
-  ];
+  // Style-specific foot ring cross-sections
+  let outerPath: ProfilePoint[];
+  let innerPath: ProfilePoint[];
+  const bevel = Math.min(h / 3, (outerR - innerR) * 0.4);
 
-  const innerPath: ProfilePoint[] = [
-    [innerR, 0],
-    [innerR, -h],
-  ];
+  switch (foot.style) {
+    case 'chamfered': {
+      // 45deg bevels on both inner and outer edges at the bottom
+      outerPath = [[outerR, 0], [outerR, -(h - bevel)], [outerR - bevel, -h]];
+      innerPath = [[innerR, 0], [innerR, -(h - bevel)], [innerR + bevel, -h]];
+      break;
+    }
+    case 'rounded': {
+      // Concave curves on both edges — approximated with intermediate points
+      const steps = 4;
+      outerPath = [[outerR, 0]];
+      innerPath = [[innerR, 0]];
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        const angle = t * (Math.PI / 2);
+        // Outer edge curves inward at the bottom
+        if (i < steps) {
+          outerPath.push([outerR, -(h - bevel + bevel * Math.sin(angle))]);
+        }
+        // Inner edge curves outward at the bottom
+        if (i < steps) {
+          innerPath.push([innerR, -(h - bevel + bevel * Math.sin(angle))]);
+        }
+      }
+      outerPath.push([outerR - bevel * (1 - Math.cos(Math.PI / 2)), -h]);
+      innerPath.push([innerR + bevel * (1 - Math.cos(Math.PI / 2)), -h]);
+      break;
+    }
+    case 'undercut': {
+      // Outer wall vertical, inner face angles outward (deep bevel for shadow)
+      const undercutDepth = Math.min(h * 0.6, (outerR - innerR) * 0.8);
+      outerPath = [[outerR, 0], [outerR, -h]];
+      innerPath = [[innerR, 0], [innerR + undercutDepth, -h]];
+      break;
+    }
+    case 'angled': {
+      // Single 45deg bevel on outer edge only, inner stays vertical
+      outerPath = [[outerR, 0], [outerR, -(h - bevel)], [outerR - bevel, -h]];
+      innerPath = [[innerR, 0], [innerR, -h]];
+      break;
+    }
+    default: {
+      // trimmed, recessed: standard rectangular cross-section
+      outerPath = [[outerR, 0], [outerR, -h]];
+      innerPath = [[innerR, 0], [innerR, -h]];
+    }
+  }
 
   const result: FootGeometry = {
     style: foot.style,
@@ -322,7 +397,9 @@ function buildLidGeometry(design: PotteryDesign): LidGeometry | undefined {
   const h = params.heightMm;
 
   if (params.customOuterPath && params.customOuterPath.length >= 3) {
-    outerPath = params.customOuterPath.map((p): ProfilePoint => [p.x, p.y]);
+    // Custom path points are relative to the lid base (y=0 is lid base).
+    // Offset by baseY to place the lid at the correct absolute position.
+    outerPath = params.customOuterPath.map((p): ProfilePoint => [p.x, p.y + baseY]);
   } else {
     switch (lid.style) {
       case 'domed': {
@@ -447,7 +524,9 @@ function buildLidGeometry(design: PotteryDesign): LidGeometry | undefined {
 
   if (params.ventHole) {
     const ventR = params.ventHole.diameterMm / 2;
-    const ventY = knobBaseY;
+    const posNorm = params.ventHole.positionNorm ?? 1;
+    const lidBaseY = outerPath[0][1];
+    const ventY = lidBaseY + (knobBaseY - lidBaseY) * posNorm;
     result.ventHolePath = [
       [ventR, ventY],
       [ventR, ventY + lidWt],
@@ -951,6 +1030,11 @@ function buildHandleGeometry(design: PotteryDesign): HandleGeometry | undefined 
     y: p.y,
   }));
 
+  const width = params?.widthMm ?? 15;
+  const crossSec: HandleCrossSection = (LUG_PARAM_STYLES.has(handle.style)
+    ? 'flat'
+    : handle.loopParams?.crossSection) ?? 'round';
+
   return {
     style: handle.style,
     bilateral,
@@ -959,6 +1043,9 @@ function buildHandleGeometry(design: PotteryDesign): HandleGeometry | undefined 
     attachTopMm,
     attachBottomMm,
     projectionMm: projection,
+    widthMm: width,
+    thicknessMm: thickness,
+    crossSection: crossSec,
   };
 }
 

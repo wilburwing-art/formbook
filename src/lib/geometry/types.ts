@@ -60,7 +60,7 @@ export interface PerforationConfig {
 
 // ---- Foot -----------------------------------------------------------------
 
-export type FootStyle = 'trimmed' | 'flat' | 'recessed' | 'pedestal';
+export type FootStyle = 'trimmed' | 'flat' | 'recessed' | 'pedestal' | 'chamfered' | 'rounded' | 'undercut' | 'angled';
 
 export interface FootComponent {
   style: FootStyle;
@@ -104,7 +104,13 @@ export interface LidParams {
   overlapMm: number;
   knobHeightMm: number;
   knobDiameterMm: number;
-  ventHole?: { diameterMm: number }; // Gap 5
+  ventHole?: {
+    diameterMm: number;
+    /** 0 = lid base, 1 = knob base. Default 1 (knob base) for backward compat. */
+    positionNorm?: number;
+    /** Number of holes around the lid. Default 1 (single centered hole). */
+    count?: number;
+  };
   knobStyle?: 'button' | 'mushroom' | 'loop' | 'sculptural' | 'recessed';
   seatType: LidSeatType;
   galleryDepthMm?: number;    // active when seatType === 'gallery'
@@ -426,6 +432,12 @@ export interface HandleGeometry {
   attachBottomMm: number;
   /** Projection distance from the vessel wall. */
   projectionMm: number;
+  /** Width of the handle cross-section in mm. */
+  widthMm: number;
+  /** Thickness of the handle cross-section in mm. */
+  thicknessMm: number;
+  /** Cross-section shape. */
+  crossSection: HandleCrossSection;
 }
 
 export interface SpoutGeometry {
