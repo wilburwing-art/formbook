@@ -3,6 +3,7 @@
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
 import { CurveEditor } from '@/components/design/curve-editor';
+import { resolveOuterWall } from '@/lib/geometry/assembly';
 import type {
   PotteryDesign,
   DesignAction,
@@ -10,6 +11,7 @@ import type {
   HandleComponent,
   HandleCrossSection,
   Point,
+  ProfilePoint,
 } from '@/lib/geometry/types';
 
 interface PanelProps {
@@ -287,17 +289,27 @@ export function HandlePanel({ design, dispatch }: PanelProps) {
             checked={handle.customOuterPoints != null}
             onChange={(checked) => {
               if (checked) {
-                // Seed with default pulled-style control points based on current params
+                // Seed with control points using actual wall radii and heights
+                let outerWall: ProfilePoint[] = [];
+                try { outerWall = resolveOuterWall(design); } catch { /* use fallback */ }
+                const topY = outerWall.length > 0 ? outerWall[outerWall.length - 1][1] : 100;
+                const attachTopMm = handle.attachTop * topY;
+                const attachBotMm = handle.attachBottom * topY;
+                // Interpolate wall radius at attachment heights
+                const wallRTop = outerWall.length > 0
+                  ? (() => { const i = outerWall.findIndex(([, h]) => h >= attachTopMm); return i > 0 ? outerWall[i - 1][0] + (outerWall[i][0] - outerWall[i - 1][0]) * ((attachTopMm - outerWall[i - 1][1]) / (outerWall[i][1] - outerWall[i - 1][1])) : outerWall[0][0]; })()
+                  : 50;
+                const wallRBot = outerWall.length > 0
+                  ? (() => { const i = outerWall.findIndex(([, h]) => h >= attachBotMm); return i > 0 ? outerWall[i - 1][0] + (outerWall[i][0] - outerWall[i - 1][0]) * ((attachBotMm - outerWall[i - 1][1]) / (outerWall[i][1] - outerWall[i - 1][1])) : outerWall[0][0]; })()
+                  : 50;
                 const proj = (handle.loopParams?.projectionMm ?? handle.lugParams?.projectionMm ?? 25);
-                const top = handle.attachTop * 100;
-                const bot = handle.attachBottom * 100;
-                const mid = (top + bot) / 2;
+                const mid = (attachTopMm + attachBotMm) / 2;
                 const seedPoints: Point[] = [
-                  { x: 50, y: top },
-                  { x: 50 + proj * 0.5, y: top - (top - bot) * 0.05 },
-                  { x: 50 + proj, y: mid },
-                  { x: 50 + proj * 0.5, y: bot + (top - bot) * 0.05 },
-                  { x: 50, y: bot },
+                  { x: wallRTop, y: attachTopMm },
+                  { x: wallRTop + proj * 0.5, y: attachTopMm - (attachTopMm - attachBotMm) * 0.05 },
+                  { x: wallRTop + proj, y: mid },
+                  { x: wallRBot + proj * 0.5, y: attachBotMm + (attachTopMm - attachBotMm) * 0.05 },
+                  { x: wallRBot, y: attachBotMm },
                 ];
                 update({ customOuterPoints: seedPoints });
               } else {

@@ -15,6 +15,10 @@ const footStyleOptions: { value: FootStyle; label: string }[] = [
   { value: 'trimmed', label: 'Trimmed' },
   { value: 'flat', label: 'Flat' },
   { value: 'recessed', label: 'Recessed' },
+  { value: 'chamfered', label: 'Chamfered' },
+  { value: 'rounded', label: 'Rounded' },
+  { value: 'undercut', label: 'Undercut' },
+  { value: 'angled', label: 'Angled' },
   { value: 'pedestal', label: 'Pedestal' },
 ];
 
@@ -135,6 +139,7 @@ export function FootPanel({ design, dispatch }: PanelProps) {
           yLabel="height (mm)"
           minPoints={3}
           includeCenterline={false}
+          smooth={false}
         />
       )}
     </section>

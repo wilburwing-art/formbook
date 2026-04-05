@@ -22,6 +22,8 @@ export interface CurveEditorProps {
   showCaliper?: boolean;
   /** Include radius=0 (centerline) in the X domain. Default true. */
   includeCenterline?: boolean;
+  /** Draw straight segments between points instead of smooth curves. Default true (smooth). */
+  smooth?: boolean;
 }
 
 interface DragState {
@@ -128,6 +130,7 @@ export function CurveEditor({
   validate,
   showCaliper = false,
   includeCenterline = true,
+  smooth = true,
 }: CurveEditorProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<DragState | null>(null);
@@ -141,10 +144,18 @@ export function CurveEditor({
 
   const profileTuples = useMemo(() => toProfilePoints(points), [points]);
 
-  const pathD = useMemo(
-    () => catmullRomPath(profileTuples, transform.mapX, transform.mapY),
-    [profileTuples, transform],
-  );
+  const pathD = useMemo(() => {
+    if (smooth) {
+      return catmullRomPath(profileTuples, transform.mapX, transform.mapY);
+    }
+    // Straight-line polyline for angular profiles (e.g., foot)
+    if (profileTuples.length === 0) return '';
+    let d = `M${transform.mapX(profileTuples[0][0]).toFixed(1)} ${transform.mapY(profileTuples[0][1]).toFixed(1)}`;
+    for (let i = 1; i < profileTuples.length; i++) {
+      d += ` L${transform.mapX(profileTuples[i][0]).toFixed(1)} ${transform.mapY(profileTuples[i][1]).toFixed(1)}`;
+    }
+    return d;
+  }, [profileTuples, transform, smooth]);
 
   const dispatchPoints = useCallback(
     (nextPoints: Point[]) => {

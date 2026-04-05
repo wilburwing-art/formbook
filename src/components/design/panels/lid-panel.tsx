@@ -179,21 +179,39 @@ export function LidPanel({ design, dispatch }: PanelProps) {
             </select>
           </div>
           <Checkbox
-            label="Vent hole"
+            label="Vent holes"
             checked={hasVent}
             onChange={(checked) =>
-              patchParams('ventHole', checked ? { diameterMm: 5 } : undefined)
+              patchParams('ventHole', checked ? { diameterMm: 5, positionNorm: 0.5, count: 1 } : undefined)
             }
           />
           {hasVent && (
-            <Slider
-              label="Vent diameter"
-              value={lid.params.ventHole!.diameterMm}
-              min={2}
-              max={15}
-              step={0.5}
-              onChange={(v) => patchParams('ventHole', { diameterMm: v })}
-            />
+            <>
+              <Slider
+                label="Vent diameter"
+                value={lid.params.ventHole!.diameterMm}
+                min={2}
+                max={15}
+                step={0.5}
+                onChange={(v) => patchParams('ventHole', { ...lid.params.ventHole!, diameterMm: v })}
+              />
+              <Slider
+                label="Position"
+                value={lid.params.ventHole!.positionNorm ?? 1}
+                min={0}
+                max={1}
+                step={0.05}
+                onChange={(v) => patchParams('ventHole', { ...lid.params.ventHole!, positionNorm: v })}
+              />
+              <Slider
+                label="Count"
+                value={lid.params.ventHole!.count ?? 1}
+                min={1}
+                max={12}
+                step={1}
+                onChange={(v) => patchParams('ventHole', { ...lid.params.ventHole!, count: v })}
+              />
+            </>
           )}
           <Checkbox
             label="Customize lid profile"
