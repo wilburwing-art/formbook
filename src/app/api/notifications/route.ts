@@ -4,6 +4,8 @@ import { sendEmail } from '@/lib/email/send';
 import { newEntryEmail } from '@/lib/email/templates/new-entry';
 import { bookmarkEmail } from '@/lib/email/templates/bookmark';
 import { commentEmail } from '@/lib/email/templates/comment';
+import { likeEmail } from '@/lib/email/templates/like';
+import { mentionEmail } from '@/lib/email/templates/mention';
 
 // Force dynamic — this route is called via webhook, not pre-rendered
 export const dynamic = 'force-dynamic';
@@ -191,6 +193,52 @@ export async function POST(request: Request) {
         commentBody: comment_body,
         entryUrl,
       });
+      await sendEmail({ to: userData.user.email, ...email });
+
+      return NextResponse.json({ sent: 1 });
+    }
+
+    if (type === 'like') {
+      const { entry_id, entry_name, entry_owner_id, liker_name } = payload;
+      const entryUrl = `${baseUrl}/entry/${entry_id}`;
+
+      const { data: ownerPrefs } = await supabase
+        .from('notification_preferences')
+        .select('email_enabled, notify_liked')
+        .eq('user_id', entry_owner_id)
+        .single();
+
+      if (!ownerPrefs?.email_enabled || !ownerPrefs?.notify_liked) {
+        return NextResponse.json({ sent: 0 });
+      }
+
+      const { data: userData } = await supabase.auth.admin.getUserById(entry_owner_id);
+      if (!userData?.user?.email) return NextResponse.json({ sent: 0 });
+
+      const email = likeEmail({ entryName: entry_name, likerName: liker_name, entryUrl });
+      await sendEmail({ to: userData.user.email, ...email });
+
+      return NextResponse.json({ sent: 1 });
+    }
+
+    if (type === 'mention') {
+      const { entry_id, entry_name, mentioned_user_id, mentioner_name, comment_body } = payload;
+      const entryUrl = `${baseUrl}/entry/${entry_id}`;
+
+      const { data: prefs } = await supabase
+        .from('notification_preferences')
+        .select('email_enabled, notify_mentioned')
+        .eq('user_id', mentioned_user_id)
+        .single();
+
+      if (!prefs?.email_enabled || !prefs?.notify_mentioned) {
+        return NextResponse.json({ sent: 0 });
+      }
+
+      const { data: userData } = await supabase.auth.admin.getUserById(mentioned_user_id);
+      if (!userData?.user?.email) return NextResponse.json({ sent: 0 });
+
+      const email = mentionEmail({ entryName: entry_name, mentionerName: mentioner_name, commentBody: comment_body, entryUrl });
       await sendEmail({ to: userData.user.email, ...email });
 
       return NextResponse.json({ sent: 1 });
