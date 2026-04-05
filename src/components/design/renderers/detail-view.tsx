@@ -18,6 +18,7 @@ interface DetailViewProps {
   wallThickness: number;
   rimLipHeight: number;
   rimOverhang: number;
+  rimCustomPath?: import('@/lib/geometry/types').Point[];
   formatDim?: (mm: number) => string;
   width?: number;
   height?: number;
@@ -79,6 +80,7 @@ export function DetailView({
   wallThickness,
   rimLipHeight,
   rimOverhang,
+  rimCustomPath,
   formatDim,
   width = 600,
   height = 600,
@@ -201,15 +203,23 @@ export function DetailView({
     // Region-specific rendering
     switch (region) {
       case 'rim': {
-        // Rim geometry
+        // Rim geometry — custom path overrides when present
         const topOuter = outerWall[outerWall.length - 1];
         const topInner = innerWall[innerWall.length - 1];
-        const rimResult = rimGeometry(
-          rimTypeKey as RimTypeKey, topInner[0], topOuter[0], topOuter[1],
-          rimLipHeight, rimOverhang, wallThickness, tx, ty, 'R',
-        );
-        if (rimResult) {
-          elements.push(<path key="rim" d={rimResult.path} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+        if (rimCustomPath && rimCustomPath.length >= 3) {
+          const offsetPts = rimCustomPath.map((p) => ({ x: p.x, y: p.y + topOuter[1] }));
+          const d = pointCatmullRomPath(offsetPts, tx, ty);
+          if (d) {
+            elements.push(<path key="rim" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+          }
+        } else {
+          const rimResult = rimGeometry(
+            rimTypeKey as RimTypeKey, topInner[0], topOuter[0], topOuter[1],
+            rimLipHeight, rimOverhang, wallThickness, tx, ty, 'R',
+          );
+          if (rimResult) {
+            elements.push(<path key="rim" d={rimResult.path} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+          }
         }
         // Annotations
         elements.push(
@@ -236,10 +246,28 @@ export function DetailView({
           const d = catmullRomPath(foot.innerPath, tx, ty);
           elements.push(<path key="foot-inner" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
         }
-        // Floor line
+        // Foot connecting lines (base and top horizontals)
+        if (foot.outerPath.length >= 2 && foot.innerPath.length >= 2) {
+          const outerBottom = foot.outerPath[foot.outerPath.length - 1];
+          const innerBottom = foot.innerPath[foot.innerPath.length - 1];
+          elements.push(
+            <line key="foot-base" x1={tx(outerBottom[0])} y1={ty(outerBottom[1])} x2={tx(innerBottom[0])} y2={ty(innerBottom[1])}
+              stroke={INK} strokeWidth={STROKE.structural.width} />,
+          );
+          const outerTop = foot.outerPath[0];
+          const innerTop = foot.innerPath[0];
+          elements.push(
+            <line key="foot-top" x1={tx(outerTop[0])} y1={ty(outerTop[1])} x2={tx(innerTop[0])} y2={ty(innerTop[1])}
+              stroke={INK} strokeWidth={STROKE.structural.width} />,
+          );
+        }
+        // Floor line — straight segments (L-shaped step, not spline)
         const floor = primary.floorLine;
         if (floor.length >= 2) {
-          const d = catmullRomPath(floor, tx, ty);
+          let d = `M${tx(floor[0][0]).toFixed(1)} ${ty(floor[0][1]).toFixed(1)}`;
+          for (let i = 1; i < floor.length; i++) {
+            d += ` L${tx(floor[i][0]).toFixed(1)} ${ty(floor[i][1]).toFixed(1)}`;
+          }
           elements.push(<path key="floor" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
         }
         // Annotations
@@ -307,6 +335,62 @@ export function DetailView({
           const d = pointCatmullRomPath(handle.innerPath, tx, ty);
           elements.push(<path key="h-inner" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
         }
+
+        // Cross-section inset: draw the handle cross-section at mid-span
+        const midIdx = Math.floor(handle.outerPath.length / 2);
+        const midPt = handle.outerPath[midIdx];
+        if (midPt) {
+          const w = handle.widthMm;
+          const t = handle.thicknessMm;
+          const cs = handle.crossSection;
+          // Position the cross-section inset in the top-right of the detail view
+          const insetCx = width - PADDING - 30;
+          const insetCy = PADDING + 40;
+          const insetScale = Math.min(40 / w, 40 / t);
+          const sw = w * insetScale;
+          const sh = t * insetScale;
+
+          // Draw cross-section shape
+          let csPath: string;
+          switch (cs) {
+            case 'round':
+              csPath = `M${insetCx} ${insetCy - sh / 2} A${sw / 2} ${sh / 2} 0 1 1 ${insetCx} ${insetCy + sh / 2} A${sw / 2} ${sh / 2} 0 1 1 ${insetCx} ${insetCy - sh / 2}Z`;
+              break;
+            case 'oval':
+              csPath = `M${insetCx} ${insetCy - sh / 2} A${sw / 2} ${sh / 2} 0 1 1 ${insetCx} ${insetCy + sh / 2} A${sw / 2} ${sh / 2} 0 1 1 ${insetCx} ${insetCy - sh / 2}Z`;
+              break;
+            case 'D-section': {
+              // Flat on one side, rounded on the other
+              const r = sw / 2;
+              csPath = `M${insetCx - r} ${insetCy - sh / 2} L${insetCx - r} ${insetCy + sh / 2} A${r} ${sh / 2} 0 0 0 ${insetCx - r} ${insetCy - sh / 2}Z`;
+              break;
+            }
+            case 'flat':
+            default: {
+              const hw = sw / 2, hh = sh / 2;
+              // Rounded rectangle
+              const cr = Math.min(hw, hh) * 0.2;
+              csPath = `M${insetCx - hw + cr} ${insetCy - hh} L${insetCx + hw - cr} ${insetCy - hh} Q${insetCx + hw} ${insetCy - hh} ${insetCx + hw} ${insetCy - hh + cr} L${insetCx + hw} ${insetCy + hh - cr} Q${insetCx + hw} ${insetCy + hh} ${insetCx + hw - cr} ${insetCy + hh} L${insetCx - hw + cr} ${insetCy + hh} Q${insetCx - hw} ${insetCy + hh} ${insetCx - hw} ${insetCy + hh - cr} L${insetCx - hw} ${insetCy - hh + cr} Q${insetCx - hw} ${insetCy - hh} ${insetCx - hw + cr} ${insetCy - hh}Z`;
+              break;
+            }
+          }
+          elements.push(<path key="cs-shape" d={csPath} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
+          // Cross-section label
+          elements.push(
+            <text key="cs-label" x={insetCx} y={insetCy + sh / 2 + 14}
+              fill={INK_LIGHT} fontSize={9} fontFamily={FONT_FAMILY} textAnchor="middle">
+              {fmt(w)} x {fmt(t)} {cs}
+            </text>,
+          );
+
+          // Leader line from mid-handle to inset
+          elements.push(
+            <line key="cs-leader"
+              x1={tx(midPt.x)} y1={ty(midPt.y)} x2={insetCx - sw / 2 - 8} y2={insetCy}
+              stroke={INK_LIGHT} strokeWidth={STROKE.annotation.width} strokeDasharray="3 3" />,
+          );
+        }
+
         // Annotations
         elements.push(
           <text key="dim-proj" x={tx(Math.max(...handle.outerPath.map((p) => p.x))) + 8}
@@ -350,7 +434,7 @@ export function DetailView({
     );
 
     return elements;
-  }, [assembly, region, rimTypeKey, wallThickness, rimLipHeight, rimOverhang, width, height, fmt]);
+  }, [assembly, region, rimTypeKey, wallThickness, rimLipHeight, rimOverhang, rimCustomPath, width, height, fmt]);
 
   return (
     <svg

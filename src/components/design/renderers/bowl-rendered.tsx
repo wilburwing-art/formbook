@@ -317,30 +317,74 @@ export function BowlRendered({
     const outer2d = handle.outerPath;
     const inner2d = handle.innerPath;
     if (outer2d.length >= 2 && inner2d.length >= 2) {
-      // Handle is a 2D profile at a fixed angle — render as a flat slab at 0° and 180°
-      const handleAngle = 0; // handle sits at front
-      const handleSlabAngles = [-8, -3, 3, 8]; // thin slab of strips
-      for (let si = 0; si < handleSlabAngles.length - 1; si++) {
-        const a1 = handleAngle + handleSlabAngles[si];
-        const a2 = handleAngle + handleSlabAngles[si + 1];
-        const aMidRad = ((handleAngle) * Math.PI) / 180;
-        const nx = Math.cos(aMidRad), nz = Math.sin(aMidRad);
-        const rnx = nx * cosY - nz * sinY;
-        const dot = rnx * lightDir[0] + 0.2 * lightDir[1] + (nx * sinY + nz * cosY) * lightDir[2];
-        const lit = Math.max(0, Math.min(1, (dot + 1) / 2));
-        const fill = lit > 0.5 ? handleHL : handleColor;
+      const handleAngle = 0;
+      const hw = handle.widthMm / 2;
 
-        // Outer path forms one edge, inner path forms the other — combine into a strip
-        const leftPts = outer2d.map(({ x: hx, y: hy }) =>
-          project(hx + wallThickness, hy + footH, a1),
-        );
-        const rightPts = outer2d.map(({ x: hx, y: hy }) =>
-          project(hx + wallThickness, hy + footH, a2),
-        );
+      // Compute angular half-span at each outer point based on width and radius
+      const outerAngles = outer2d.map(({ x: hx }) => {
+        const r = hx + wallThickness;
+        return r > 0 ? (hw / r) * (180 / Math.PI) : 8;
+      });
+
+      // Cross-section thickness profile: round/oval taper at edges, flat is uniform
+      const csShape = handle.crossSection;
+      const numStrips = 6;
+      for (let si = 0; si < numStrips; si++) {
+        const t1 = si / numStrips;
+        const t2 = (si + 1) / numStrips;
+        // Map t from 0..1 to -1..1 for cross-section
+        const u1 = t1 * 2 - 1;
+        const u2 = t2 * 2 - 1;
+
+        // Cross-section thickness multiplier (1 at center, 0 at edges for round)
+        let thickMult1: number, thickMult2: number;
+        switch (csShape) {
+          case 'round':
+            thickMult1 = Math.sqrt(1 - u1 * u1);
+            thickMult2 = Math.sqrt(1 - u2 * u2);
+            break;
+          case 'oval':
+            thickMult1 = Math.sqrt(1 - u1 * u1) * 0.7 + 0.3;
+            thickMult2 = Math.sqrt(1 - u2 * u2) * 0.7 + 0.3;
+            break;
+          case 'D-section':
+            thickMult1 = u1 < 0 ? 1 : Math.sqrt(1 - u1 * u1);
+            thickMult2 = u2 < 0 ? 1 : Math.sqrt(1 - u2 * u2);
+            break;
+          case 'flat':
+          default:
+            thickMult1 = 1;
+            thickMult2 = 1;
+        }
+
+        // For each strip, build left/right edge from outer path
+        const leftPts = outer2d.map(({ x: hx, y: hy }, pi) => {
+          const span = outerAngles[pi];
+          const a = handleAngle + span * u1;
+          const thickness = handle.thicknessMm * thickMult1;
+          return project(hx + wallThickness + thickness * 0.3, hy + footH, a);
+        });
+        const rightPts = outer2d.map(({ x: hx, y: hy }, pi) => {
+          const span = outerAngles[pi];
+          const a = handleAngle + span * u2;
+          const thickness = handle.thicknessMm * thickMult2;
+          return project(hx + wallThickness + thickness * 0.3, hy + footH, a);
+        });
+
         const polyPts = [...leftPts, ...rightPts.slice().reverse()];
         const pathD = polyPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
         const avgZ = polyPts.reduce((s, pt) => s + pt[2], 0) / polyPts.length;
-        elements.push({ z: avgZ - 0.05, el: <path key={`handle-o${si}`} d={pathD} fill={fill} stroke={edgeColor} strokeWidth={0.3} opacity={0.9} /> });
+
+        // Lighting based on strip position (edge strips darker)
+        const aMidRad = (handleAngle * Math.PI) / 180;
+        const nx = Math.cos(aMidRad), nz = Math.sin(aMidRad);
+        const rnx = nx * cosY - nz * sinY;
+        const facingUp = (thickMult1 + thickMult2) / 2;
+        const dot = rnx * lightDir[0] + facingUp * 0.3 * lightDir[1] + (nx * sinY + nz * cosY) * lightDir[2];
+        const lit = Math.max(0, Math.min(1, (dot + 1) / 2));
+        const fill = lit > 0.5 ? handleHL : handleColor;
+
+        elements.push({ z: avgZ - 0.05, el: <path key={`handle-s${si}`} d={pathD} fill={fill} stroke={edgeColor} strokeWidth={0.3} opacity={0.9} /> });
       }
     }
   }
