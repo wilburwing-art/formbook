@@ -1,8 +1,25 @@
 'use client';
 
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { Avatar } from '@/components/avatar';
 import type { CommentWithAuthor } from '@/lib/supabase/types';
+
+/** Parse @username mentions in comment body and render as profile links. */
+function renderBody(body: string): ReactNode[] {
+  const parts = body.split(/(@[\w.-]+)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith('@')) {
+      const username = part.slice(1);
+      return (
+        <Link key={i} href={`/profile/${username}`} className="text-[var(--accent)] hover:underline">
+          {part}
+        </Link>
+      );
+    }
+    return part;
+  });
+}
 
 function relativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -61,7 +78,7 @@ export function CommentItem({ comment, canDelete, onDelete }: CommentItemProps) 
           )}
         </div>
         <p className="text-[13px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] whitespace-pre-wrap mt-0.5 leading-relaxed">
-          {comment.body}
+          {renderBody(comment.body)}
         </p>
       </div>
     </div>

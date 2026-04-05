@@ -86,6 +86,13 @@ export function useFollow(targetUserId: string | null) {
       if (error) {
         setIsFollowing(false);
         setFollowerCount((c) => c - 1);
+      } else {
+        // In-app notification for followed user
+        supabase.from('notifications').insert({
+          user_id: targetUserId,
+          type: 'follow',
+          actor_id: currentUserId,
+        }).then(() => {});
       }
     }
   }, [targetUserId, currentUserId, isFollowing]);

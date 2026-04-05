@@ -88,8 +88,19 @@ export function useComments(entryId: string, entryOwnerId: string): UseCommentsR
       ),
     );
 
-    // Notify entry owner (skip self)
+    const commenterName = profile?.display_name ?? profile?.username ?? 'Someone';
+
+    // In-app + email notification for entry owner (skip self)
     if (user.id !== entryOwnerId) {
+      supabase.from('notifications').insert({
+        user_id: entryOwnerId,
+        type: 'comment',
+        actor_id: user.id,
+        entry_id: entryId,
+        comment_id: inserted.id,
+        body: body.slice(0, 100),
+      }).then(() => {});
+
       fetch('/api/notifications', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -99,11 +110,52 @@ export function useComments(entryId: string, entryOwnerId: string): UseCommentsR
             entry_id: entryId,
             entry_name: entryName ?? '',
             entry_owner_id: entryOwnerId,
-            commenter_name: profile?.display_name ?? profile?.username ?? 'Someone',
+            commenter_name: commenterName,
             comment_body: body,
           },
         }),
-      }).catch(() => { /* fire and forget */ });
+      }).catch(() => {});
+    }
+
+    // @mention notifications
+    const mentionMatches = body.match(/@([\w.-]+)/g);
+    if (mentionMatches) {
+      const usernames = [...new Set(mentionMatches.map((m) => m.slice(1).toLowerCase()))];
+      const { data: mentionedProfiles } = await supabase
+        .from('profiles')
+        .select('id, username')
+        .in('username', usernames);
+
+      if (mentionedProfiles) {
+        for (const mp of mentionedProfiles) {
+          // Skip self and entry owner (already notified)
+          if (mp.id === user.id || mp.id === entryOwnerId) continue;
+
+          supabase.from('notifications').insert({
+            user_id: mp.id,
+            type: 'mention',
+            actor_id: user.id,
+            entry_id: entryId,
+            comment_id: inserted.id,
+            body: body.slice(0, 100),
+          }).then(() => {});
+
+          fetch('/api/notifications', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              type: 'mention',
+              payload: {
+                entry_id: entryId,
+                entry_name: entryName ?? '',
+                mentioned_user_id: mp.id,
+                mentioner_name: commenterName,
+                comment_body: body,
+              },
+            }),
+          }).catch(() => {});
+        }
+      }
     }
 
     return true;
