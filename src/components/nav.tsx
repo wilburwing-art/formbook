@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useTheme } from '@/hooks/use-theme';
 import { createClient } from '@/lib/supabase/client';
 import { Avatar } from '@/components/avatar';
+import { NotificationBell } from '@/components/notification-bell';
 
 export function Nav() {
   const { theme, toggleTheme } = useTheme();
@@ -73,6 +74,7 @@ export function Nav() {
         </Link>
         {isAuthenticated && (
           <>
+            <NotificationBell />
             {profileUsername && (
               <Link
                 href={`/profile/${profileUsername}`}
