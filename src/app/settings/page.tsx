@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { ensureJpeg } from '@/lib/utils/convert-heic';
+import { ensureJpeg, resizeImage } from '@/lib/utils/convert-heic';
 import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/ui/button';
 
@@ -271,7 +271,8 @@ export default function SettingsPage() {
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
                     if (!file) return;
-                    const converted = await ensureJpeg(file);
+                    const jpeg = await ensureJpeg(file);
+                    const converted = await resizeImage(jpeg, 512);
                     setAvatarFile(converted);
                     if (avatarPreview) URL.revokeObjectURL(avatarPreview);
                     setAvatarPreview(URL.createObjectURL(converted));

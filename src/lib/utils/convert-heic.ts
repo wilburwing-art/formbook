@@ -21,3 +21,30 @@ export async function ensureJpeg(file: File): Promise<File> {
   const name = file.name.replace(/\.hei[cf]$/i, '.jpg');
   return new File([output], name, { type: 'image/jpeg' });
 }
+
+/**
+ * Resize an image file to fit within maxDim x maxDim, output as JPEG.
+ * Passes through unchanged if already small enough and already JPEG.
+ */
+export async function resizeImage(file: File, maxDim: number = 512, quality: number = 0.85): Promise<File> {
+  const bitmap = await createImageBitmap(file);
+  const { width, height } = bitmap;
+
+  if (width <= maxDim && height <= maxDim && file.type === 'image/jpeg' && file.size < 500_000) {
+    bitmap.close();
+    return file;
+  }
+
+  const scale = Math.min(maxDim / width, maxDim / height, 1);
+  const w = Math.round(width * scale);
+  const h = Math.round(height * scale);
+
+  const canvas = new OffscreenCanvas(w, h);
+  const ctx = canvas.getContext('2d')!;
+  ctx.drawImage(bitmap, 0, 0, w, h);
+  bitmap.close();
+
+  const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality });
+  const name = file.name.replace(/\.[^.]+$/, '.jpg');
+  return new File([blob], name, { type: 'image/jpeg' });
+}
