@@ -48,3 +48,33 @@ export interface CommentWithAuthor extends CommentRow {
     avatar_path: string | null;
   } | null;
 }
+
+export interface LikeRow {
+  id: string;
+  user_id: string;
+  entry_id: string;
+  created_at: string;
+}
+
+export type NotificationType = 'like' | 'comment' | 'follow' | 'mention' | 'bookmark';
+
+export interface NotificationRow {
+  id: string;
+  user_id: string;
+  type: NotificationType;
+  actor_id: string;
+  entry_id: string | null;
+  comment_id: string | null;
+  body: string | null;
+  read: boolean;
+  created_at: string;
+}
+
+export interface NotificationWithActor extends NotificationRow {
+  actor: {
+    username: string;
+    display_name: string;
+    avatar_path: string | null;
+  } | null;
+  entry: { name: string } | null;
+}
