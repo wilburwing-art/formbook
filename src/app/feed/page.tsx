@@ -14,7 +14,7 @@ const CATEGORIES = [
 ];
 
 export default function FeedPage() {
-  const [entries, setEntries] = useState<(EntryCardData & { lifecycle_stage?: string; category?: string; clay_name?: string })[]>([]);
+  const [entries, setEntries] = useState<(EntryCardData & { lifecycle_stage?: string; category?: string; clay_name?: string; tags?: string[] })[]>([]);
   const [loading, setLoading] = useState(true);
   const { isBookmarked, toggleBookmark, isAuthenticated } = useBookmarks();
   const { isLiked, toggleLike } = useLikes();
@@ -24,6 +24,7 @@ export default function FeedPage() {
   const [search, setSearch] = useState('');
   const [stageFilter, setStageFilter] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
+  const [tagFilter, setTagFilter] = useState<string | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -57,6 +58,7 @@ export default function FeedPage() {
               lifecycle_stage: (row as Record<string, unknown>).lifecycle_stage as string | undefined,
               category: vessel?.profileKey as string | undefined,
               clay_name: clayBody?.name as string | undefined,
+              tags: (Array.isArray(design.tags) ? design.tags : []) as string[],
               author: profile ? { username: profile.username, display_name: profile.display_name, avatar_path: profile.avatar_path } : undefined,
             };
           }),
@@ -106,7 +108,8 @@ export default function FeedPage() {
         e.name.toLowerCase().includes(q) ||
         e.clay_name?.toLowerCase().includes(q) ||
         e.author?.display_name?.toLowerCase().includes(q) ||
-        e.author?.username?.toLowerCase().includes(q)
+        e.author?.username?.toLowerCase().includes(q) ||
+        e.tags?.some(t => t.toLowerCase().includes(q))
       );
     }
 
@@ -115,19 +118,35 @@ export default function FeedPage() {
     }
 
     if (categoryFilter) {
-      // Match category from profileKey
       result = result.filter(e => {
         const key = e.category ?? '';
         return key.toLowerCase().includes(categoryFilter.toLowerCase());
       });
     }
 
+    if (tagFilter) {
+      result = result.filter(e => e.tags?.includes(tagFilter));
+    }
+
     return result;
-  }, [entries, search, stageFilter, categoryFilter]);
+  }, [entries, search, stageFilter, categoryFilter, tagFilter]);
 
   const activeStages = useMemo(() => {
     const stages = new Set(entries.map(e => e.lifecycle_stage).filter(Boolean));
     return LIFECYCLE_STAGES.filter(s => stages.has(s));
+  }, [entries]);
+
+  const popularTags = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const e of entries) {
+      for (const tag of e.tags ?? []) {
+        counts.set(tag, (counts.get(tag) ?? 0) + 1);
+      }
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 20)
+      .map(([tag]) => tag);
   }, [entries]);
 
   if (loading) {
@@ -205,9 +224,24 @@ export default function FeedPage() {
             </button>
           ))}
 
-          {(stageFilter || categoryFilter || search) && (
+          {/* Tag filters */}
+          {popularTags.length > 0 && popularTags.map(tag => (
             <button
-              onClick={() => { setSearch(''); setStageFilter(null); setCategoryFilter(null); }}
+              key={tag}
+              onClick={() => setTagFilter(tagFilter === tag ? null : tag)}
+              className={`text-[11px] px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] border transition-colors cursor-pointer ${
+                tagFilter === tag
+                  ? 'bg-[var(--ink)] text-[var(--paper)] border-[var(--ink)]'
+                  : 'text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--ink-light)]'
+              }`}
+            >
+              {tag}
+            </button>
+          ))}
+
+          {(stageFilter || categoryFilter || tagFilter || search) && (
+            <button
+              onClick={() => { setSearch(''); setStageFilter(null); setCategoryFilter(null); setTagFilter(null); }}
               className="text-[11px] px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] cursor-pointer underline"
             >
               Clear filters
