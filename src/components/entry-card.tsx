@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { getPublicUrl } from '@/lib/supabase/storage';
 import { STAGE_LABELS, STAGE_COLORS, type LifecycleStage } from '@/lib/geometry/types';
@@ -58,6 +58,28 @@ export function EntryCard({
   const firedPhotoUrl = entry.fired_photo_path
     ? getPublicUrl(entry.fired_photo_path)
     : null;
+
+  // Extract adaptive metadata from design blob
+  const meta = useMemo(() => {
+    const d = entry.design;
+    const clayBody = d?.clayBody as Record<string, unknown> | undefined;
+    const glazes = d?.glazes as Array<Record<string, unknown>> | undefined;
+    const vessel = d?.vessel as Record<string, unknown> | undefined;
+    const schedule = d?.firingSchedule as Record<string, unknown> | undefined;
+    const tags = d?.tags as string[] | undefined;
+
+    const parts: string[] = [];
+    if (clayBody?.name) parts.push(clayBody.name as string);
+    if (glazes?.[0]?.name) parts.push(glazes[0].name as string);
+    const cone = (clayBody?.cone ?? glazes?.[0]?.cone) as string | undefined;
+    if (cone) parts.push(`cone ${cone}`);
+    const h = vessel?.heightMm as number | undefined;
+    const w = vessel?.rimDiameterMm as number | undefined;
+    if (h && w) parts.push(`${Math.round(h)} × ${Math.round(w)} mm`);
+    if (schedule?.name) parts.push(schedule.name as string);
+
+    return { parts, tags: tags ?? [] };
+  }, [entry.design]);
 
   function handleBookmark(e: React.MouseEvent) {
     e.stopPropagation();
@@ -128,6 +150,29 @@ export function EntryCard({
             </span>
           )}
         </div>
+        {/* Adaptive metadata strip */}
+        {(meta.parts.length > 0 || meta.tags.length > 0) && (
+          <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
+            {meta.parts.length > 0 && (
+              <span className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)] truncate">
+                {meta.parts.join(' · ')}
+              </span>
+            )}
+            {meta.tags.slice(0, 3).map((tag) => (
+              <span
+                key={tag}
+                className="text-[9px] px-1 py-px rounded-sm bg-[var(--border)] text-[var(--text-secondary)] font-[family-name:var(--font-ibm-plex-mono)]"
+              >
+                {tag}
+              </span>
+            ))}
+            {meta.tags.length > 3 && (
+              <span className="text-[9px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
+                +{meta.tags.length - 3}
+              </span>
+            )}
+          </div>
+        )}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             {showAuthor && entry.author && (
