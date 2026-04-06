@@ -386,6 +386,23 @@ export function designReducer(
       };
     }
 
+    case 'ADD_TAG': {
+      const existing = state.tags ?? [];
+      if (existing.includes(action.tag)) return state;
+      return {
+        ...state,
+        tags: [...existing, action.tag],
+        meta: { ...state.meta, updatedAt: now() },
+      };
+    }
+
+    case 'REMOVE_TAG':
+      return {
+        ...state,
+        tags: (state.tags ?? []).filter((t) => t !== action.tag),
+        meta: { ...state.meta, updatedAt: now() },
+      };
+
     case 'RESET':
       return createDefaultDesign();
   }

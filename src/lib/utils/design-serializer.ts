@@ -1,6 +1,6 @@
 import type { PotteryDesign } from '../geometry/types';
 
-export const CURRENT_SCHEMA_VERSION = 5;
+export const CURRENT_SCHEMA_VERSION = 6;
 
 const KNOWN_KEYS = new Set<string>([
   'schemaVersion',
@@ -26,6 +26,7 @@ const KNOWN_KEYS = new Set<string>([
   'inspoPhotos',
   'forkedFrom',
   'lifecycleStage',
+  'tags',
   'lifecycleHistory',
   '_unknown',
 ]);
@@ -83,6 +84,13 @@ const migrations: Record<number, (d: unknown) => unknown> = {
     const obj = d as Record<string, unknown>;
     if (!('inspoPhotos' in obj)) obj.inspoPhotos = undefined;
     obj.schemaVersion = 5;
+    return obj;
+  },
+  // v5 → v6: add tags field
+  6: (d: unknown) => {
+    const obj = d as Record<string, unknown>;
+    if (!('tags' in obj)) obj.tags = undefined;
+    obj.schemaVersion = 6;
     return obj;
   },
 };

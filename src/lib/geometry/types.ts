@@ -311,6 +311,7 @@ export interface PotteryDesign {
   firedPhotoUrl?: string;
   firedPhotos?: string[];
   inspoPhotos?: string[];
+  tags?: string[];
   lifecycleStage: LifecycleStage;
   lifecycleHistory: LifecycleEvent[];
 }
@@ -346,6 +347,24 @@ export interface VolumeResult {
   wallCm3: number;
   clayWeightG: number;
   glazeAreaCm2: number;
+  cgHeightMm: number;               // center of gravity height from base
+}
+
+// ---- Balance / CG suggestion -----------------------------------------------
+
+export interface BalanceVisualization {
+  /** CG point in vessel coordinates (x=0, y=height from base in mm). */
+  cgPoint: Point;
+  /** Lever line from handle grip center through CG. */
+  leverLine: { from: Point; to: Point };
+  /** Perpendicular to lever line through CG — optimal spout direction. */
+  perpendicularLine: { from: Point; to: Point };
+}
+
+export interface BalanceSuggestion {
+  handle: { attachTop: number; attachBottom: number } | null;
+  spout: { attachHeightNorm: number; angleDeg: number } | null;
+  visualization: BalanceVisualization;
 }
 
 // ---- Assembly results -----------------------------------------------------
@@ -504,6 +523,8 @@ export interface IsoParams {
  * by stroke-weight level.
  */
 export interface IsoGeometry {
+  /** Filled regions (lowest layer) — underside shadow, foot ring mass. */
+  fill: IsoPath[];
   /** Outline-weight paths (2.0px solid) — outer silhouette. */
   outline: IsoPath[];
   /** Structural-weight paths (1.0px solid) — inner walls, foot, lid, handle. */
@@ -575,4 +596,6 @@ export type DesignAction =
   | { type: 'REORDER_GLAZES'; from: number; to: number }
   | { type: 'SET_FIRING_SCHEDULE'; scheduleKey: string | null }
   | { type: 'SET_LIFECYCLE_STAGE'; stage: LifecycleStage; notes?: string }
+  | { type: 'ADD_TAG'; tag: string }
+  | { type: 'REMOVE_TAG'; tag: string }
   | { type: 'RESET' };
