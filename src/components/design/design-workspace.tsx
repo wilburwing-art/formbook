@@ -6,6 +6,10 @@ import { useDesign } from '@/hooks/use-design';
 import type { ProfilePoint, PotteryDesign } from '@/lib/geometry/types';
 import { PROFILES, validateCustomPoints } from '@/lib/geometry/profiles';
 import { resolveOuterWall } from '@/lib/geometry/assembly';
+import { INSIGHT_RULES } from '@/lib/insights/registry';
+import { computeAllInsights } from '@/lib/insights/compute-insights';
+import { InsightsContext } from '@/lib/insights/insights-context';
+import type { InsightInput } from '@/lib/insights/types';
 import { ToggleGroup } from '@/components/ui/toggle-group';
 import { UnitFormatContext } from '@/components/ui/slider';
 import { DETAIL_VIEWS } from '@/lib/views';
@@ -118,6 +122,42 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
   const [zoom, setZoom] = useState(1);
   const [exploded, setExploded] = useState(false);
   const [showShrinkage, setShowShrinkage] = useState(false);
+
+  // ---- Insights system ----
+  const [enabledRuleIds, setEnabledRuleIds] = useState<Set<string>>(
+    () => new Set(INSIGHT_RULES.filter(r => r.defaultEnabled).map(r => r.id)),
+  );
+  const [fillLevel, setFillLevel] = useState(0.75);
+  const insightInput = useMemo((): InsightInput | null => {
+    const primary = assembly.profiles[0];
+    if (!primary) return null;
+    let outerWall: ProfilePoint[];
+    try { outerWall = resolveOuterWall(design); } catch { return null; }
+    return {
+      design,
+      assembly,
+      volumes,
+      outerWall,
+      innerWall: primary.innerWall,
+      fillLevel,
+    };
+  }, [design, assembly, volumes, fillLevel]);
+  const insights = useMemo(
+    () => computeAllInsights(insightInput, enabledRuleIds, INSIGHT_RULES),
+    [insightInput, enabledRuleIds],
+  );
+  const insightsCtx = useMemo(() => ({
+    insights,
+    enabledRuleIds,
+    toggleRule: (id: string) => setEnabledRuleIds(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    }),
+    rules: INSIGHT_RULES,
+    fillLevel,
+    setFillLevel,
+  }), [insights, enabledRuleIds, fillLevel]);
   const [selectedGlazeKey, setSelectedGlazeKey] = useState<string | null>(null);
   const [renderedMonochrome, setRenderedMonochrome] = useState(false);
   const [ghostProfileKey, setGhostProfileKey] = useState<string | null>(null);
@@ -179,6 +219,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
   }, [design.vessel.profileKey, design.vessel.customPoints]);
 
   return (
+    <InsightsContext.Provider value={insightsCtx}>
     <UnitFormatContext.Provider value={fmt}>
     <div className="flex flex-col h-full">
       {/* Stats bar */}
@@ -242,6 +283,16 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                 }`}
               >
                 Exploded
+              </button>
+              <button
+                onClick={() => insightsCtx.toggleRule('balance')}
+                className={`text-[13px] px-3 py-1.5 font-[family-name:var(--font-ibm-plex-mono)] border border-[var(--border)] rounded-sm transition-colors cursor-pointer ${
+                  enabledRuleIds.has('balance')
+                    ? 'bg-[var(--ink)] text-[var(--paper)]'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--border)]'
+                }`}
+              >
+                Balance
               </button>
               <div className="flex items-center gap-1 ml-1">
                 <button
@@ -553,9 +604,6 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
           hasUnsavedChanges={hasUnsavedChanges}
           isAuthenticated={isAuthenticated}
           saveError={saveError}
-          isPublic={isPublic}
-          onTogglePublic={togglePublic}
-          hasSavedEntry={!!design.id}
         />
       </div>
 
@@ -572,9 +620,6 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
           hasUnsavedChanges={hasUnsavedChanges}
           isAuthenticated={isAuthenticated}
           saveError={saveError}
-          isPublic={isPublic}
-          onTogglePublic={togglePublic}
-          hasSavedEntry={!!design.id}
         />
         <Drawer.Root>
           <Drawer.Trigger className="w-full flex items-center justify-center gap-2 py-3 border-t border-[var(--border)] bg-[var(--paper-warm)] cursor-pointer active:bg-[var(--border)]">
@@ -601,5 +646,6 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
       </div>
     </div>
     </UnitFormatContext.Provider>
+    </InsightsContext.Provider>
   );
 }

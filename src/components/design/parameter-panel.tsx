@@ -15,8 +15,9 @@ import { GlazePanel } from './panels/glaze-panel';
 import { FirePanel } from './panels/fire-panel';
 import { NotesPanel } from './panels/notes-panel';
 import { CompanionPanel } from './panels/companion-panel';
+import { InsightsPanel } from './panels/insights-panel';
 
-type PanelTab = 'form' | 'body' | 'rim' | 'foot' | 'lid' | 'handle' | 'spout' | 'set' | 'clay' | 'glaze' | 'fire' | 'companion' | 'notes';
+type PanelTab = 'form' | 'body' | 'rim' | 'foot' | 'lid' | 'handle' | 'spout' | 'set' | 'clay' | 'glaze' | 'fire' | 'companion' | 'insights' | 'publish';
 
 const TABS: { value: PanelTab; label: string }[] = [
   { value: 'form', label: 'Form' },
@@ -31,7 +32,8 @@ const TABS: { value: PanelTab; label: string }[] = [
   { value: 'clay', label: 'Clay' },
   { value: 'glaze', label: 'Glaze' },
   { value: 'fire', label: 'Fire' },
-  { value: 'notes', label: 'Notes' },
+  { value: 'insights', label: 'Insights' },
+  { value: 'publish', label: 'Publish' },
 ];
 
 interface ParameterPanelProps {
@@ -106,7 +108,9 @@ function PanelContent({
       return <GlazePanel design={design} dispatch={dispatch} />;
     case 'fire':
       return <FirePanel design={design} dispatch={dispatch} />;
-    case 'notes':
+    case 'insights':
+      return <InsightsPanel />;
+    case 'publish':
       return <NotesPanel design={design} dispatch={dispatch} />;
   }
 }
