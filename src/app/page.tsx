@@ -15,7 +15,6 @@ export default function Home() {
         <p className="font-[family-name:var(--font-ibm-plex-mono)] text-xs text-[var(--text-muted)] mb-8 max-w-md mx-auto leading-relaxed">
           Document your forms. Build a personal archive of profiles, dimensions,
           clay bodies, and firing notes. Export rib tools ready for the laser cutter.
-          The journal entry is the product.
         </p>
 
         <div className="flex gap-3 justify-center mb-12">
