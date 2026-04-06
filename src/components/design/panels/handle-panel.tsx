@@ -2,8 +2,12 @@
 
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
+import { InfoDisclosure } from '@/components/ui/info-disclosure';
 import { CurveEditor } from '@/components/design/curve-editor';
 import { resolveOuterWall } from '@/lib/geometry/assembly';
+import { computeBalance, applySuggestedHandle } from '@/lib/geometry/balance';
+import { computeFilledCG } from '@/lib/geometry/volumes';
+import { useInsights } from '@/lib/insights/insights-context';
 import type {
   PotteryDesign,
   DesignAction,
@@ -99,11 +103,24 @@ const STYLE_DEFAULTS: Record<string, {
 };
 
 export function HandlePanel({ design, dispatch }: PanelProps) {
+  const { fillLevel, setFillLevel } = useInsights();
   const handle = design.handle;
   const enabled = handle != null;
 
   function setHandle(next: HandleComponent | null) {
     dispatch({ type: 'SET_HANDLE', handle: next });
+  }
+
+  function suggestPlacement() {
+    if (!handle) return;
+    // Use a rough CG estimate for the suggestion — the precise CG
+    // is computed in the insights system, but this only needs to be
+    // close enough for a starting placement.
+    const heightMm = design.vessel.heightMm;
+    const cgEstimate = heightMm * 0.45;
+    const suggestion = computeBalance(design, cgEstimate);
+    if (!suggestion?.handle) return;
+    setHandle(applySuggestedHandle(handle, suggestion.handle));
   }
 
   function update(updates: Partial<HandleComponent>) {
@@ -179,6 +196,55 @@ export function HandlePanel({ design, dispatch }: PanelProps) {
       />
       {handle && (
         <>
+          <button
+            type="button"
+            onClick={suggestPlacement}
+            className="text-[11px] px-2 py-1 font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)] border border-[var(--border)] rounded-sm cursor-pointer transition-colors"
+          >
+            Suggest placement
+          </button>
+          <Slider
+            label="Fill level"
+            value={fillLevel}
+            min={0}
+            max={1}
+            step={0.05}
+            unit="%"
+            formatValue={(v) => `${Math.round(v * 100)}%`}
+            onChange={setFillLevel}
+          />
+          <InfoDisclosure>
+            <p className="mb-1.5">
+              <strong>Robin Hopper&apos;s center-of-gravity rule</strong> (from <em>Functional Pottery</em>):
+            </p>
+            <p className="mb-1.5">
+              Find the center of gravity, then draw a line from the center of the
+              handle through the CG to the far side of the pot. The spout should exit
+              at right angles to this line for efficient leverage and easy pouring.
+            </p>
+            <p className="mb-1.5">
+              The CG is computed from both clay mass and liquid fill. Hopper&apos;s rule
+              is about pouring, so the default uses 75% fill — the typical level
+              before a pour begins. A full pitcher has a higher CG than an empty one,
+              which changes handle and spout geometry.
+            </p>
+            <p className="mb-1.5">
+              The handle&apos;s own mass shifts the CG slightly off the centerline
+              (toward the handle). This off-axis shift is included in the lever line
+              calculation.
+            </p>
+            <p className="mb-1.5">
+              Toggle &ldquo;Balance&rdquo; in the toolbar to see the CG point, lever
+              line, and 90° perpendicular in the cross-section view. Use
+              &ldquo;Suggest placement&rdquo; to apply the computed values, then
+              adjust from there.
+            </p>
+            <p className="text-[10px] opacity-70">
+              The suggestion is a starting point. Vessel shape matters — a tall
+              cylinder, a squat bowl, and a belly pot each produce different CG
+              positions and different suggestions.
+            </p>
+          </InfoDisclosure>
           <select
             value={handle.style}
             onChange={(e) => onStyleChange(e.target.value as HandleStyle)}

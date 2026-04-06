@@ -214,6 +214,17 @@ export function IsometricView({
   // and resolve CSS vars; otherwise we render JSX directly.
   const svgContent = (
     <>
+      {/* Fill regions — lowest layer (underside shadow, foot ring mass) */}
+      {geometry.fill.map((path) => (
+        <path
+          key={path.label}
+          d={path.d}
+          fill="var(--ink)"
+          stroke="none"
+          opacity="0.12"
+        />
+      ))}
+
       {/* Construction paths — lowest visual priority, rendered first (behind) */}
       {geometry.construction.map((path) => (
         <path
@@ -336,6 +347,13 @@ interface InlinedSvgProps {
 function InlinedSvg({ width, height, className, geometry, ellipses }: InlinedSvgProps) {
   const resolvedSvg = useMemo(() => {
     const parts: string[] = [];
+
+    // Fill regions
+    for (const path of geometry.fill) {
+      parts.push(
+        `<path d="${path.d}" fill="var(--ink)" stroke="none" opacity="0.12"/>`
+      );
+    }
 
     // Construction paths
     for (const path of geometry.construction) {

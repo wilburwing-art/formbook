@@ -2,8 +2,11 @@
 
 import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
+import { InfoDisclosure } from '@/components/ui/info-disclosure';
 import { CurveEditor } from '@/components/design/curve-editor';
 import { resolveOuterWall } from '@/lib/geometry/assembly';
+import { computeBalance, applySuggestedSpout } from '@/lib/geometry/balance';
+import { useInsights } from '@/lib/insights/insights-context';
 import type {
   PotteryDesign,
   DesignAction,
@@ -102,6 +105,7 @@ function scaleSpoutToVessel(spout: SpoutComponent, vesselHeightMm: number): Spou
 }
 
 export function SpoutPanel({ design, dispatch }: PanelProps) {
+  const { fillLevel, setFillLevel } = useInsights();
   const spout = design.spout;
   const enabled = spout != null;
   const vesselHeight = design.vessel.heightMm;
@@ -113,6 +117,14 @@ export function SpoutPanel({ design, dispatch }: PanelProps) {
   function update(field: string, value: number | string) {
     if (!spout) return;
     setSpout({ ...spout, [field]: value });
+  }
+
+  function suggestPlacement() {
+    if (!spout) return;
+    const cgEstimate = vesselHeight * 0.45;
+    const suggestion = computeBalance(design, cgEstimate);
+    if (!suggestion?.spout) return;
+    setSpout(applySuggestedSpout(spout, suggestion.spout));
   }
 
   function onStyleChange(style: SpoutStyle) {
@@ -133,6 +145,39 @@ export function SpoutPanel({ design, dispatch }: PanelProps) {
       />
       {spout && (
         <>
+          <button
+            type="button"
+            onClick={suggestPlacement}
+            className="text-[11px] px-2 py-1 font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)] hover:text-[var(--text)] border border-[var(--border)] rounded-sm cursor-pointer transition-colors"
+          >
+            Suggest placement
+          </button>
+          <Slider
+            label="Fill level"
+            value={fillLevel}
+            min={0}
+            max={1}
+            step={0.05}
+            unit="%"
+            formatValue={(v) => `${Math.round(v * 100)}%`}
+            onChange={setFillLevel}
+          />
+          <InfoDisclosure>
+            <p className="mb-1.5">
+              <strong>Robin Hopper&apos;s center-of-gravity rule</strong> (from <em>Functional Pottery</em>):
+            </p>
+            <p className="mb-1.5">
+              The spout should exit perpendicular to the line from the handle grip
+              through the vessel&apos;s CG. The CG combines clay mass and liquid
+              fill at the set fill level. Different fill levels produce different
+              optimal spout angles.
+            </p>
+            <p className="text-[10px] opacity-70">
+              Adjust fill level to match how full the vessel typically is before
+              pouring. The spout is constrained to stay above 65% of vessel height
+              to prevent leaking when slightly tilted.
+            </p>
+          </InfoDisclosure>
           <select
             value={spout.style}
             onChange={(e) => onStyleChange(e.target.value as SpoutStyle)}

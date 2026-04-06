@@ -107,6 +107,7 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
         wallCm3: 0,
         clayWeightG: 0,
         glazeAreaCm2: 0,
+        cgHeightMm: 0,
       };
     }
 
@@ -140,6 +141,7 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
       wallCm3: result.wallCm3,
       clayWeightG: result.clayWeightG,
       glazeAreaCm2: result.glazeAreaCm2,
+      cgHeightMm: result.cgHeightMm,
     };
   }, [assembly, design.vessel.wallThicknessMm, design.vessel.floorThicknessMm, design.foot.diameterMm, design.foot.innerDiameterMm, design.foot.heightMm, design.clayBody.shrinkage, design.clayBody.density]);
 

@@ -14,6 +14,8 @@ interface SliderProps {
   max: number;
   step?: number;
   unit?: string;
+  /** Custom display formatter. Overrides unit-based formatting when provided. */
+  formatValue?: (value: number) => string;
   onChange: (value: number) => void;
   className?: string;
 }
@@ -25,13 +27,15 @@ export function Slider({
   max,
   step = 1,
   unit,
+  formatValue,
   onChange,
   className = '',
 }: SliderProps) {
   const fmt = useContext(UnitFormatContext);
-  // If unit is explicitly set to "" (dimensionless), show raw value.
-  // Otherwise use the unit formatter for mm values.
-  const display = unit === '' ? String(value) : unit != null ? `${value}${unit}` : fmt(value);
+  // Custom formatter takes precedence, then unit-based, then context formatter.
+  const display = formatValue
+    ? formatValue(value)
+    : unit === '' ? String(value) : unit != null ? `${value}${unit}` : fmt(value);
 
   return (
     <label className={`flex flex-col gap-1 ${className}`}>

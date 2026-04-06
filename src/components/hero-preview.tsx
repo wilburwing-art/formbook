@@ -12,7 +12,7 @@ export function HeroPreview() {
 
   const volumes = useMemo(() => {
     if (assembly.profiles.length === 0) {
-      return { interiorMl: 0, firedInteriorMl: 0, wallCm3: 0, clayWeightG: 0, glazeAreaCm2: 0 };
+      return { interiorMl: 0, firedInteriorMl: 0, wallCm3: 0, clayWeightG: 0, glazeAreaCm2: 0, cgHeightMm: 0 };
     }
     const scaledOuter = assembly.profiles[0].outerWall;
     const result = computeVolumes(
@@ -36,6 +36,7 @@ export function HeroPreview() {
       wallCm3: result.wallCm3,
       clayWeightG: result.clayWeightG,
       glazeAreaCm2: result.glazeAreaCm2,
+      cgHeightMm: result.cgHeightMm,
     };
   }, [design, assembly]);
 

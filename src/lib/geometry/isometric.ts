@@ -269,6 +269,7 @@ export function projectIsometric(
   const trig = isoTrig(angleDeg);
   const bounds = emptyBounds();
 
+  const fill: IsoPath[] = [];
   const outline: IsoPath[] = [];
   const structural: IsoPath[] = [];
   const construction: IsoPath[] = [];
@@ -277,6 +278,7 @@ export function projectIsometric(
   const pts = scaleProfile(profile, scale);
   if (pts.length === 0) {
     return {
+      fill: [],
       outline: [],
       structural: [],
       construction: [],
@@ -423,6 +425,35 @@ export function projectIsometric(
       }
     }
 
+    // Underside fill — the shadow region between the vessel base and the foot.
+    // Closed path: front arc of base ellipse → right edge down → front arc of
+    // foot ellipse (reversed) → left edge up → close.
+    if (baseR > 0 && footEllipse && footEllipse.rx > 0) {
+      const leftBase = projectLeft(baseR, baseY, cx, cy, trig);
+      const rightBase = projectRight(baseR, baseY, cx, cy, trig);
+      const baseRx = baseR * trig.cosA;
+      const baseRy = baseR * trig.sinA;
+      const fRx = footEllipse.rx;
+      const fRy = footEllipse.ry;
+      const fCy = footEllipse.cy;
+      const fLeft = { x: cx - fRx, y: fCy };
+      const fRight = { x: cx + fRx, y: fCy };
+
+      const undersidePath = [
+        // Front arc of base ellipse (left → right)
+        `M${fmt(leftBase.x)} ${fmt(leftBase.y)}`,
+        `A${fmt(baseRx)} ${fmt(baseRy)} 0 0 0 ${fmt(rightBase.x)} ${fmt(rightBase.y)}`,
+        // Line down to foot ellipse right
+        `L${fmt(fRight.x)} ${fmt(fRight.y)}`,
+        // Front arc of foot ellipse (right → left, reversed)
+        `A${fmt(fRx)} ${fmt(fRy)} 0 0 1 ${fmt(fLeft.x)} ${fmt(fLeft.y)}`,
+        // Close back to start
+        'Z',
+      ].join(' ');
+
+      fill.push({ d: undersidePath, label: 'underside-fill' });
+    }
+
     // Foot silhouette paths (right and left) when exploded
     if (foot.outerPath.length > 1 && footDropPx > 0) {
       const footSilPts = foot.outerPath.map(([rMm, yMm]) => ({
@@ -453,6 +484,26 @@ export function projectIsometric(
           label: 'foot-inner-ellipse',
         });
         expandBoundsEllipse(bounds, cx, ifCy, ifRx, ifRy);
+
+        // Foot ring annular fill — front half between outer and inner foot
+        // ellipses, showing the foot ring cross-section mass.
+        if (footEllipse && footEllipse.rx > 0) {
+          const oRx = footEllipse.rx;
+          const oRy = footEllipse.ry;
+          const oCy = footEllipse.cy;
+          const footRingFill = [
+            // Front arc of outer foot ellipse (left → right)
+            `M${fmt(cx - oRx)} ${fmt(oCy)}`,
+            `A${fmt(oRx)} ${fmt(oRy)} 0 0 0 ${fmt(cx + oRx)} ${fmt(oCy)}`,
+            // Line inward to inner ellipse right
+            `L${fmt(cx + ifRx)} ${fmt(ifCy)}`,
+            // Front arc of inner foot ellipse (right → left, reversed)
+            `A${fmt(ifRx)} ${fmt(ifRy)} 0 0 1 ${fmt(cx - ifRx)} ${fmt(ifCy)}`,
+            // Close
+            'Z',
+          ].join(' ');
+          fill.push({ d: footRingFill, label: 'foot-ring-fill' });
+        }
       }
     }
 
@@ -625,6 +676,7 @@ export function projectIsometric(
   }
 
   return {
+    fill,
     outline,
     structural,
     construction,

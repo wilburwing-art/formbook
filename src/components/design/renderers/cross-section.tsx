@@ -14,6 +14,7 @@ import type {
 import { catmullRomPath } from '@/lib/geometry/curves';
 import { rimGeometry, type RimTypeKey } from '@/lib/geometry/rim-types';
 import { generatePerforations } from '@/lib/geometry/perforations';
+import { useInsights } from '@/lib/insights/insights-context';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -328,9 +329,11 @@ export function CrossSection({
   assembly.profiles.forEach((profile, pi) => {
     const key = `p${pi}`;
 
-    // Set fill — semi-transparent closed shape from outer+floor+inner walls
-    if (isSet && profile.outerWall.length >= 2 && profile.innerWall.length >= 2) {
-      const fillColor = SET_FILL_VARS[pi % SET_FILL_VARS.length];
+    // Wall fill — closed shape from outer+floor+inner walls.
+    // Sets use semi-transparent colored fills; single vessels use solid ink
+    // to show the clay body mass (typology plate convention).
+    if (profile.outerWall.length >= 2 && profile.innerWall.length >= 2) {
+      const fillColor = isSet ? SET_FILL_VARS[pi % SET_FILL_VARS.length] : INK;
       // Build a closed path: outer wall top→bottom, floor, inner wall bottom→top
       const outerD = catmullRomPath(profile.outerWall, tx, ty);
       const innerReversed = [...profile.innerWall].reverse();
@@ -517,7 +520,7 @@ export function CrossSection({
   }
 
   // 6. Foot geometry — structural weight
-  renderFoot(assembly.footGeometry, tx, ty, structuralElements, constructionElements);
+  renderFoot(assembly.footGeometry, tx, ty, structuralElements, constructionElements, fillElements);
 
   // 8. Lid — structural weight
   if (assembly.lidGeometry) {
@@ -532,6 +535,20 @@ export function CrossSection({
   // Spout — structural weight
   if (assembly.spoutGeometry) {
     renderSpout(assembly.spoutGeometry, tx, ty, structuralElements);
+  }
+
+  // Insight overlays — generic loop driven by the insights context.
+  // Each enabled rule that produces overlays gets rendered here automatically.
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const { insights: insightData } = useInsights();
+  for (const overlay of insightData.allOverlays) {
+    const el = overlay.render(tx, ty);
+    if (!el) continue;
+    switch (overlay.strokeLevel) {
+      case 'structural': structuralElements.push(el as React.ReactElement); break;
+      case 'construction': constructionElements.push(el as React.ReactElement); break;
+      case 'annotation': annotationElements.push(el as React.ReactElement); break;
+    }
   }
 
   // Companion geometry — combined profiles
@@ -706,7 +723,31 @@ function renderFoot(
   ty: (h: number) => number,
   structural: React.ReactElement[],
   construction: React.ReactElement[],
+  fill: React.ReactElement[],
 ): void {
+  // Solid fill for the foot ring cross-section (clay body mass)
+  if (foot.outerPath.length >= 2 && foot.innerPath.length >= 2) {
+    const outerTop = foot.outerPath[0];
+    const outerBottom = foot.outerPath[foot.outerPath.length - 1];
+    const innerBottom = foot.innerPath[foot.innerPath.length - 1];
+    const innerTop = foot.innerPath[0];
+    // Closed path: outer top → outer bottom → inner bottom → inner top → close
+    const outerD = polylinePath(foot.outerPath, tx, ty);
+    const baseConnect = ` L${tx(innerBottom[0]).toFixed(1)} ${ty(innerBottom[1]).toFixed(1)}`;
+    const innerReversed = [...foot.innerPath].reverse();
+    const innerD = polylinePath(innerReversed, tx, ty).replace(/^M/, ' L');
+    const topConnect = ` L${tx(outerTop[0]).toFixed(1)} ${ty(outerTop[1]).toFixed(1)}`;
+    const fillPath = outerD + baseConnect + innerD + topConnect + ' Z';
+    fill.push(
+      <path
+        key="foot-fill"
+        d={fillPath}
+        fill={INK}
+        stroke="none"
+      />,
+    );
+  }
+
   // Outer foot path — structural weight
   if (foot.outerPath.length >= 2) {
     const d = polylinePath(foot.outerPath, tx, ty);
