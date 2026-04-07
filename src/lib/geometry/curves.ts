@@ -153,9 +153,11 @@ export function genInner(
   filletRadius: number = 5,
   floorY: number = 0,
 ): ProfilePoint[] {
-  const n = outer.length - 1;
-  const raw: ProfilePoint[] = outer.map(([x, y], i) => {
-    const normH = n > 0 ? i / n : 0;
+  const bottomY = outer[0][1];
+  const topY = outer[outer.length - 1][1];
+  const heightRange = topY - bottomY;
+  const raw: ProfilePoint[] = outer.map(([x, y]) => {
+    const normH = heightRange > 0 ? (y - bottomY) / heightRange : 0;
     const thickness = typeof wt === 'function'
       ? wt(normH)
       : wt * (1 + 0.3 * (1 - normH)); // legacy 30% taper

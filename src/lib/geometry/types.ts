@@ -106,7 +106,7 @@ export interface LidParams {
   knobDiameterMm: number;
   ventHole?: {
     diameterMm: number;
-    /** 0 = lid base, 1 = knob base. Default 1 (knob base) for backward compat. */
+    /** 0 = knob edge, 1 = lid outer edge. Radial position of the hole. */
     positionNorm?: number;
     /** Number of holes around the lid. Default 1 (single centered hole). */
     count?: number;

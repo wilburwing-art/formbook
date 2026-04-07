@@ -120,8 +120,8 @@ export function FootPanel({ design, dispatch }: PanelProps) {
             const seedPoints: Point[] = [
               { x: ir, y: 0 },
               { x: r, y: 0 },
-              { x: r, y: h },
-              { x: ir, y: h },
+              { x: r, y: -h },
+              { x: ir, y: -h },
             ];
             dispatch({ type: 'SET_FOOT', patch: { customPath: seedPoints } });
           } else {
