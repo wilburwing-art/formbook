@@ -13,6 +13,7 @@ import type {
   Point,
   LidSeatType,
   HandleCrossSection,
+  HandleStyle,
 } from './types';
 import { PROFILES, validateCustomPoints } from './profiles';
 import { genInner, wallThicknessFn } from './curves';
@@ -116,20 +117,17 @@ export function resolveOuterWall(design: PotteryDesign): ProfilePoint[] {
 function buildFloorLine(
   innerWall: ProfilePoint[],
   outerWall: ProfilePoint[],
-  holeRadius: number = 0,
 ): ProfilePoint[] {
   if (innerWall.length === 0 || outerWall.length === 0) return [];
   const innerBottom = innerWall[0];
   const outerBottom = outerWall[0];
   // Trace the complete floor cross-section:
-  // interior surface → hole edge (or centerline) → exterior bottom → outer wall base
-  // When holeRadius > 0 the floor stops at the hole edge instead of the centerline,
-  // leaving the drain hole visible in cross-section.
-  const edge = Math.min(holeRadius, innerBottom[0]);
+  // interior surface → centerline → exterior bottom → outer wall base
+  // The floor always extends to the centerline (x=0).
   return [
     [innerBottom[0], innerBottom[1]],   // inner wall bottom (right edge of interior floor)
-    [edge, innerBottom[1]],             // hole edge at interior floor level
-    [edge, outerBottom[1]],             // hole edge at exterior floor level
+    [0, innerBottom[1]],               // centerline at interior floor level
+    [0, outerBottom[1]],               // centerline at exterior floor level
     [outerBottom[0], outerBottom[1]],    // outer wall base (connects to outer wall path)
   ];
 }
@@ -198,24 +196,15 @@ function buildFootGeometry(design: PotteryDesign): FootGeometry {
       break;
     }
     case 'rounded': {
-      // Concave curves on both edges — approximated with intermediate points
+      // Quarter-circle curves on both edges
       const steps = 4;
       outerPath = [[outerR, 0]];
       innerPath = [[innerR, 0]];
       for (let i = 1; i <= steps; i++) {
-        const t = i / steps;
-        const angle = t * (Math.PI / 2);
-        // Outer edge curves inward at the bottom
-        if (i < steps) {
-          outerPath.push([outerR, -(h - bevel + bevel * Math.sin(angle))]);
-        }
-        // Inner edge curves outward at the bottom
-        if (i < steps) {
-          innerPath.push([innerR, -(h - bevel + bevel * Math.sin(angle))]);
-        }
+        const angle = (i / steps) * (Math.PI / 2);
+        outerPath.push([outerR - bevel * (1 - Math.cos(angle)), -(h - bevel + bevel * Math.sin(angle))]);
+        innerPath.push([innerR + bevel * (1 - Math.cos(angle)), -(h - bevel + bevel * Math.sin(angle))]);
       }
-      outerPath.push([outerR - bevel * (1 - Math.cos(Math.PI / 2)), -h]);
-      innerPath.push([innerR + bevel * (1 - Math.cos(Math.PI / 2)), -h]);
       break;
     }
     case 'undercut': {
@@ -524,14 +513,36 @@ function buildLidGeometry(design: PotteryDesign): LidGeometry | undefined {
 
   if (params.ventHole) {
     const ventR = params.ventHole.diameterMm / 2;
-    const posNorm = params.ventHole.positionNorm ?? 1;
-    const lidBaseY = outerPath[0][1];
-    const ventY = lidBaseY + (knobBaseY - lidBaseY) * posNorm;
+    const posNorm = params.ventHole.positionNorm ?? 0.5;
+
+    // Radial position: interpolate between knob outer edge and lid outer edge
+    const knobBaseR = knobPath[0][0];
+    const lidOuterR = seatOuterR;
+    const holeCenter = knobBaseR + posNorm * (lidOuterR - knobBaseR);
+
+    // Interpolate lid surface Y at the hole's radial position.
+    // outerPath is ordered from [seatOuterR, baseY] to [0, topY], radius decreasing.
+    const interpY = (path: ProfilePoint[], r: number): number => {
+      for (let i = 0; i < path.length - 1; i++) {
+        const [r0, y0] = path[i];
+        const [r1, y1] = path[i + 1];
+        if ((r0 >= r && r >= r1) || (r1 >= r && r >= r0)) {
+          const t = r0 !== r1 ? (r - r0) / (r1 - r0) : 0;
+          return y0 + t * (y1 - y0);
+        }
+      }
+      return path[0][1];
+    };
+
+    const outerY = interpY(outerPath, holeCenter);
+    const innerY = interpY(innerPath, holeCenter);
+
+    // Notch through lid thickness at the hole's radial position
     result.ventHolePath = [
-      [ventR, ventY],
-      [ventR, ventY + lidWt],
-      [0, ventY + lidWt],
-      [0, ventY],
+      [holeCenter - ventR, outerY],
+      [holeCenter - ventR, innerY],
+      [holeCenter + ventR, innerY],
+      [holeCenter + ventR, outerY],
     ];
   }
 
@@ -948,6 +959,40 @@ const BILATERAL_STYLES: Set<string> = new Set([
 const LUG_PARAM_STYLES: Set<string> = new Set([
   'lug', 'tab-lug', 'vertical-lug', 'bail', 'bridge',
 ]);
+
+/**
+ * Returns the outer-path points for a given handle style.
+ * Used by the handle panel to seed "Customize profile" with the actual preset shape.
+ */
+export function handleStyleOuterPath(
+  style: HandleStyle,
+  wallRAtTop: number,
+  wallRAtBottom: number,
+  attachTopMm: number,
+  attachBottomMm: number,
+  projection: number,
+  thickness: number,
+): Point[] {
+  const build = (fn: typeof buildPulledHandlePaths) =>
+    fn(wallRAtTop, wallRAtBottom, attachTopMm, attachBottomMm, projection, thickness).outerPath;
+
+  switch (style) {
+    case 'pulled': return build(buildPulledHandlePaths);
+    case 'slab': return build(buildSlabHandlePaths);
+    case 'extruded': return build(buildExtrudedHandlePaths);
+    case 'lug': return build(buildLugHandlePaths);
+    case 's-curve': return build(buildSCurveHandlePaths);
+    case 'ear': return build(buildEarHandlePaths);
+    case 'volute': return build(buildVoluteHandlePaths);
+    case 'wide-strap': return build(buildWideStrapHandlePaths);
+    case 'narrow-strap': return build(buildNarrowStrapHandlePaths);
+    case 'tab-lug': return build(buildTabLugHandlePaths);
+    case 'vertical-lug': return build(buildVerticalLugHandlePaths);
+    case 'bail': return build(buildBailHandlePaths);
+    case 'bridge': return build(buildBridgeHandlePaths);
+    case 'd-handle': return build(buildDHandlePaths);
+  }
+}
 
 function buildHandleGeometry(design: PotteryDesign): HandleGeometry | undefined {
   if (!design.handle) return undefined;
@@ -1378,7 +1423,6 @@ function buildSingleProfile(
   label: string,
   radiusOffset: number = 0,
   wallThicknessFnOpt?: (normH: number) => number,
-  holeRadius: number = 0,
 ): RenderedProfile {
   const scaled: ProfilePoint[] = outerWall.map(([r, h]) => [r * scale + radiusOffset, h * scale]);
   const floorY = scaled[0][1] + floorThicknessMm * scale;
@@ -1386,7 +1430,7 @@ function buildSingleProfile(
     ? (normH: number) => wallThicknessFnOpt(normH) * scale
     : wallThicknessMm * scale;
   const innerWall = genInner(scaled, wtArg, 5, floorY);
-  const floorLine = buildFloorLine(innerWall, scaled, holeRadius);
+  const floorLine = buildFloorLine(innerWall, scaled);
   const rimPath = buildRimPoints(scaled, innerWall);
 
   return {
@@ -1500,12 +1544,6 @@ export function composeAssembly(
     ? wallThicknessFn(vessel.wallThicknessProfile)
     : undefined;
 
-  // Compute drain hole radius: when the foot inner opening is narrower than
-  // the vessel interior floor, the floor should stop at the hole edge.
-  const footInnerR = design.foot.style !== 'flat' ? design.foot.innerDiameterMm / 2 : 0;
-  const baseOuterR = outerWall.length > 0 ? outerWall[0][0] : 0;
-  const holeRadius = footInnerR > 0 && footInnerR < baseOuterR ? footInnerR : 0;
-
   const profiles: RenderedProfile[] = [];
 
   if (config?.mode === 'nesting') {
@@ -1530,7 +1568,6 @@ export function composeAssembly(
           `${i + 1} of ${count}`,
           rOffset,
           wtFn,
-          i === 0 ? holeRadius : 0,
         ),
       );
     }
@@ -1549,7 +1586,6 @@ export function composeAssembly(
           `${i + 1} of ${count}`,
           0,
           wtFn,
-          i === 0 ? holeRadius : 0,
         ),
       );
     }
@@ -1564,7 +1600,6 @@ export function composeAssembly(
         '1 of 1',
         0,
         wtFn,
-        holeRadius,
       ),
     );
   }

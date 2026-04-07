@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import type { AssemblyResult, ProfilePoint, Point, PotteryDesign, VolumeResult } from '@/lib/geometry/types';
 import { catmullRomPath } from '@/lib/geometry/curves';
+import { useInsights } from '@/lib/insights/insights-context';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -592,8 +593,28 @@ export function ElevationView({
       }
     }
 
-    return { constructionEls, structuralEls, outlineEls, annotationEls };
+    return { constructionEls, structuralEls, outlineEls, annotationEls, tx, ty };
   }, [assembly, profile, wallThickness, showShrinkage, shrinkage, showDims, design, volumes, width, height, fmt, ghostProfile, ghostLabel]);
+
+  // Insight overlays (balance, etc.) — same pattern as CrossSection
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const { insights: insightData } = useInsights();
+  const insightEls = useMemo(() => {
+    if (!rendering) return null;
+    const els: { construction: React.ReactElement[]; structural: React.ReactElement[]; annotation: React.ReactElement[] } = {
+      construction: [], structural: [], annotation: [],
+    };
+    for (const overlay of insightData.allOverlays) {
+      const el = overlay.render(rendering.tx, rendering.ty);
+      if (!el) continue;
+      switch (overlay.strokeLevel) {
+        case 'structural': els.structural.push(el as React.ReactElement); break;
+        case 'construction': els.construction.push(el as React.ReactElement); break;
+        case 'annotation': els.annotation.push(el as React.ReactElement); break;
+      }
+    }
+    return els;
+  }, [rendering, insightData]);
 
   return (
     <svg
@@ -606,9 +627,12 @@ export function ElevationView({
       {rendering && (
         <>
           {rendering.constructionEls}
+          {insightEls?.construction}
           {rendering.structuralEls}
+          {insightEls?.structural}
           {rendering.outlineEls}
           {rendering.annotationEls}
+          {insightEls?.annotation}
         </>
       )}
     </svg>
