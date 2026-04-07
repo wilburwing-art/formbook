@@ -126,6 +126,61 @@ Background: `--paper-warm`. Plates sit on `--paper`.
 
 ---
 
+## Cross-Check Protocol
+
+When fixing a bug in any design component (rim, foot, handle, spout, lid), apply this
+checklist before reporting done. The same class of bug almost always exists in sibling
+components and views.
+
+### Component siblings
+
+If the bug is in the rim's customize profile, check the same behavior in:
+foot, handle, spout, lid. These five share the same architecture:
+- Panel checkbox → seed points → CurveEditor → customPath/customOuterPoints
+- Assembly builder consumes custom path, falls back to style builder
+- Renderer switches between custom path and preset geometry
+
+The relevant panels and their seed functions:
+
+| Component | Panel | Seed function | Assembly builder |
+|---|---|---|---|
+| Rim | `panels/rim-panel.tsx` | `rimSeedPoints` | `rimGeometry` in `rim-types.ts` |
+| Foot | `panels/foot-panel.tsx` | `footStyleOuterPath` | `buildFootGeometry` in `assembly.ts` |
+| Handle | `panels/handle-panel.tsx` | `handleStyleOuterPath` | `buildHandleGeometry` in `assembly.ts` |
+| Spout | `panels/spout-panel.tsx` | `spoutStyleOuterPath` | `buildSpoutGeometry` in `assembly.ts` |
+| Lid | `panels/lid-panel.tsx` | (custom path seeded from lid builder) | `buildLidGeometry` in `assembly.ts` |
+
+### View siblings
+
+If the bug is visible in one view, check it renders correctly in all views that
+display the same geometry:
+
+| View | Renderer | Notes |
+|---|---|---|
+| Section | `renderers/cross-section.tsx` | Primary view. Has insight overlays. |
+| Profile | `renderers/elevation-view.tsx` | Bilateral (mirrored). Has insight overlays. |
+| Detail | `renderers/detail-view.tsx` | Zoomed region. No insight overlays (clipped). |
+| Composed | `renderers/composed-page.tsx` | Export artifact. Embeds CrossSection. |
+| Spinner | `form-spinner.tsx` | Library preview. Embeds CrossSection. |
+| Isometric | `renderers/isometric-view.tsx` | 3D projection. Separate geometry pipeline. |
+
+### Prop threading
+
+If a new prop is added to a renderer's interface, wire it at every instantiation site.
+Current CrossSection call sites: `design-workspace.tsx`, `composed-page.tsx`, `form-spinner.tsx`.
+Current DetailView call sites: `design-workspace.tsx`.
+
+### Applying this protocol
+
+When a user reports a bug like "X doesn't work in the foot panel" or "Y looks wrong in
+profile view":
+1. Fix the reported bug.
+2. Check the same behavior in every row of the component siblings table.
+3. Check the same rendering in every row of the view siblings table.
+4. If any sibling has the same bug, fix it in the same session.
+
+---
+
 ## Key Architecture Decisions
 
 ### State management
