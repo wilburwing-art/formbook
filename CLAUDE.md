@@ -174,6 +174,39 @@ and unknown-field preservation (`_unknown` field for forward-compat round-trips)
 
 ---
 
+## Architecture Invariants
+
+These rules exist because each has been violated multiple times. Tests in
+`src/lib/architecture.test.ts` enforce them — if a test fails, the rule was broken.
+
+### Customize profile seeds must use style builders
+
+Every panel with a "Customize profile" checkbox must seed the custom path by calling
+the component's exported style builder function (e.g., `rimSeedPoints`, `footStyleOuterPath`,
+`handleStyleOuterPath`, `spoutStyleOuterPath`). Never compute a generic seed shape inline.
+The seed must exactly match the active preset's geometry so the shape doesn't jump on toggle.
+
+When adding a new component with a "Customize profile" feature:
+1. Write an exported `*StyleOuterPath` / `*SeedPoints` function that returns the actual
+   geometry for every style variant.
+2. Call it from the panel's checkbox handler.
+3. Add it to the architecture test's `panels` array.
+
+### Insight overlays must render in all interactive views
+
+Any view using profile-space `tx`/`ty` transforms (CrossSection, ElevationView) must call
+`useInsights()` and render `allOverlays`. Detail views are exempt because they clip to small
+regions where global overlays don't apply.
+
+### CrossSection props must be threaded everywhere
+
+Every place `<CrossSection>` is instantiated must pass all design-derived props. The
+architecture test checks for `rimFlare`, `rimCustomPath`, and `perforations`. When adding
+a new prop to `CrossSectionProps`, add it to the test's `requiredProps` array and wire it
+at every call site.
+
+---
+
 ## Constraints
 
 - **Visual:** Every SVG line belongs to one of the four stroke levels. No hardcoded colors.
