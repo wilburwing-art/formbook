@@ -170,6 +170,7 @@ export function FormSpinner() {
             wallThickness={design.vessel.wallThicknessMm}
             rimLipHeight={design.rim.lipHeightMm}
             rimOverhang={design.rim.overHangMm}
+            rimFlare={design.rim.flareMm}
             width={300}
             height={300}
           />

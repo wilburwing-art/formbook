@@ -26,6 +26,7 @@ interface CrossSectionProps {
   wallThickness: number;
   rimLipHeight: number;
   rimOverhang: number;
+  rimFlare: number;
   rimCustomPath?: import('@/lib/geometry/types').Point[];
   showDims?: boolean;
   showRib?: boolean;
@@ -218,6 +219,7 @@ export function CrossSection({
   wallThickness,
   rimLipHeight,
   rimOverhang,
+  rimFlare,
   rimCustomPath,
   showDims = true,
   showRib: _showRib = false,
@@ -407,7 +409,12 @@ export function CrossSection({
         const outerTop = profile.outerWall[profile.outerWall.length - 1];
         const h = outerTop[1];
         const offsetPts = rimCustomPath.map((p) => ({ x: p.x, y: p.y + h }));
-        const d = pointCatmullRomPath(offsetPts, tx, ty);
+        // Polyline — matches the CurveEditor's smooth=false rendering
+        let d = '';
+        for (let i = 0; i < offsetPts.length; i++) {
+          const cmd = i === 0 ? 'M' : 'L';
+          d += `${cmd}${tx(offsetPts[i].x).toFixed(1)},${ty(offsetPts[i].y).toFixed(1)}`;
+        }
         if (d) {
           structuralElements.push(
             <path
@@ -434,6 +441,7 @@ export function CrossSection({
           rimLipHeight,
           rimOverhang,
           wallThickness,
+          rimFlare,
           tx,
           ty,
           'R',

@@ -338,6 +338,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                   wallThickness={design.vessel.wallThicknessMm}
                   rimLipHeight={design.rim.lipHeightMm}
                   rimOverhang={design.rim.overHangMm}
+                  rimFlare={design.rim.flareMm}
                   rimCustomPath={design.rim.customPath}
                   perforations={design.vessel.perforations}
                   showDims={showDims}
@@ -536,6 +537,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                   wallThickness={design.vessel.wallThicknessMm}
                   rimLipHeight={design.rim.lipHeightMm}
                   rimOverhang={design.rim.overHangMm}
+                  rimFlare={design.rim.flareMm}
                   rimCustomPath={design.rim.customPath}
                   formatDim={fmt}
                   width={containerSize.width}

@@ -4,8 +4,8 @@ import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ToggleGroup } from '@/components/ui/toggle-group';
 import { CurveEditor } from '@/components/design/curve-editor';
-import { RIM_TYPES, type RimTypeKey } from '@/lib/geometry/rim-types';
-import type { PotteryDesign, DesignAction, Point } from '@/lib/geometry/types';
+import { RIM_TYPES, rimSeedPoints, type RimTypeKey } from '@/lib/geometry/rim-types';
+import type { PotteryDesign, DesignAction } from '@/lib/geometry/types';
 
 interface PanelProps {
   design: PotteryDesign;
@@ -67,15 +67,15 @@ export function RimPanel({ design, dispatch }: PanelProps) {
             const rimR = design.vessel.rimDiameterMm / 2;
             const wt = design.vessel.wallThicknessMm;
             const iR = rimR - wt;
-            const h = rim.lipHeightMm;
-            const seedPoints: Point[] = [
-              { x: iR, y: 0 },
-              { x: iR - rim.flareMm * 0.5, y: h * 0.5 },
-              { x: iR, y: h },
-              { x: rimR, y: h },
-              { x: rimR + rim.overHangMm, y: h * 0.5 },
-              { x: rimR, y: 0 },
-            ];
+            const seedPoints = rimSeedPoints(
+              rim.typeKey as RimTypeKey,
+              iR,
+              rimR,
+              rim.lipHeightMm,
+              rim.overHangMm,
+              wt,
+              rim.flareMm,
+            );
             dispatch({ type: 'SET_RIM', patch: { customPath: seedPoints } });
           } else {
             dispatch({ type: 'SET_RIM', patch: { customPath: undefined } });
@@ -92,6 +92,7 @@ export function RimPanel({ design, dispatch }: PanelProps) {
           yLabel="height (mm)"
           minPoints={3}
           includeCenterline={false}
+          smooth={false}
         />
       )}
     </section>

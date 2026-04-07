@@ -18,6 +18,7 @@ interface DetailViewProps {
   wallThickness: number;
   rimLipHeight: number;
   rimOverhang: number;
+  rimFlare: number;
   rimCustomPath?: import('@/lib/geometry/types').Point[];
   formatDim?: (mm: number) => string;
   width?: number;
@@ -80,6 +81,7 @@ export function DetailView({
   wallThickness,
   rimLipHeight,
   rimOverhang,
+  rimFlare,
   rimCustomPath,
   formatDim,
   width = 600,
@@ -208,14 +210,18 @@ export function DetailView({
         const topInner = innerWall[innerWall.length - 1];
         if (rimCustomPath && rimCustomPath.length >= 3) {
           const offsetPts = rimCustomPath.map((p) => ({ x: p.x, y: p.y + topOuter[1] }));
-          const d = pointCatmullRomPath(offsetPts, tx, ty);
+          let d = '';
+          for (let i = 0; i < offsetPts.length; i++) {
+            const cmd = i === 0 ? 'M' : 'L';
+            d += `${cmd}${tx(offsetPts[i].x).toFixed(1)},${ty(offsetPts[i].y).toFixed(1)}`;
+          }
           if (d) {
             elements.push(<path key="rim" d={d} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
           }
         } else {
           const rimResult = rimGeometry(
             rimTypeKey as RimTypeKey, topInner[0], topOuter[0], topOuter[1],
-            rimLipHeight, rimOverhang, wallThickness, tx, ty, 'R',
+            rimLipHeight, rimOverhang, wallThickness, rimFlare, tx, ty, 'R',
           );
           if (rimResult) {
             elements.push(<path key="rim" d={rimResult.path} fill="none" stroke={INK} strokeWidth={STROKE.structural.width} />);
@@ -434,7 +440,7 @@ export function DetailView({
     );
 
     return elements;
-  }, [assembly, region, rimTypeKey, wallThickness, rimLipHeight, rimOverhang, rimCustomPath, width, height, fmt]);
+  }, [assembly, region, rimTypeKey, wallThickness, rimLipHeight, rimOverhang, rimFlare, rimCustomPath, width, height, fmt]);
 
   return (
     <svg
