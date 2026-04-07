@@ -171,6 +171,8 @@ export function FormSpinner() {
             rimLipHeight={design.rim.lipHeightMm}
             rimOverhang={design.rim.overHangMm}
             rimFlare={design.rim.flareMm}
+            rimCustomPath={design.rim.customPath}
+            perforations={design.vessel.perforations}
             width={300}
             height={300}
           />
