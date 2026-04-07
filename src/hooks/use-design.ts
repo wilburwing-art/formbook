@@ -43,6 +43,7 @@ export interface UseDesignReturn {
   togglePublic: () => Promise<void>;
   exportComposedPng: () => Promise<void>;
   exportComposedSvg: () => Promise<void>;
+  needsRib: boolean;
   exportRibTool: (presetId: string) => void;
   exportSTL: () => void;
   exportPrint: () => void;
@@ -144,6 +145,15 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
       cgHeightMm: result.cgHeightMm,
     };
   }, [assembly, design.vessel.wallThicknessMm, design.vessel.floorThicknessMm, design.foot.diameterMm, design.foot.innerDiameterMm, design.foot.heightMm, design.clayBody.shrinkage, design.clayBody.density]);
+
+  // Rib tool only makes sense for walls at least 1 inch (25.4mm) tall
+  const needsRib = useMemo(() => {
+    const primary = assembly.profiles[0];
+    if (!primary || primary.innerWall.length < 2) return false;
+    const ys = primary.innerWall.map(([, y]) => y);
+    const wallH = Math.max(...ys) - Math.min(...ys);
+    return wallH >= 25.4;
+  }, [assembly]);
 
   const fmt = useCallback(
     (mm: number): string => {
@@ -379,6 +389,7 @@ export function useDesign(initialDesign?: PotteryDesign): UseDesignReturn {
     togglePublic,
     exportComposedPng,
     exportComposedSvg,
+    needsRib,
     exportRibTool,
     exportSTL,
     exportPrint,

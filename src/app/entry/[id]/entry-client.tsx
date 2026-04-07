@@ -341,7 +341,7 @@ export default function EntryClient({ id }: { id: string }) {
   }
 
   const design = entry.design as {
-    vessel?: { rimDiameterMm?: number };
+    vessel?: { rimDiameterMm?: number; heightMm?: number };
     clayBody?: { name?: string; shrinkage?: number };
     firingNotes?: string;
   };
@@ -542,24 +542,26 @@ export default function EntryClient({ id }: { id: string }) {
             >
               {copied ? 'Copied' : 'Share Link'}
             </button>
-            <div className="w-full flex gap-1">
-              <select
-                value={ribPreset}
-                onChange={(e) => setRibPreset(e.target.value)}
-                className="flex-1 px-2 py-2 text-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm outline-none cursor-pointer"
-              >
-                <option value="laser-delrin">Laser — Delrin</option>
-                <option value="laser-acrylic">Laser — Acrylic</option>
-                <option value="cnc-delrin">CNC — Delrin</option>
-                <option value="cnc-acrylic">CNC — Acrylic</option>
-              </select>
-              <button
-                onClick={() => handleDownloadRib(ribPreset)}
-                className="px-3 py-2 text-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm hover:border-[var(--accent)] cursor-pointer whitespace-nowrap"
-              >
-                Rib
-              </button>
-            </div>
+            {(design.vessel?.heightMm ?? 0) >= 25.4 && (
+              <div className="w-full flex gap-1">
+                <select
+                  value={ribPreset}
+                  onChange={(e) => setRibPreset(e.target.value)}
+                  className="flex-1 px-2 py-2 text-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm outline-none cursor-pointer"
+                >
+                  <option value="laser-delrin">Laser — Delrin</option>
+                  <option value="laser-acrylic">Laser — Acrylic</option>
+                  <option value="cnc-delrin">CNC — Delrin</option>
+                  <option value="cnc-acrylic">CNC — Acrylic</option>
+                </select>
+                <button
+                  onClick={() => handleDownloadRib(ribPreset)}
+                  className="px-3 py-2 text-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm hover:border-[var(--accent)] cursor-pointer whitespace-nowrap"
+                >
+                  Rib
+                </button>
+              </div>
+            )}
             <Link
               href={`/design?template=${entry.id}`}
               className="w-full px-3 py-2 text-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-sm hover:border-[var(--accent)] text-center"

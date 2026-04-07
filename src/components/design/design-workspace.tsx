@@ -108,6 +108,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
     hasUnsavedChanges,
     exportComposedPng,
     exportComposedSvg,
+    needsRib,
     exportRibTool,
     exportSTL,
     exportPrint,
@@ -545,20 +546,26 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
                 />
               )}
               {activeView === 'rib' && assembly.profiles[0] && (
-                <RibSilhouette
-                  outerWall={assembly.profiles[0].outerWall}
-                  innerWall={assembly.profiles[0].innerWall}
-                  footHeight={assembly.footGeometry.outerPath[0]?.[1] ?? 0}
-                  floorThickness={design.vessel.floorThicknessMm}
-                  footOuterRadius={design.foot.diameterMm / 2}
-                  rimDiameter={design.vessel.rimDiameterMm}
-                  wallThickness={design.vessel.wallThicknessMm}
-                  formName={design.meta.name}
-                  showDims={showDims}
-                  formatDim={fmt}
-                  width={containerSize.width}
-                  height={containerSize.height}
-                />
+                needsRib ? (
+                  <RibSilhouette
+                    outerWall={assembly.profiles[0].outerWall}
+                    innerWall={assembly.profiles[0].innerWall}
+                    footHeight={assembly.footGeometry.outerPath[0]?.[1] ?? 0}
+                    floorThickness={design.vessel.floorThicknessMm}
+                    footOuterRadius={design.foot.diameterMm / 2}
+                    rimDiameter={design.vessel.rimDiameterMm}
+                    wallThickness={design.vessel.wallThicknessMm}
+                    formName={design.meta.name}
+                    showDims={showDims}
+                    formatDim={fmt}
+                    width={containerSize.width}
+                    height={containerSize.height}
+                  />
+                ) : (
+                  <div className="flex items-center justify-center h-full text-[var(--text-secondary)] text-sm font-[family-name:var(--font-ibm-plex-mono)]">
+                    Wall under 1&quot; — too short for a rib tool
+                  </div>
+                )
               )}
               {activeView === 'plan' && (
                 <PlanView
@@ -599,7 +606,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
           onSave={saveEntry}
           onExportSvg={exportComposedSvg}
           onExportPng={exportComposedPng}
-          onExportRib={exportRibTool}
+          onExportRib={needsRib ? exportRibTool : undefined}
           onExportSTL={exportSTL}
           onPrint={exportPrint}
           isSaving={isSaving}
@@ -615,7 +622,7 @@ export function DesignWorkspace({ initialDesign }: DesignWorkspaceProps) {
           onSave={saveEntry}
           onExportSvg={exportComposedSvg}
           onExportPng={exportComposedPng}
-          onExportRib={exportRibTool}
+          onExportRib={needsRib ? exportRibTool : undefined}
           onExportSTL={exportSTL}
           onPrint={exportPrint}
           isSaving={isSaving}

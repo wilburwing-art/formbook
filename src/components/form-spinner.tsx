@@ -114,7 +114,10 @@ export function FormSpinner() {
   const p = assembly.profiles[0];
 
   const ribProps = useMemo(() => {
-    if (!p) return null;
+    if (!p || p.innerWall.length < 2) return null;
+    // Skip rib for walls under 1 inch
+    const ys = p.innerWall.map(([, y]) => y);
+    if (Math.max(...ys) - Math.min(...ys) < 25.4) return null;
     return {
       outerWall: p.outerWall,
       innerWall: p.innerWall,

@@ -94,6 +94,12 @@ function computeRibLayout(
   const primary = assembly.profiles[0];
   if (!primary) return null;
 
+  // Skip rib for walls under 1 inch
+  if (primary.innerWall.length >= 2) {
+    const ys = primary.innerWall.map(([, y]) => y);
+    if (Math.max(...ys) - Math.min(...ys) < 25.4) return null;
+  }
+
   // Rib tool is a physical tool for shaping wet clay — scale to throwing size.
   const gs = design.clayBody.shrinkage > 0 ? 1 / (1 - design.clayBody.shrinkage) : 1;
   const scaleProfile = (pts: typeof primary.innerWall) =>
