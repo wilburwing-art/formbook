@@ -14,6 +14,8 @@ import type {
   LidSeatType,
   HandleCrossSection,
   HandleStyle,
+  FootStyle,
+  SpoutStyle,
 } from './types';
 import { PROFILES, validateCustomPoints } from './profiles';
 import { genInner, wallThicknessFn } from './curves';
@@ -157,6 +159,78 @@ function interpolateRadius(wall: ProfilePoint[], targetY: number): number {
     }
   }
   return wall[wall.length - 1][0];
+}
+
+/**
+ * Returns the outer-path points for a given foot style.
+ * Used by the foot panel to seed "Customize profile" with the actual preset shape.
+ * Points use the same coordinate system as FootGeometry: x = radius, y = negative height.
+ */
+export function footStyleOuterPath(
+  style: FootStyle,
+  outerR: number,
+  innerR: number,
+  h: number,
+): Point[] {
+  if (style === 'flat') {
+    // No foot ring — return a minimal rectangle
+    return [
+      { x: innerR, y: 0 },
+      { x: outerR, y: 0 },
+    ];
+  }
+
+  const bevel = Math.min(h / 3, (outerR - innerR) * 0.4);
+
+  switch (style) {
+    case 'chamfered':
+      return [
+        { x: innerR, y: 0 },
+        { x: outerR, y: 0 },
+        { x: outerR, y: -(h - bevel) },
+        { x: outerR - bevel, y: -h },
+        { x: innerR + bevel, y: -h },
+        { x: innerR, y: -(h - bevel) },
+      ];
+    case 'rounded': {
+      const steps = 4;
+      const pts: Point[] = [{ x: innerR, y: 0 }, { x: outerR, y: 0 }];
+      for (let i = 1; i <= steps; i++) {
+        const angle = (i / steps) * (Math.PI / 2);
+        pts.push({ x: outerR - bevel * (1 - Math.cos(angle)), y: -(h - bevel + bevel * Math.sin(angle)) });
+      }
+      for (let i = steps; i >= 1; i--) {
+        const angle = (i / steps) * (Math.PI / 2);
+        pts.push({ x: innerR + bevel * (1 - Math.cos(angle)), y: -(h - bevel + bevel * Math.sin(angle)) });
+      }
+      return pts;
+    }
+    case 'undercut': {
+      const undercutDepth = Math.min(h * 0.6, (outerR - innerR) * 0.8);
+      return [
+        { x: innerR, y: 0 },
+        { x: outerR, y: 0 },
+        { x: outerR, y: -h },
+        { x: innerR + undercutDepth, y: -h },
+      ];
+    }
+    case 'angled':
+      return [
+        { x: innerR, y: 0 },
+        { x: outerR, y: 0 },
+        { x: outerR, y: -(h - bevel) },
+        { x: outerR - bevel, y: -h },
+        { x: innerR, y: -h },
+      ];
+    default:
+      // trimmed, recessed: standard rectangle
+      return [
+        { x: innerR, y: 0 },
+        { x: outerR, y: 0 },
+        { x: outerR, y: -h },
+        { x: innerR, y: -h },
+      ];
+  }
 }
 
 function buildFootGeometry(design: PotteryDesign): FootGeometry {
@@ -1332,6 +1406,70 @@ function buildDuckBillSpoutPaths(
     { x: tipX, y: tipY - wideR },
   ];
   return { outerPath, innerPath };
+}
+
+/**
+ * Returns the outer-path points for a given spout style.
+ * Used by the spout panel to seed "Customize profile" with the actual preset shape.
+ */
+export function spoutStyleOuterPath(
+  style: SpoutStyle,
+  wallR: number,
+  attachHeightMm: number,
+  lengthMm: number,
+  baseR: number,
+  tipR: number,
+  angleDeg: number,
+  outerWall: ProfilePoint[],
+): Point[] {
+  const angleRad = (angleDeg * Math.PI) / 180;
+  let paths: { outerPath: Point[]; innerPath: Point[] };
+
+  switch (style) {
+    case 'gooseneck':
+      paths = buildGooseneckSpoutPaths(wallR, attachHeightMm, lengthMm, baseR, tipR, outerWall);
+      break;
+    case 's-curve-spout':
+      paths = buildSCurveSpoutPaths(wallR, attachHeightMm, lengthMm, baseR, tipR, angleRad, outerWall);
+      break;
+    case 'deep-v':
+      paths = buildDeepVSpoutPaths(wallR, attachHeightMm, baseR, outerWall);
+      break;
+    case 'folded-lip':
+      paths = buildFoldedLipSpoutPaths(wallR, attachHeightMm, baseR, outerWall);
+      break;
+    case 'angular-cut':
+      paths = buildAngularCutSpoutPaths(wallR, attachHeightMm, lengthMm, baseR, tipR, angleRad, outerWall);
+      break;
+    case 'open-trough':
+      paths = buildOpenTroughSpoutPaths(wallR, attachHeightMm, lengthMm, baseR, tipR, angleRad, outerWall);
+      break;
+    case 'duck-bill':
+      paths = buildDuckBillSpoutPaths(wallR, attachHeightMm, lengthMm, baseR, tipR, angleRad, outerWall);
+      break;
+    case 'double-lip':
+      paths = buildDeepVSpoutPaths(wallR, attachHeightMm, baseR, outerWall);
+      break;
+    case 'beak-short':
+      paths = buildStandardSpoutPaths(wallR, attachHeightMm, lengthMm * 0.6, baseR, tipR * 0.5, angleRad, outerWall);
+      break;
+    case 'beak-long':
+      paths = buildStandardSpoutPaths(wallR, attachHeightMm, lengthMm * 1.3, baseR, tipR * 0.6, angleRad, outerWall);
+      break;
+    case 'tapered-tubular':
+      paths = buildStandardSpoutPaths(wallR, attachHeightMm, lengthMm, baseR * 1.2, tipR * 0.7, angleRad, outerWall);
+      break;
+    case 'strainer':
+      paths = buildStandardSpoutPaths(wallR, attachHeightMm, lengthMm, baseR, tipR, angleRad, outerWall);
+      break;
+    case 'cruet':
+      paths = buildStandardSpoutPaths(wallR, attachHeightMm, lengthMm * 0.8, baseR * 0.5, tipR * 0.3, angleRad, outerWall);
+      break;
+    default:
+      paths = buildStandardSpoutPaths(wallR, attachHeightMm, lengthMm, baseR, tipR, angleRad, outerWall);
+      break;
+  }
+  return paths.outerPath;
 }
 
 function buildSpoutGeometry(design: PotteryDesign): SpoutGeometry | undefined {

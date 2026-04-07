@@ -4,7 +4,7 @@ import { Slider } from '@/components/ui/slider';
 import { Checkbox } from '@/components/ui/checkbox';
 import { InfoDisclosure } from '@/components/ui/info-disclosure';
 import { CurveEditor } from '@/components/design/curve-editor';
-import { resolveOuterWall } from '@/lib/geometry/assembly';
+import { resolveOuterWall, spoutStyleOuterPath } from '@/lib/geometry/assembly';
 import { computeBalance, applySuggestedSpout } from '@/lib/geometry/balance';
 import { useInsights } from '@/lib/insights/insights-context';
 import type {
@@ -12,7 +12,6 @@ import type {
   DesignAction,
   SpoutStyle,
   SpoutComponent,
-  Point,
   ProfilePoint,
 } from '@/lib/geometry/types';
 
@@ -237,23 +236,18 @@ export function SpoutPanel({ design, dispatch }: PanelProps) {
             checked={spout.customOuterPath != null}
             onChange={(checked) => {
               if (checked) {
-                // Compute actual wall radius and attachment height
                 let outerWall: ProfilePoint[] = [];
                 try { outerWall = resolveOuterWall(design); } catch { /* fallback */ }
                 const topY = outerWall.length > 0 ? outerWall[outerWall.length - 1][1] : 100;
                 const attachY = spout.attachHeightNorm * topY;
-                // Interpolate wall radius at attachment height
                 const wallR = outerWall.length > 0
                   ? (() => { const i = outerWall.findIndex(([, h]) => h >= attachY); return i > 0 ? outerWall[i - 1][0] + (outerWall[i][0] - outerWall[i - 1][0]) * ((attachY - outerWall[i - 1][1]) / (outerWall[i][1] - outerWall[i - 1][1])) : outerWall[0][0]; })()
                   : 50;
-                const len = spout.lengthMm;
-                const angleRad = (spout.angleDeg * Math.PI) / 180;
-                const seedPoints: Point[] = [
-                  { x: wallR, y: attachY },
-                  { x: wallR + len * 0.33 * Math.cos(angleRad), y: attachY + len * 0.33 * Math.sin(angleRad) },
-                  { x: wallR + len * 0.66 * Math.cos(angleRad), y: attachY + len * 0.66 * Math.sin(angleRad) },
-                  { x: wallR + len * Math.cos(angleRad), y: attachY + len * Math.sin(angleRad) },
-                ];
+                const seedPoints = spoutStyleOuterPath(
+                  spout.style, wallR, attachY, spout.lengthMm,
+                  spout.baseDiameterMm / 2, spout.tipDiameterMm / 2,
+                  spout.angleDeg, outerWall,
+                );
                 setSpout({ ...spout, customOuterPath: seedPoints });
               } else {
                 setSpout({ ...spout, customOuterPath: undefined });
