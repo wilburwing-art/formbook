@@ -158,32 +158,70 @@ export function BowlRendered({
     }
   }
 
-  // Foot cylinder strips
-  for (let i = 0; i < slices; i++) {
-    const a1 = i * step, a2 = (i + 1) * step;
-    const aMidRad = ((a1 + a2) / 2 * Math.PI) / 180;
-    const nx = Math.cos(aMidRad), nz = Math.sin(aMidRad);
-    const rnx = nx * cosY - nz * sinY;
-    const dotFoot = rnx * lightDir[0] + (nx * sinY + nz * cosY) * lightDir[2];
-    const litFoot = Math.max(0, Math.min(1, (dotFoot + 1) / 2));
+  // Foot ring strips — revolve both outer and inner paths
+  const footOuter = foot.outerPath;
+  const footInner = foot.innerPath;
+  if (footOuter.length >= 2) {
+    for (let i = 0; i < slices; i++) {
+      const a1 = i * step, a2 = (i + 1) * step;
+      const aMidRad = ((a1 + a2) / 2 * Math.PI) / 180;
+      const nx = Math.cos(aMidRad), nz = Math.sin(aMidRad);
+      const rnx = nx * cosY - nz * sinY;
+      const dotFoot = rnx * lightDir[0] + (nx * sinY + nz * cosY) * lightDir[2];
+      const litFoot = Math.max(0, Math.min(1, (dotFoot + 1) / 2));
 
-    let fillColor: string;
-    if (litFoot > 0.6) fillColor = shadeColor(baseColor, -5);
-    else if (litFoot > 0.3) fillColor = shadeColor(baseColor, -15);
-    else fillColor = shadeColor(baseColor, -30);
+      let fillColor: string;
+      if (litFoot > 0.6) fillColor = shadeColor(baseColor, -5);
+      else if (litFoot > 0.3) fillColor = shadeColor(baseColor, -15);
+      else fillColor = shadeColor(baseColor, -30);
 
-    const bl = project(footOR, 0, a1);
-    const br = project(footOR, 0, a2);
-    const tl = project(footOR, footH, a1);
-    const tr = project(footOR, footH, a2);
-    const quadPts = [bl, tl, tr, br];
-    const pathD = quadPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
-    const avgZ = quadPts.reduce((s, pt) => s + pt[2], 0) / 4;
+      // Outer wall of foot ring
+      const leftPts = footOuter.map(([r, ht]) => project(r, footH + ht, a1));
+      const rightPts = footOuter.map(([r, ht]) => project(r, footH + ht, a2));
+      const polyPts = [...leftPts, ...rightPts.slice().reverse()];
+      const pathD = polyPts.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
+      const avgZ = polyPts.reduce((s, pt) => s + pt[2], 0) / polyPts.length;
 
-    elements.push({
-      z: avgZ,
-      el: <path key={`f${i}`} d={pathD} fill={fillColor} stroke={edgeColor} strokeWidth={0.2} opacity={0.85} />,
-    });
+      elements.push({
+        z: avgZ,
+        el: <path key={`fo${i}`} d={pathD} fill={fillColor} stroke={edgeColor} strokeWidth={0.2} opacity={0.85} />,
+      });
+
+      // Inner wall of foot ring (faces inward — reversed normal)
+      if (footInner.length >= 2) {
+        const innerFill = litFoot > 0.5 ? shadeColor(baseColor, -20) : shadeColor(baseColor, -35);
+        const iLeftPts = footInner.map(([r, ht]) => project(r, footH + ht, a1));
+        const iRightPts = footInner.map(([r, ht]) => project(r, footH + ht, a2));
+        const iPoly = [...iLeftPts, ...iRightPts.slice().reverse()];
+        const iPathD = iPoly.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
+        const iAvgZ = iPoly.reduce((s, pt) => s + pt[2], 0) / iPoly.length;
+
+        elements.push({
+          z: iAvgZ,
+          el: <path key={`fi${i}`} d={iPathD} fill={innerFill} stroke={edgeColor} strokeWidth={0.15} opacity={0.7} />,
+        });
+      }
+    }
+
+    // Foot ring bottom annulus (between outer and inner at the bottom)
+    if (footInner.length >= 2) {
+      const footBottomOuter = footOuter[footOuter.length - 1];
+      const footBottomInner = footInner[footInner.length - 1];
+      for (let i = 0; i < slices; i++) {
+        const a1 = i * step, a2 = (i + 1) * step;
+        const o1 = project(footBottomOuter[0], footH + footBottomOuter[1], a1);
+        const o2 = project(footBottomOuter[0], footH + footBottomOuter[1], a2);
+        const i1 = project(footBottomInner[0], footH + footBottomInner[1], a1);
+        const i2 = project(footBottomInner[0], footH + footBottomInner[1], a2);
+        const quad = [o1, o2, i2, i1];
+        const qPath = quad.map((pt, j) => `${j === 0 ? 'M' : 'L'}${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`).join(' ') + 'Z';
+        const qZ = quad.reduce((s, pt) => s + pt[2], 0) / 4;
+        elements.push({
+          z: qZ + 0.01,
+          el: <path key={`fb${i}`} d={qPath} fill={shadeColor(baseColor, -30)} stroke={edgeColor} strokeWidth={0.15} opacity={0.6} />,
+        });
+      }
+    }
   }
 
   // Interior strips (visible when tilted)
@@ -229,9 +267,10 @@ export function BowlRendered({
     ),
   });
 
-  // Bottom disc
+  // Bottom disc — recessed area inside foot ring at vessel base height
+  const footIR = footInner.length > 0 ? footInner[0][0] : footOR;
   const bottomPts: [number, number, number][] = [];
-  for (let a = 0; a <= 360; a += 10) bottomPts.push(project(footOR, 0, a));
+  for (let a = 0; a <= 360; a += 10) bottomPts.push(project(footIR, footH, a));
   elements.push({
     z: 300,
     el: (
