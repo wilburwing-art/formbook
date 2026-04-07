@@ -431,7 +431,7 @@ export function generateRibPolygon(
 
   for (let i = innerWall.length - 1; i >= 0; i--) {
     const sweep = innerWall[i][0] - innerBaseR;
-    points.push([-sweep, innerWall[i][1]]);
+    points.push([-sweep, bowl.footH + innerWall[i][1]]);
   }
 
   // Mirror horizontally: negate all X so the curved profile edge is on the right
