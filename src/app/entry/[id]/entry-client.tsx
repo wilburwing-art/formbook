@@ -623,7 +623,7 @@ export default function EntryClient({ id }: { id: string }) {
       </div>
 
       {/* Comments */}
-      <div className="max-w-3xl">
+      <div className="max-w-3xl mx-auto px-4 pb-8">
         <CommentsSection
           entryId={id}
           entryOwnerId={entry.user_id}
