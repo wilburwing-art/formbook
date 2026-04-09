@@ -413,22 +413,32 @@ export function generateRibPolygon(
 
   const points: [number, number][] = [];
 
-  points.push([0, 0]);
+  // 1. Bottom-left fillet (rounded corner on inner wall side)
+  const blArc = filletArc(fr, fr, fr, 180, 270);
+  for (const pt of blArc) {
+    points.push(pt);
+  }
+
+  // 2. Bottom edge to foot position
   points.push([footX - fr, 0]);
 
+  // 3. Bottom-right fillet at foot corner
   const brArc = filletArc(footX - fr, fr, fr, 270, 360);
   for (let i = 1; i < brArc.length; i++) {
     points.push(brArc[i]);
   }
 
+  // 4. Foot ring and floor transition
   points.push([footX, bowl.footH]);
   points.push([gap, outerStepH]);
 
+  // 5. Outer wall going up
   for (let i = 0; i < outerWall.length; i++) {
     const sweep = outerWall[i][0] - outerBaseR;
     points.push([gap - sweep, outerStepH + outerWall[i][1]]);
   }
 
+  // 6. Inner wall coming down
   for (let i = innerWall.length - 1; i >= 0; i--) {
     const sweep = innerWall[i][0] - innerBaseR;
     points.push([-sweep, innerWall[i][1]]);

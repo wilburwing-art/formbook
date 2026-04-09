@@ -83,9 +83,9 @@ describe('generateRibPolygon', () => {
     expect(poly.gap).toBeGreaterThanOrEqual(ribGap);
   });
 
-  it('first point starts at y=0', () => {
+  it('bottom edge reaches y=0', () => {
     const poly = generateRibPolygon(bowl, params, ribGap);
-    expect(poly.points[0][1]).toBe(0);
+    expect(poly.minY).toBe(0);
   });
 });
 
