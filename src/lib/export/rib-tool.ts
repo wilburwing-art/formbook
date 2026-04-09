@@ -423,8 +423,11 @@ export function generateRibPolygon(
     points.push([sweep, innerWall[i][1]]);
   }
 
-  // 2. Bottom-right fillet (rounded corner on inner wall side)
-  const brArc = filletArc(-fr, fr, fr, 0, -90);
+  // 2. Bottom-right rounded corner (inner wall to bottom edge)
+  //    Radius matches inner wall base height so there's no vertical segment
+  const innerBaseH = innerWall[0][1];
+  const innerFr = Math.max(0.5, innerBaseH);
+  const brArc = filletArc(-innerFr, innerFr, innerFr, 0, -90);
   for (const pt of brArc) {
     points.push(pt);
   }
