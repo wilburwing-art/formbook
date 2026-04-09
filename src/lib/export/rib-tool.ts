@@ -411,42 +411,41 @@ export function generateRibPolygon(
     Math.min(filletRadius, bowl.footH * 0.4, gap * 0.1),
   );
 
+  // Polygon is built with outer wall on the left (negative X) and
+  // inner wall on the right (positive X), matching the section tile
+  // where inner wall faces left toward the centerline.
+
   const points: [number, number][] = [];
 
-  // 1. Bottom-left fillet (rounded corner on inner wall side)
-  const blArc = filletArc(fr, fr, fr, 180, 270);
-  for (const pt of blArc) {
+  // 1. Inner wall going down (rim to base) — right side (positive X)
+  for (let i = innerWall.length - 1; i >= 0; i--) {
+    const sweep = innerWall[i][0] - innerBaseR;
+    points.push([sweep, innerWall[i][1]]);
+  }
+
+  // 2. Bottom-right fillet (rounded corner on inner wall side)
+  const brArc = filletArc(-fr, fr, fr, 0, -90);
+  for (const pt of brArc) {
     points.push(pt);
   }
 
-  // 2. Bottom edge to foot position
-  points.push([footX - fr, 0]);
+  // 3. Bottom edge to foot position
+  points.push([-(footX - fr), 0]);
 
-  // 3. Bottom-right fillet at foot corner
-  const brArc = filletArc(footX - fr, fr, fr, 270, 360);
-  for (let i = 1; i < brArc.length; i++) {
-    points.push(brArc[i]);
+  // 4. Bottom-left fillet at foot corner
+  const blArc = filletArc(-(footX - fr), fr, fr, 270, 180);
+  for (let i = 1; i < blArc.length; i++) {
+    points.push(blArc[i]);
   }
 
-  // 4. Foot ring and floor transition
-  points.push([footX, bowl.footH]);
-  points.push([gap, outerStepH]);
+  // 5. Foot ring and floor transition
+  points.push([-footX, bowl.footH]);
+  points.push([-gap, outerStepH]);
 
-  // 5. Outer wall going up
+  // 6. Outer wall going up — left side (negative X)
   for (let i = 0; i < outerWall.length; i++) {
     const sweep = outerWall[i][0] - outerBaseR;
-    points.push([gap - sweep, outerStepH + outerWall[i][1]]);
-  }
-
-  // 6. Inner wall coming down
-  for (let i = innerWall.length - 1; i >= 0; i--) {
-    const sweep = innerWall[i][0] - innerBaseR;
-    points.push([-sweep, innerWall[i][1]]);
-  }
-
-  // Mirror horizontally so inner wall curve faces left (matches section tile)
-  for (let i = 0; i < points.length; i++) {
-    points[i] = [-points[i][0], points[i][1]];
+    points.push([-(gap - sweep), outerStepH + outerWall[i][1]]);
   }
 
   const allX = points.map(([x]) => x);
