@@ -13,6 +13,7 @@ import type {
 } from '@/lib/geometry/types';
 import { catmullRomPath } from '@/lib/geometry/curves';
 import { rimGeometry, type RimTypeKey } from '@/lib/geometry/rim-types';
+import { dimHorizontal, dimVerticalChain, dimLeader, type ChainStop } from '@/lib/dimensions';
 import { generatePerforations } from '@/lib/geometry/perforations';
 import { useInsights } from '@/lib/insights/insights-context';
 
@@ -66,9 +67,6 @@ const STROKE = {
 const INK = 'var(--ink)';
 const FONT_FAMILY = "'IBM Plex Mono', monospace";
 const FONT_SIZE = 11;
-// IBM Plex Mono at 11px: approximate character width and line height for bbox estimation
-const CHAR_W = 6.6;
-const LABEL_H = 14; // vertical clearance between label baselines
 
 // ---------------------------------------------------------------------------
 // Bounding box computation
@@ -239,8 +237,8 @@ export function CrossSection({
   const drawing = useMemo(() => {
     const bounds = computeBounds(assembly);
     const padding = 40;
-    const dimMarginR = showDims ? 90 : 0; // right margin for dimension labels
-    const dimMarginB = showDims ? 30 : 0; // bottom margin for diameter labels
+    const dimMarginR = showDims ? 130 : 0; // right margin for chain dimension labels
+    const dimMarginB = showDims ? 45 : 0; // bottom margin for diameter labels
 
     // The cross-section shows the right half (positive radius) from centerline out.
     // We need horizontal space for [0, maxR] plus padding on each side.
@@ -1163,51 +1161,8 @@ function renderCompanions(
 }
 
 // ---------------------------------------------------------------------------
-// Dimension annotations
+// Dimension annotations (AutoCAD-style with oblique ticks + chain dims)
 // ---------------------------------------------------------------------------
-
-interface LabelSpec {
-  key: string;
-  x: number;
-  y: number;
-  text: string;
-  anchor: 'start' | 'middle';
-}
-
-/** Estimate the bounding rect of a label based on character count. */
-function labelBounds(l: LabelSpec): { left: number; right: number; top: number; bottom: number } {
-  const w = l.text.length * CHAR_W;
-  const left = l.anchor === 'middle' ? l.x - w / 2 : l.x;
-  const right = left + w;
-  return { left, right, top: l.y - FONT_SIZE, bottom: l.y + 2 };
-}
-
-/** Detect overlap between two rects. */
-function rectsOverlap(
-  a: { left: number; right: number; top: number; bottom: number },
-  b: { left: number; right: number; top: number; bottom: number },
-): boolean {
-  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-}
-
-/**
- * Nudge labels vertically so none overlap. Greedy: sort by y, push each
- * label down past any earlier label it collides with.
- */
-function deOverlapLabels(labels: LabelSpec[]): LabelSpec[] {
-  const out = labels.map(l => ({ ...l }));
-  out.sort((a, b) => a.y - b.y);
-  for (let i = 1; i < out.length; i++) {
-    for (let j = 0; j < i; j++) {
-      const bA = labelBounds(out[j]);
-      const bB = labelBounds(out[i]);
-      if (rectsOverlap(bA, bB)) {
-        out[i].y = bA.bottom + LABEL_H - 2;
-      }
-    }
-  }
-  return out;
-}
 
 function renderDimensions(
   assembly: AssemblyResult,
@@ -1224,354 +1179,164 @@ function renderDimensions(
   const outerTop = primary.outerWall[primary.outerWall.length - 1];
   const outerBottom = primary.outerWall[0];
   const foot = assembly.footGeometry;
+  const hasFoot = foot.outerPath.length >= 2;
 
-  const tickLen = 3;
-  const gap = 8;
+  const rimR = outerTop[0];
+  const rimH = outerTop[1];
+  const baseR = outerBottom[0];
+  const baseH = outerBottom[1];
 
-  // Collect all labels for de-overlap pass before rendering
-  const labels: LabelSpec[] = [];
-
-  // ---- Rim diameter ----
+  // ---- Horizontal: Rim diameter (above vessel) ----
   {
-    const rimR = outerTop[0];
-    const rimH = outerTop[1] + rimLipHeight + 5;
-    const y = ty(rimH) - gap;
-    const x0 = tx(0);
-    const x1 = tx(rimR);
-
+    const dimY = ty(rimH + rimLipHeight + 5) - 8;
     annotations.push(
-      <line
-        key="dim-rim-line"
-        x1={x0}
-        y1={y}
-        x2={x1}
-        y2={y}
-        stroke={INK}
-        strokeWidth={STROKE.annotation.width}
-      />,
+      ...dimHorizontal({
+        x1: tx(0), x2: tx(rimR),
+        y: dimY,
+        featureY1: ty(rimH), featureY2: ty(rimH),
+        label: `${fmtDim(rimR * 2)} rim`,
+        key: 'dim-rim',
+      }),
     );
-    annotations.push(
-      <line
-        key="dim-rim-tick-l"
-        x1={x0}
-        y1={y - tickLen}
-        x2={x0}
-        y2={y + tickLen}
-        stroke={INK}
-        strokeWidth={STROKE.annotation.width}
-      />,
-    );
-    annotations.push(
-      <line
-        key="dim-rim-tick-r"
-        x1={x1}
-        y1={y - tickLen}
-        x2={x1}
-        y2={y + tickLen}
-        stroke={INK}
-        strokeWidth={STROKE.annotation.width}
-      />,
-    );
-    labels.push({
-      key: 'dim-rim-label',
-      x: (x0 + x1) / 2,
-      y: y - 4,
-      text: `${fmtDim(rimR * 2)} rim`,
-      anchor: 'middle',
-    });
   }
 
-  // ---- Wall thickness ----
+  // ---- Horizontal: Foot / base diameters (below vessel) ----
+  if (hasFoot) {
+    const footR = foot.outerPath[0][0];
+    const footBottom = foot.outerPath[foot.outerPath.length - 1];
+    const footBottomY = ty(footBottom[1]);
+
+    // Foot outer diameter
+    annotations.push(
+      ...dimHorizontal({
+        x1: tx(0), x2: tx(footR),
+        y: footBottomY + 18,
+        featureY1: footBottomY, featureY2: footBottomY,
+        label: `${fmtDim(footR * 2)} foot`,
+        key: 'dim-foot-d',
+      }),
+    );
+
+    // Base diameter (only if different from foot)
+    if (Math.abs(baseR - footR) > 2) {
+      annotations.push(
+        ...dimHorizontal({
+          x1: tx(0), x2: tx(baseR),
+          y: footBottomY + 34,
+          featureY1: ty(baseH), featureY2: ty(baseH),
+          label: `${fmtDim(baseR * 2)} base`,
+          key: 'dim-base-d',
+        }),
+      );
+    }
+  } else {
+    // Flat foot: just show base diameter
+    annotations.push(
+      ...dimHorizontal({
+        x1: tx(0), x2: tx(baseR),
+        y: ty(baseH) + 18,
+        featureY1: ty(baseH), featureY2: ty(baseH),
+        label: `${fmtDim(baseR * 2)} base`,
+        key: 'dim-base-d',
+      }),
+    );
+  }
+
+  // ---- Vertical chain (right side): foot → floor → depth ----
+  {
+    const chainX = tx(rimR) + 25;
+    const stops: ChainStop[] = [];
+    const labels: string[] = [];
+
+    // Rim (top of chain)
+    stops.push({ y: ty(rimH), featureX: tx(rimR) });
+
+    // Interior floor surface
+    if (primary.floorLine.length >= 1) {
+      const floorTopH = primary.floorLine[0][1];
+      const innerDepth = rimH - floorTopH;
+      stops.push({ y: ty(floorTopH), featureX: tx(primary.floorLine[0][0]) });
+      labels.push(`${fmtDim(innerDepth)} depth`);
+    }
+
+    // Exterior floor (bottom of vessel wall)
+    if (primary.floorLine.length >= 3) {
+      const floorBottomH = primary.floorLine[2][1];
+      const floorTopH = primary.floorLine[0][1];
+      const floorT = floorTopH - floorBottomH;
+      if (floorT > 0.5) {
+        stops.push({ y: ty(floorBottomH), featureX: tx(outerBottom[0]) });
+        labels.push(`${fmtDim(floorT)} floor`);
+      }
+    }
+
+    // Foot height
+    if (hasFoot) {
+      const footTop = foot.outerPath[0];
+      const footBottom = foot.outerPath[foot.outerPath.length - 1];
+      const footH = footTop[1] - footBottom[1];
+      if (footH > 0.5) {
+        stops.push({ y: ty(footBottom[1]), featureX: tx(footTop[0]) });
+        labels.push(`${fmtDim(footH)} foot`);
+      }
+    }
+
+    if (stops.length >= 2) {
+      annotations.push(
+        ...dimVerticalChain({ stops, labels, x: chainX, key: 'dim-chain' }),
+      );
+    }
+  }
+
+  // ---- Wall thickness (leader at mid-height) ----
   {
     const midIdx = Math.floor(primary.outerWall.length / 2);
     const outerMid = primary.outerWall[midIdx];
     const innerMidPt = primary.innerWall[Math.min(midIdx, primary.innerWall.length - 1)];
-    const actualMidWt = innerMidPt ? outerMid[0] - innerMidPt[0] : wallThickness;
-    const midH = outerMid[1];
-    const y = ty(midH);
-    const x0 = tx(innerMidPt ? innerMidPt[0] : outerMid[0] - wallThickness);
-    const x1 = tx(outerMid[0]);
+    if (innerMidPt) {
+      let minWt = Infinity;
+      let maxWt = 0;
+      const len = Math.min(primary.outerWall.length, primary.innerWall.length);
+      for (let j = 0; j < len; j++) {
+        const wt = primary.outerWall[j][0] - primary.innerWall[j][0];
+        if (wt > 0) { minWt = Math.min(minWt, wt); maxWt = Math.max(maxWt, wt); }
+      }
+      const actualMidWt = outerMid[0] - innerMidPt[0];
+      const isVariable = maxWt - minWt > 0.5;
+      const wtLabel = isVariable
+        ? `${fmtDim(minWt)}\u2013${fmtDim(maxWt)} wall`
+        : `${fmtDim(actualMidWt)} wall`;
 
-    annotations.push(
-      <line
-        key="dim-wt-line"
-        x1={x0}
-        y1={y}
-        x2={x1}
-        y2={y}
-        stroke={INK}
-        strokeWidth={STROKE.annotation.width}
-      />,
-    );
-
-    let minWt = Infinity;
-    let maxWt = 0;
-    const len = Math.min(primary.outerWall.length, primary.innerWall.length);
-    for (let j = 0; j < len; j++) {
-      const wt = primary.outerWall[j][0] - primary.innerWall[j][0];
-      if (wt > 0) { minWt = Math.min(minWt, wt); maxWt = Math.max(maxWt, wt); }
-    }
-    const isVariable = maxWt - minWt > 0.5;
-    const wtLabel = isVariable
-      ? `${fmtDim(minWt)}\u2013${fmtDim(maxWt)} wall`
-      : `${fmtDim(actualMidWt)} wall`;
-
-    labels.push({
-      key: 'dim-wt-label',
-      x: x1 + 6,
-      y: y + 3,
-      text: wtLabel,
-      anchor: 'start',
-    });
-  }
-
-  // ---- Height ----
-  {
-    const rightEdge = tx(outerTop[0]) + 20;
-    const topY = ty(outerTop[1]);
-    const bottomY = ty(outerBottom[1]);
-    const wallH = outerTop[1] - outerBottom[1];
-
-    annotations.push(
-      <line
-        key="dim-h-line"
-        x1={rightEdge}
-        y1={topY}
-        x2={rightEdge}
-        y2={bottomY}
-        stroke={INK}
-        strokeWidth={STROKE.annotation.width}
-      />,
-    );
-    annotations.push(
-      <line
-        key="dim-h-tick-t"
-        x1={rightEdge - tickLen}
-        y1={topY}
-        x2={rightEdge + tickLen}
-        y2={topY}
-        stroke={INK}
-        strokeWidth={STROKE.annotation.width}
-      />,
-    );
-    annotations.push(
-      <line
-        key="dim-h-tick-b"
-        x1={rightEdge - tickLen}
-        y1={bottomY}
-        x2={rightEdge + tickLen}
-        y2={bottomY}
-        stroke={INK}
-        strokeWidth={STROKE.annotation.width}
-      />,
-    );
-    labels.push({
-      key: 'dim-h-label',
-      x: rightEdge + 6,
-      y: (topY + bottomY) / 2 + 3,
-      text: `${fmtDim(wallH)} depth`,
-      anchor: 'start',
-    });
-  }
-
-  // ---- Floor thickness ----
-  if (primary.floorLine.length >= 3) {
-    const floorTop = primary.floorLine[0];
-    const floorBottom = primary.floorLine[2];
-    const rightEdge = tx(outerTop[0]) + 20;
-    const topFY = ty(floorTop[1]);
-    const bottomFY = ty(floorBottom[1]);
-    const floorH = floorTop[1] - floorBottom[1];
-
-    annotations.push(
-      <line
-        key="dim-floor-line"
-        x1={rightEdge}
-        y1={topFY}
-        x2={rightEdge}
-        y2={bottomFY}
-        stroke={INK}
-        strokeWidth={STROKE.annotation.width}
-      />,
-    );
-    annotations.push(
-      <line
-        key="dim-floor-tick-b"
-        x1={rightEdge - tickLen}
-        y1={bottomFY}
-        x2={rightEdge + tickLen}
-        y2={bottomFY}
-        stroke={INK}
-        strokeWidth={STROKE.annotation.width}
-      />,
-    );
-    labels.push({
-      key: 'dim-floor-label',
-      x: rightEdge + 6,
-      y: (topFY + bottomFY) / 2 + 3,
-      text: `${fmtDim(floorH)} floor`,
-      anchor: 'start',
-    });
-  }
-
-  // ---- Foot height ----
-  if (foot.outerPath.length >= 2) {
-    const footTop = foot.outerPath[0];
-    const footBottom = foot.outerPath[foot.outerPath.length - 1];
-    const rightEdge = tx(outerTop[0]) + 20;
-    const topFtY = ty(footTop[1]);
-    const bottomFtY = ty(footBottom[1]);
-    const footH = footTop[1] - footBottom[1];
-
-    annotations.push(
-      <line
-        key="dim-foot-h-line"
-        x1={rightEdge}
-        y1={topFtY}
-        x2={rightEdge}
-        y2={bottomFtY}
-        stroke={INK}
-        strokeWidth={STROKE.annotation.width}
-      />,
-    );
-    annotations.push(
-      <line
-        key="dim-foot-h-tick-b"
-        x1={rightEdge - tickLen}
-        y1={bottomFtY}
-        x2={rightEdge + tickLen}
-        y2={bottomFtY}
-        stroke={INK}
-        strokeWidth={STROKE.annotation.width}
-      />,
-    );
-    labels.push({
-      key: 'dim-foot-h-label',
-      x: rightEdge + 6,
-      y: (topFtY + bottomFtY) / 2 + 3,
-      text: `${fmtDim(footH)} foot`,
-      anchor: 'start',
-    });
-  }
-
-  // ---- Foot diameter ----
-  if (foot.outerPath.length >= 2) {
-    const footBottom = foot.outerPath[foot.outerPath.length - 1];
-    const footR = foot.outerPath[0][0];
-    const y = ty(footBottom[1]) + 18;
-    const x0 = tx(0);
-    const x1 = tx(footR);
-
-    annotations.push(
-      <line
-        key="dim-foot-d-line"
-        x1={x0}
-        y1={y}
-        x2={x1}
-        y2={y}
-        stroke={INK}
-        strokeWidth={STROKE.annotation.width}
-      />,
-    );
-    annotations.push(
-      <line
-        key="dim-foot-d-tick-l"
-        x1={x0}
-        y1={y - tickLen}
-        x2={x0}
-        y2={y + tickLen}
-        stroke={INK}
-        strokeWidth={STROKE.annotation.width}
-      />,
-    );
-    annotations.push(
-      <line
-        key="dim-foot-d-tick-r"
-        x1={x1}
-        y1={y - tickLen}
-        x2={x1}
-        y2={y + tickLen}
-        stroke={INK}
-        strokeWidth={STROKE.annotation.width}
-      />,
-    );
-    labels.push({
-      key: 'dim-foot-d-label',
-      x: (x0 + x1) / 2,
-      y: y + 12,
-      text: `${fmtDim(footR * 2)} foot`,
-      anchor: 'middle',
-    });
-  }
-
-  // ---- Base diameter (outer wall at floor) ----
-  {
-    const baseR = outerBottom[0];
-    const footR = foot.outerPath.length >= 2 ? foot.outerPath[0][0] : 0;
-    if (Math.abs(baseR - footR) > 2) {
-      const y = ty(outerBottom[1]) + (foot.outerPath.length >= 2 ? 34 : 18);
-      const x0 = tx(0);
-      const x1 = tx(baseR);
-
+      const midX = (tx(innerMidPt[0]) + tx(outerMid[0])) / 2;
+      const midY = ty(outerMid[1]);
       annotations.push(
-        <line
-          key="dim-base-d-line"
-          x1={x0}
-          y1={y}
-          x2={x1}
-          y2={y}
-          stroke={INK}
-          strokeWidth={STROKE.annotation.width}
-        />,
+        ...dimLeader({
+          fromX: midX, fromY: midY,
+          toX: tx(outerMid[0]) + 12, toY: midY,
+          label: wtLabel,
+          key: 'dim-wt',
+        }),
       );
-      annotations.push(
-        <line
-          key="dim-base-d-tick-l"
-          x1={x0}
-          y1={y - tickLen}
-          x2={x0}
-          y2={y + tickLen}
-          stroke={INK}
-          strokeWidth={STROKE.annotation.width}
-        />,
-      );
-      annotations.push(
-        <line
-          key="dim-base-d-tick-r"
-          x1={x1}
-          y1={y - tickLen}
-          x2={x1}
-          y2={y + tickLen}
-          stroke={INK}
-          strokeWidth={STROKE.annotation.width}
-        />,
-      );
-      labels.push({
-        key: 'dim-base-d-label',
-        x: (x0 + x1) / 2,
-        y: y + 12,
-        text: `${fmtDim(baseR * 2)} base`,
-        anchor: 'middle',
-      });
     }
   }
 
-  // De-overlap all labels then render
-  const resolved = deOverlapLabels(labels);
-  for (const l of resolved) {
-    annotations.push(
-      <text
-        key={l.key}
-        x={l.x}
-        y={l.y}
-        textAnchor={l.anchor}
-        fontFamily={FONT_FAMILY}
-        fontSize={FONT_SIZE}
-        fill={INK}
-      >
-        {l.text}
-      </text>,
-    );
+  // ---- Belly (widest point, if different from rim) ----
+  {
+    let bellyR = 0;
+    let bellyH = 0;
+    for (const [r, h] of primary.outerWall) {
+      if (r > bellyR) { bellyR = r; bellyH = h; }
+    }
+    if (bellyR - rimR > 3) {
+      annotations.push(
+        ...dimLeader({
+          fromX: tx(bellyR), fromY: ty(bellyH),
+          toX: tx(bellyR) + 15, toY: ty(bellyH) - 10,
+          label: `${fmtDim(bellyR * 2)} belly`,
+          key: 'dim-belly',
+        }),
+      );
+    }
   }
 }
 

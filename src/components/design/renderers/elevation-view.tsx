@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import type { AssemblyResult, ProfilePoint, Point, PotteryDesign, VolumeResult } from '@/lib/geometry/types';
 import { catmullRomPath } from '@/lib/geometry/curves';
 import { useInsights } from '@/lib/insights/insights-context';
+import { dimHorizontal, dimVertical } from '@/lib/dimensions';
 
 // ---------------------------------------------------------------------------
 // Props
@@ -508,40 +509,59 @@ export function ElevationView({
     if (showDims) {
       const rimR = outerWall[outerWall.length - 1][0];
       const rimH = outerWall[outerWall.length - 1][1];
+      const baseR = outerWall[0][0];
+      const foot = assembly.footGeometry;
+      const footR = foot.outerPath.length >= 2 ? foot.outerPath[0][0] : baseR;
 
-      // Rim diameter
-      const rimDimY = ty(rimH) - 8;
-      const tickLen = 3;
+      // Rim diameter (full diameter, above vessel)
       annotationEls.push(
-        <line key="dim-rim" x1={txMirror(rimR)} y1={rimDimY} x2={tx(rimR)} y2={rimDimY}
-          stroke={INK} strokeWidth={STROKE.annotation.width} />,
-        <line key="dim-rim-tick-l" x1={txMirror(rimR)} y1={rimDimY - tickLen} x2={txMirror(rimR)} y2={rimDimY + tickLen}
-          stroke={INK} strokeWidth={STROKE.annotation.width} />,
-        <line key="dim-rim-tick-r" x1={tx(rimR)} y1={rimDimY - tickLen} x2={tx(rimR)} y2={rimDimY + tickLen}
-          stroke={INK} strokeWidth={STROKE.annotation.width} />,
-      );
-      annotationEls.push(
-        <text key="dim-rim-t" x={centerX} y={rimDimY - 4} textAnchor="middle"
-          fill={INK} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY}>
-          {fmt(rimR * 2)} rim
-        </text>,
+        ...dimHorizontal({
+          x1: txMirror(rimR), x2: tx(rimR),
+          y: ty(rimH) - 8,
+          featureY1: ty(rimH), featureY2: ty(rimH),
+          label: `${fmt(rimR * 2)} rim`,
+          key: 'dim-rim',
+        }),
       );
 
-      // Height
-      const hx = tx(maxR) + 12;
+      // Overall height (right side)
       annotationEls.push(
-        <line key="dim-h" x1={hx} y1={ty(minH)} x2={hx} y2={ty(maxH)}
-          stroke={INK} strokeWidth={STROKE.annotation.width} />,
-        <line key="dim-h-tick-t" x1={hx - tickLen} y1={ty(maxH)} x2={hx + tickLen} y2={ty(maxH)}
-          stroke={INK} strokeWidth={STROKE.annotation.width} />,
-        <line key="dim-h-tick-b" x1={hx - tickLen} y1={ty(minH)} x2={hx + tickLen} y2={ty(minH)}
-          stroke={INK} strokeWidth={STROKE.annotation.width} />,
+        ...dimVertical({
+          y1: ty(maxH), y2: ty(minH),
+          x: tx(maxR) + 15,
+          featureX1: tx(maxR), featureX2: tx(maxR),
+          label: fmt(profileH),
+          key: 'dim-h',
+        }),
       );
+
+      // Belly diameter (if widest point differs from rim)
+      let bellyR = 0;
+      let bellyH = 0;
+      for (const [r, h] of outerWall) {
+        if (r > bellyR) { bellyR = r; bellyH = h; }
+      }
+      if (bellyR - rimR > 3) {
+        annotationEls.push(
+          ...dimHorizontal({
+            x1: txMirror(bellyR), x2: tx(bellyR),
+            y: ty(bellyH),
+            featureY1: ty(bellyH), featureY2: ty(bellyH),
+            label: `${fmt(bellyR * 2)} belly`,
+            key: 'dim-belly',
+          }),
+        );
+      }
+
+      // Base/foot diameter (below vessel)
       annotationEls.push(
-        <text key="dim-h-t" x={hx + 4} y={ty((minH + maxH) / 2)} dominantBaseline="middle"
-          fill={INK} fontSize={FONT_SIZE} fontFamily={FONT_FAMILY}>
-          {fmt(profileH)}
-        </text>,
+        ...dimHorizontal({
+          x1: txMirror(footR), x2: tx(footR),
+          y: ty(minH) + 18,
+          featureY1: ty(minH), featureY2: ty(minH),
+          label: `${fmt(footR * 2)} base`,
+          key: 'dim-base',
+        }),
       );
     }
 
