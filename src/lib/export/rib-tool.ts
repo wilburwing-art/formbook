@@ -390,7 +390,7 @@ export function generateRibPolygon(
 
   const innerWallH = Math.max(...innerWall.map(([, h]) => h));
   const outerWallH = Math.max(...outerWall.map(([, h]) => h));
-  const totalH = bowl.footH + Math.max(outerWallH, innerWallH);
+  const totalH = Math.max(outerStepH + outerWallH, innerWallH);
 
   const wallBaseOuter = outerBaseR + params.wallThickness;
   const footDelta = wallBaseOuter - bowl.footOuter;
@@ -422,16 +422,16 @@ export function generateRibPolygon(
   }
 
   points.push([footX, bowl.footH]);
-  points.push([gap, bowl.footH]);
+  points.push([gap, outerStepH]);
 
   for (let i = 0; i < outerWall.length; i++) {
     const sweep = outerWall[i][0] - outerBaseR;
-    points.push([gap - sweep, bowl.footH + outerWall[i][1]]);
+    points.push([gap - sweep, outerStepH + outerWall[i][1]]);
   }
 
   for (let i = innerWall.length - 1; i >= 0; i--) {
     const sweep = innerWall[i][0] - innerBaseR;
-    points.push([-sweep, bowl.footH + innerWall[i][1]]);
+    points.push([-sweep, innerWall[i][1]]);
   }
 
   // Mirror horizontally: negate all X so the curved profile edge is on the right
