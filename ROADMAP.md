@@ -26,7 +26,7 @@ Tasks in priority order. The daily agent picks the top `[auto]` task that isn't 
 - [needs-input] Glazy API import — search and import recipes from within Formbook (need Glazy API access approval)
 - [needs-input] Stripe integration + freemium entitlement gating
 - [needs-input] Instructor mode — sharable assignment templates with locked parameters
-- [auto] Studio affiliation (v1) — string field on profile, filterable in feed. Potters type their studio name, matching names group together. Validates demand before building studio entity.
+- [in-progress] Studio affiliation (v1) — string field on profile, filterable in feed. Potters type their studio name, matching names group together. Validates demand before building studio entity.
 - [needs-input] Studio entity (v2) — first-class studio pages with member list, shared glaze shelf (default clay/glaze options from studio inventory), kiln info. Blocked on v1 adoption signal.
 - [blocked] Capacitor iOS/Android setup (blocked on domain)
 - [blocked] App Store / Play Store submissions (blocked on Capacitor)
