@@ -60,6 +60,7 @@ export default function SettingsPage() {
   const [location, setLocation] = useState('');
   const [instagram, setInstagram] = useState('');
   const [etsyUrl, setEtsyUrl] = useState('');
+  const [studioAffiliation, setStudioAffiliation] = useState('');
 
   const [prefs, setPrefs] = useState<NotifPrefs>(DEFAULT_PREFS);
   const [newSearch, setNewSearch] = useState('');
@@ -76,7 +77,7 @@ export default function SettingsPage() {
 
       const { data: profile } = await supabase
         .from('profiles')
-        .select('username, display_name, bio, avatar_path, website_url, location, instagram, etsy_url')
+        .select('username, display_name, bio, avatar_path, website_url, location, instagram, etsy_url, studio_affiliation')
         .eq('id', user.id)
         .single();
 
@@ -89,6 +90,7 @@ export default function SettingsPage() {
         setLocation(profile.location ?? '');
         setInstagram(profile.instagram ?? '');
         setEtsyUrl(profile.etsy_url ?? '');
+        setStudioAffiliation((profile as Record<string, unknown>).studio_affiliation as string ?? '');
       }
 
       const { data: notifPrefs } = await supabase
@@ -192,6 +194,7 @@ export default function SettingsPage() {
         location: location.trim(),
         instagram: instagram.trim().replace(/^@/, ''),
         etsy_url: etsyUrl.trim() || null,
+        studio_affiliation: studioAffiliation.trim(),
         updated_at: new Date().toISOString(),
       })
       .eq('id', user.id);
@@ -317,6 +320,11 @@ export default function SettingsPage() {
               <span className={labelClass}>Etsy shop</span>
               <input type="url" value={etsyUrl} onChange={(e) => setEtsyUrl(e.target.value)}
                 placeholder="https://etsy.com/shop/..." className={inputClass} />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className={labelClass}>Studio affiliation</span>
+              <input type="text" value={studioAffiliation} onChange={(e) => setStudioAffiliation(e.target.value)}
+                placeholder="e.g. Watershed Ceramic Center" className={inputClass} />
             </label>
           </section>
 
