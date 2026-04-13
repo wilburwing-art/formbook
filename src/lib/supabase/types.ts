@@ -8,6 +8,7 @@ export interface ProfileRow {
   location: string;
   instagram: string;
   etsy_url: string | null;
+  studio_affiliation: string;
   created_at: string;
   updated_at: string;
 }

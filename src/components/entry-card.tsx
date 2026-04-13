@@ -14,7 +14,7 @@ export interface EntryCardData {
   updated_at: string;
   design: Record<string, unknown>;
   lifecycle_stage?: string;
-  author?: { username: string; display_name: string; avatar_path?: string | null };
+  author?: { username: string; display_name: string; avatar_path?: string | null; studio_affiliation?: string };
 }
 
 interface EntryCardProps {
