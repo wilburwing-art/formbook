@@ -90,7 +90,7 @@ export default function SettingsPage() {
         setLocation(profile.location ?? '');
         setInstagram(profile.instagram ?? '');
         setEtsyUrl(profile.etsy_url ?? '');
-        setStudioAffiliation((profile as Record<string, unknown>).studio_affiliation as string ?? '');
+        setStudioAffiliation(profile.studio_affiliation ?? '');
       }
 
       const { data: notifPrefs } = await supabase

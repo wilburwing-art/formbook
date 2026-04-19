@@ -63,7 +63,7 @@ export default function ProfilePage() {
         location: profileData.location ?? '',
         instagram: profileData.instagram ?? '',
         etsy_url: profileData.etsy_url,
-        studio_affiliation: (profileData as Record<string, unknown>).studio_affiliation as string ?? '',
+        studio_affiliation: profileData.studio_affiliation ?? '',
       });
 
       // Own profile?

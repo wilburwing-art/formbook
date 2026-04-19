@@ -44,7 +44,7 @@ export default function FeedPage() {
       if (data) {
         setEntries(
           data.map((row) => {
-            const profile = row.profiles as unknown as { username: string; display_name: string; avatar_path: string | null; studio_affiliation?: string } | null;
+            const profile = row.profiles as unknown as { username: string; display_name: string; avatar_path: string | null; studio_affiliation: string } | null;
             const design = row.design as Record<string, unknown>;
             const vessel = design.vessel as Record<string, unknown> | undefined;
             const clayBody = design.clayBody as Record<string, unknown> | undefined;
