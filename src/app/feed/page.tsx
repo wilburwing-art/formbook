@@ -25,6 +25,7 @@ export default function FeedPage() {
   const [stageFilter, setStageFilter] = useState<string | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const [tagFilter, setTagFilter] = useState<string | null>(null);
+  const [studioFilter, setStudioFilter] = useState<string | null>(null);
 
   useEffect(() => {
     async function load() {
@@ -34,7 +35,7 @@ export default function FeedPage() {
         .from('entries')
         .select(`
           id, name, design, composed_svg, fired_photo_path, updated_at, lifecycle_stage,
-          profiles!entries_profile_id_fkey ( username, display_name, avatar_path )
+          profiles!entries_profile_id_fkey ( username, display_name, avatar_path, studio_affiliation )
         `)
         .eq('is_public', true)
         .order('updated_at', { ascending: false })
@@ -43,7 +44,7 @@ export default function FeedPage() {
       if (data) {
         setEntries(
           data.map((row) => {
-            const profile = row.profiles as unknown as { username: string; display_name: string; avatar_path: string | null } | null;
+            const profile = row.profiles as unknown as { username: string; display_name: string; avatar_path: string | null; studio_affiliation: string } | null;
             const design = row.design as Record<string, unknown>;
             const vessel = design.vessel as Record<string, unknown> | undefined;
             const clayBody = design.clayBody as Record<string, unknown> | undefined;
@@ -59,7 +60,7 @@ export default function FeedPage() {
               category: vessel?.profileKey as string | undefined,
               clay_name: clayBody?.name as string | undefined,
               tags: (Array.isArray(design.tags) ? design.tags : []) as string[],
-              author: profile ? { username: profile.username, display_name: profile.display_name, avatar_path: profile.avatar_path } : undefined,
+              author: profile ? { username: profile.username, display_name: profile.display_name, avatar_path: profile.avatar_path, studio_affiliation: profile.studio_affiliation ?? '' } : undefined,
             };
           }),
         );
@@ -128,12 +129,32 @@ export default function FeedPage() {
       result = result.filter(e => e.tags?.includes(tagFilter));
     }
 
+    if (studioFilter) {
+      result = result.filter(e =>
+        e.author?.studio_affiliation?.toLowerCase() === studioFilter.toLowerCase()
+      );
+    }
+
     return result;
-  }, [entries, search, stageFilter, categoryFilter, tagFilter]);
+  }, [entries, search, stageFilter, categoryFilter, tagFilter, studioFilter]);
 
   const activeStages = useMemo(() => {
     const stages = new Set(entries.map(e => e.lifecycle_stage).filter(Boolean));
     return LIFECYCLE_STAGES.filter(s => stages.has(s));
+  }, [entries]);
+
+  const activeStudios = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const e of entries) {
+      const studio = e.author?.studio_affiliation;
+      if (studio) {
+        counts.set(studio, (counts.get(studio) ?? 0) + 1);
+      }
+    }
+    return [...counts.entries()]
+      .filter(([, count]) => count >= 2)
+      .sort((a, b) => b[1] - a[1])
+      .map(([studio]) => studio);
   }, [entries]);
 
   const popularTags = useMemo(() => {
@@ -224,6 +245,21 @@ export default function FeedPage() {
             </button>
           ))}
 
+          {/* Studio filters */}
+          {activeStudios.length > 0 && activeStudios.map(studio => (
+            <button
+              key={studio}
+              onClick={() => setStudioFilter(studioFilter === studio ? null : studio)}
+              className={`text-[11px] px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] border transition-colors cursor-pointer ${
+                studioFilter === studio
+                  ? 'bg-[var(--ink)] text-[var(--paper)] border-[var(--ink)]'
+                  : 'text-[var(--text-muted)] border-[var(--border)] hover:border-[var(--ink-light)]'
+              }`}
+            >
+              {studio}
+            </button>
+          ))}
+
           {/* Tag filters */}
           {popularTags.length > 0 && popularTags.map(tag => (
             <button
@@ -239,9 +275,9 @@ export default function FeedPage() {
             </button>
           ))}
 
-          {(stageFilter || categoryFilter || tagFilter || search) && (
+          {(stageFilter || categoryFilter || tagFilter || studioFilter || search) && (
             <button
-              onClick={() => { setSearch(''); setStageFilter(null); setCategoryFilter(null); setTagFilter(null); }}
+              onClick={() => { setSearch(''); setStageFilter(null); setCategoryFilter(null); setTagFilter(null); setStudioFilter(null); }}
               className="text-[11px] px-1.5 py-0.5 rounded-sm font-[family-name:var(--font-ibm-plex-mono)] text-[var(--accent)] cursor-pointer underline"
             >
               Clear filters

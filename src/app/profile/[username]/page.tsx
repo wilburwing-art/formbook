@@ -20,6 +20,7 @@ interface ProfileData {
   location: string;
   instagram: string;
   etsy_url: string | null;
+  studio_affiliation: string;
 }
 
 export default function ProfilePage() {
@@ -42,7 +43,7 @@ export default function ProfilePage() {
 
       const { data: profileData, error: profileError } = await supabase
         .from('profiles')
-        .select('id, username, display_name, bio, avatar_path, website_url, location, instagram, etsy_url')
+        .select('id, username, display_name, bio, avatar_path, website_url, location, instagram, etsy_url, studio_affiliation')
         .eq('username', username)
         .single();
 
@@ -62,6 +63,7 @@ export default function ProfilePage() {
         location: profileData.location ?? '',
         instagram: profileData.instagram ?? '',
         etsy_url: profileData.etsy_url,
+        studio_affiliation: profileData.studio_affiliation ?? '',
       });
 
       // Own profile?
@@ -136,6 +138,12 @@ export default function ProfilePage() {
             <p className="text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-muted)]">
               @{profile?.username}
             </p>
+
+            {profile?.studio_affiliation && (
+              <p className="mt-1 text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
+                {profile.studio_affiliation}
+              </p>
+            )}
 
             {profile?.location && (
               <p className="mt-1 flex items-center gap-1 text-[11px] font-[family-name:var(--font-ibm-plex-mono)] text-[var(--text-secondary)]">
