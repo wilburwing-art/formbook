@@ -288,3 +288,25 @@ npm run dev            # Dev server
 npx vitest run         # Unit tests
 npx playwright test    # E2E tests (requires dev server running)
 ```
+
+---
+
+## Workflow
+
+Read by the user-level `/spec`, `/next` and `/gaps` commands. One backlog item per fresh session. This block wins over the "Rules for the agent" section of `ROADMAP.md` (feature branch and PR per task).
+
+- **Backlog files:** `BACKLOG.md` (the "Queue" section, top to bottom), then `docs/PLAN-gap-backlog-*.md` and `docs/PLAN-backlog-*.md`, oldest first. `ROADMAP.md` is the source for `/spec`.
+- **Session rules:** none beyond this block. Use subagents for broad search; do the build directly. Next.js here is a breaking-change version, so read the matching guide in `node_modules/next/dist/docs/` (see `AGENTS.md`) before touching framework APIs.
+- **Verify:** `npx tsc --noEmit` after every edit, then `npx vitest run <path>` for the touched module. Before a commit that changes UI, run the e2e spec for that page (`npm run test:e2e:safe`). `npm run build` only before a push that changes config or routes. Renderer changes also run the cross-check protocol above.
+- **Blocked markers:** "Needs owner" in an item's text or under the "Needs owner" heading, and the `[needs-input]` and `[blocked]` tags in `ROADMAP.md`.
+- **Commit and push:** stage by named path only (the tree can hold another session's work). Push straight to main. No attribution lines. A Supabase migration is committed with the code that needs it, and applying it to the live project is an owner step.
+- **Standing rules:** the Visual Design System and Constraints sections above stay settled (four stroke levels, CSS vars only, resvg-js only, no Three.js, `strict` TypeScript with zero `any`). The Architecture Invariants have tests in `src/lib/architecture.test.ts`; a new panel or CrossSection prop updates them. No fake or placeholder data: a failing Supabase call is reported, not stubbed.
+- **Lenses for `/gaps`:**
+  1. `feature`: shipped data and logic with no screen (geometry in `src/lib/geometry` that no panel exposes, export formats with no button).
+  2. `rib`: the rib tool path from profile to cut file: Ponoko DFM rules, SVG, DXF and STL parity, fabrication guide.
+  3. `profiles`: library profiles against `docs/profile-audit.md` and real product specs, duplicates, missing references.
+  4. `reach`: first session path to a kept artifact (composed page or rib SVG) without signing in, and the signup path once it works.
+  5. `accessibility`: contrast in both themes, keyboard use of the curve editor, labels on panels, tap targets at 375 px.
+  6. `competitive`: other pottery and ceramics design tools, the Glazy relationship, rib and template makers.
+  7. `coverage`: untested modules by coverage rather than by name, e2e gaps per page.
+  8. `social`: feed, follows, notifications, public entry pages: empty states and the cross-check of privacy defaults.
